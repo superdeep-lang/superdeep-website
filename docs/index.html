@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#09090e">
+  <title>Superdeep · Compiling Fast and Deep</title>
+  <meta name="description" content="A furiously fast programming language for building agent-native software. Verification, testing and evals built in.">
+  <meta property="og:title" content="Superdeep · Compiling Fast and Deep">
+  <meta property="og:description" content="A furiously fast programming language for building agent-native software. Verification, testing and evals built in.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
+  <link rel="apple-touch-icon" href="touch-icon.png">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="superdeep.css">
+  <script src="demos.js" defer></script>
+  <script src="experience.js" defer></script>
+<script src='lab.js' defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="index.html" aria-label="Superdeep home"><img class="wordmark" src="superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='start/index.html'>Install</a><a href='language/index.html'>Language</a><a href='tools/index.html'>Agent tools</a><a href='verification/index.html'>Verification</a><a href='index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><section class="launch">
+  <div class="wrap runway">
+    <div class="orbital">
+      <canvas class="lightfield" role="img" aria-label="Superdeep light field. Drag across the stream to bend its path."></canvas>
+      <img class="needle" src="needle-d-colour.svg" alt="">
+      <button class="motion" aria-label="Pause motion" title="Pause motion"><svg width="13" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1h3v12H3zm5 0h3v12H8z"/></svg></button>
+    </div>
+    <div class="launchtext">
+      <div class="version"><span class="spark"></span>Superdeep 0.1.0-alpha.1</div>
+      <h1>Compiling<br>Fast and <em>Deep</em></h1>
+      <p>A furiously fast programming language for building <a href="#agents">agent-native software.</a></p>
+      <div class="launchbuttons">
+        <a class="primary go" href="start/index.html">Get started <span>→</span></a>
+        <a class="secondary" href="#repair-lab">Try a repair <span>↓</span></a>
+      </div>
+      <div class="setup">
+        <div class="toggles" aria-label="How to get started"><button aria-pressed="true" data-setup="agent">Coding agent</button><button aria-pressed="false" data-setup="terminal">Terminal</button></div>
+        <div class="prompt"><code id="agentText">In the Superdeep checkout, read skills/superdeep/SKILL.md. Run deep init demo --agent and verify the quota tool.</code><code id="terminalText" hidden>git clone https://github.com/superdeep-lang/superdeep.git
+cd superdeep
+scripts/install.sh --prefix "$PWD/build/tools"
+export PATH="$PWD/build/tools/bin:$PATH"
+deep run examples/hello.sd -- Superdeep</code><button class="clone" aria-label="Copy setup" title="Copy setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button></div>
+        <span class="copy-note" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="chapter lab" id="repair-lab"><div class="wrap">
+  <div class="kicker">Coding agents <span>/</span> The verification loop</div>
+  <div class="chapter-title"><h2>Can your agent<br><em>prove the fix?</em></h2><div><p>Keep every value from 0 to 100. Clamp anything outside that range. Compare three proposed functions against the same contract.</p>
+    <a class="inline" href="verification/index.html#agent">Run this example <span>→</span></a></div></div>
+  <div class="lab-case">
+    <div class="lab-choices" aria-label="Select a proposal">
+      <button data-try="0" aria-pressed="true"><span>01</span> Return the input</button>
+      <button data-try="1" aria-pressed="false"><span>02</span> Always return zero</button>
+      <button data-try="2" aria-pressed="false"><span>03</span> Clamp both ends</button>
+    </div>
+    <div class="studio lab-work">
+      <div class="proposal">
+        <div class="bar"><span>cap.sd</span><a download href="cap.sd">Download</a></div>
+        <pre><code><b>verified fn</b> cap(n: <b>int</b>) -&gt; <b>int</b>
+<b>ensures</b>(result &gt;= 0 and result &lt;= 100
+  and (n &lt; 0 or n &gt; 100 or result == n)
+  and (n &gt;= 0 or result == 0)
+  and (n &lt;= 100 or result == 100)) {
+<span id="attempt-code">    return n</span>
+}</code></pre>
+        <div class="test-drive">
+         <label for="probe">Test an input <output id="probe-n" for="probe">−1</output></label>
+         <input type="range" id="probe" min="-25" max="125" step="1" value="-1" disabled>
+         <code id="probe-value" aria-live="polite">Expected 0 · Returned −1</code>
+        </div>
+      </div>
+      <div class="compiler" aria-live="polite">
+        <div class="bar">deep verify <span>Recorded result</span></div>
+        <div class="readout">
+          <div class="proof-badge">01 / 03</div>
+          <h3 id="proof-title">Counterexample</h3>
+          <code id="witness">n = −1</code>
+          <p id="reason">Returning the input lets a negative value through. The compiler found a case below the lower bound.</p>
+          <button class="advance">Next proposal <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="context">The slider runs compiled Superdeep in your browser. The verdicts come from the alpha compiler checking three scripted proposals. <a href="verification/index.html#agent">Reproduce the compiler checks ↗</a></p>
+</div></section>
+
+<section class="chapter" id="agents">
+ <div class="wrap">
+  <div class="kicker">Agent tools <span>/</span> 01</div>
+  <div class="chapter-title"><h2>One function.<br>Three <em>interfaces.</em></h2><div><p>Write the logic once. Your terminal, an MCP client and another agent can all call the same function.</p><a class="inline" href="tools/index.html">Build the tool <span>→</span></a></div></div>
+  <div class="studio"><div class="editor"><div class='sample'><div class='bar'><span>quota.sd</span><a download href='quota.sd'>Download</a></div><pre><code><b>pub</b> <b>verified</b> <b>fn</b> quota(requested: <b>int</b>) -&gt; <b>int</b>
+<b>ensures</b>(result &gt;= 0 and result &lt;= 100) {
+    <b>if</b> requested &lt; 0 { <b>return</b> 0 }
+    <b>if</b> requested &gt; 100 { <b>return</b> 100 }
+    <b>return</b> requested
+}</code></pre></div><div class="proofnote"><span>✓</span> The compiler proved the result stays between 0 and 100.</div></div><div class="sample demo" data-quota>
+  <div class="bar"><div class="toggles" aria-label="Tool interface"><button data-via="cli" aria-pressed="true">CLI</button><button data-via="mcp" aria-pressed="false">MCP</button><button data-via="a2a" aria-pressed="false">A2A</button></div><span class="local"><i></i>Local</span></div>
+  <div class="inside">
+    <div class="amounts"><label for="request">Requested <output for="request" data-request>125</output></label><span aria-hidden="true">→</span><div>Granted <output for="request" data-grant>100</output></div></div>
+    <input aria-label="Requested units" min="-25" max="150" step="1" value="125" type="range" id="request" disabled>
+    <div class="ticks"><span>−25</span><span>150</span></div>
+    <div class="term"><code data-command>./tool quota --requested 125 --json</code><code data-result>{"value":100}</code></div>
+    <small data-runtime>Example output for a request of 125.</small>
+  </div>
+</div>
+</div>
+ </div>
+</section>
+<section class="chapter" id="qa"><div class="wrap">
+  <div class="kicker">Verification, testing and evals <span>/</span> 02</div>
+  <div class="chapter-title"><h2>One item.<br>Two <em>buyers.</em></h2><div><p>Both buyers see the last item in stock. The QA runner reduced a double sale from seven actions to four. Replay them and try the fix.</p><a href="verification/index.html#repair" class="inline">Verify a repair <span>→</span></a></div></div>
+    <div class="studio raceboard">
+    <div class="illustration">
+      <svg viewBox="0 0 540 350" role="img" aria-label="Two checkout paths meet at the last item. The paths change as you replay the orders.">
+        <defs><pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#aca5d9" opacity=".25"/></pattern><linearGradient id="stockColor" x2="1" y2="1"><stop stop-color="#ff9563"/><stop offset=".48" stop-color="#ff5863"/><stop offset="1" stop-color="#ad50ff"/></linearGradient></defs>
+        <rect width="540" height="350" fill="url(#dots)"/>
+        <g stroke-width="1" fill="none" transform="translate(270 168)" stroke="#77638d"><ellipse rx="140" ry="70" opacity=".45"/><ellipse rx="174" ry="87" opacity=".3"/><ellipse rx="203" ry="102" opacity=".22"/></g>
+        <g stroke-width="2" fill="none" stroke-linecap="round" stroke-dasharray="4 6"><path id="path-a" d="M104 86Q146 86 226 146"/><path id="path-b" d="M436 86Q394 86 314 146"/></g>
+        <g transform="translate(270 161)" stroke="url(#stockColor)" stroke-width="1.5" fill="none">
+          <g opacity=".6"><path d="M-70 52 0 89 70 52M-70 61 0 98 70 61M-70 70 0 107 70 70"/></g>
+          <g class="parcel"><path fill="#53233f" d="M-70 -33 0 4V77L-70 40Z"/><path fill="#342150" d="M70 -33 0 4V77L70 40Z"/>
+          <path fill="url(#stockColor)" d="M-70 -33 0 -70 70 -33 0 4Z"/><path stroke="#ffd2a2" d="M-36 -51 33 -14V9L43 4V-19L-26 -56" />
+          <path stroke="#ffb480" d="M-59 19 -30 34M-59 25 -42 34"/></g>
+        </g>
+        <g font-family="monospace" text-anchor="middle" font-size="15"><g id="buyer-a"><circle cx="78" cy="86" r="24" fill="#211927" stroke="currentColor"/><text x="78" y="91" fill="currentColor">A</text></g><g id="buyer-b"><circle cx="462" cy="86" r="24" fill="#211927" stroke="currentColor"/><text x="462" y="91" fill="currentColor">B</text></g><text x="270" y="310" id="inventory" fill="#ffe4d8">1 ITEM · 2 SALES</text></g>
+      </svg>
+    </div>
+    <div class="sample demo" data-replay>
+  <div class="bar"><span>stock.sd</span><a download href="stock.sd">Download</a></div>
+  <div class="inside">
+    <div class="racehead"><label><input type="checkbox" disabled> Apply fix</label><span data-count>Step 4 of 4</span></div>
+    <ol class="race">
+      <li><button disabled>Buyer A reads stock <span>1 left</span></button></li>
+      <li><button disabled>Buyer B reads stock <span>1 left</span></button></li>
+      <li><button disabled>Buyer B checks out <span>Sold</span></button></li>
+      <li><button disabled>Buyer A checks out <span data-decision>Sold again</span></button></li>
+    </ol>
+    <div class="racefoot">
+      <strong aria-live="polite" data-verdict>2 sold · 1 available</strong>
+      <button class="step" type="button" disabled>Replay</button>
+    </div>
+    <small data-runtime>Example trace with the original stock check.</small>
+  </div>
+</div>
+
+  </div>
+
+</div></section>
+<section class="chapter" id="example"><div class="wrap">
+  <div class="kicker">Language <span>/</span> 03</div>
+  <div class="chapter-title"><h2>What can the<br>compiler <em>prove?</em></h2><div><p>Select a byte. The index must stay below the length of the string. Try index 4 to see why the loop stops before it.</p><a class="inline" href="start/index.html#verify">Read the proof <span>→</span></a></div></div>
+  <div class="studio"><div class="editor"><div class='sample'><div class='bar'><span>first.sd</span><a download href='first.sd'>Download</a></div><pre><code><b>verified</b> <b>fn</b> main() {
+    <b>let</b> data = <i>"deep"</i>
+    <b>for</b> i <b>in</b> 0..len(data) {
+        assert(data[i] &gt;= 0)
+    }
+    println(<i>"Hello, Superdeep!"</i>)
+}
+</code></pre></div></div><div class="byte-demo">
+    <div class="bar"><span>Index bounds</span><code>len(data) = 4</code></div>
+    <div class="bytebody"><div class="bytes"><button data-byte="0" aria-pressed="true">d</button><button data-byte="1" aria-pressed="false">e</button><button data-byte="2" aria-pressed="false">e</button><button data-byte="3" aria-pressed="false">p</button><button data-byte="4" aria-pressed="false">×</button></div>
+    <div class="indices"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+    <code class="bound">0 ≤ <b id="which">0</b> &lt; 4</code><p id="proof-state" aria-live="polite">In bounds. The byte at index 0 is 100.</p></div>
+  </div>
+</div>
+</div></section>
+<section class="chapter gallery" id="studio"><div class="wrap">
+  <div class="kicker">Creative coding <span>/</span> 04</div>
+  <div class="chapter-title"><h2>Paint a world<br><em>with math.</em></h2><div><p>Move the sun across the water. Every reflection is traced by a Superdeep program running in WebAssembly, right on this page.</p><a class="inline" href="eclipse.sd" download>Get the renderer <span>↓</span></a></div></div>
+  <div class="landscape">
+    <canvas width="1152" height="488" id="dusk" role="img" aria-label="Three reflective spheres over rippling water at sunset. Adjust the light and height with the sliders."></canvas>
+    <div class="view-controls">
+      <span>eclipse.sd</span>
+      <label>Sun <input id="sun" type="range" min="-85" max="85" value="57" disabled></label>
+      <label>Height <input id="lift" type="range" min="0" max="88" value="18" disabled></label>
+      <button id="restore">Reset ↺</button>
+    </div>
+  </div>
+  <div class="more-projects">
+    <a href="https://github.com/superdeep-lang/superdeep/tree/main/examples/wasm_demo"><b>Particle simulation ↗</b><span>Step a swarm in WebAssembly and draw it on a canvas.</span></a>
+    <a href="https://github.com/superdeep-lang/superdeep/blob/main/examples/flagship/raytracer.sd"><b>Native ray tracer ↗</b><span>Explore a separate renderer with SIMD and GPU paths.</span></a>
+    <a href="https://github.com/superdeep-lang/superdeep/tree/main/apps/ssqlite"><b>SQL engine ↗</b><span>Follow a query from parsing to durable storage.</span></a>
+  </div>
+</div></section>
+
+<section class="closing wrap"><div class="kicker">Superdeep</div>
+<h2>System One for you.<br><em>System Two for machine code.</em></h2>
+<a class="primary" href="start/index.html">Get started <span>→</span></a>
+</section>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="index.html"><img src="superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="start/index.html">Install</a><a href="language/index.html">Language</a><a href="tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="verification/index.html">Verification</a><a href="index.html#studio">Creative coding</a><a href="start/index.html#safety">Safety notes</a><a href="field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

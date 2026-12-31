@@ -1,0 +1,22 @@
+<div class="wrap bookshelf"><aside class="contents" aria-label="On this page"></aside>
+<article class="guide">
+  <div class="guidehead"><a href="../start/index.html">← Get started</a><span>Language guide</span></div>
+  <h1>Read <em>Superdeep.</em></h1>
+  <p class="lead">Start with two small programs. One reads a string. The other puts a limit on how many units an agent can request.</p>
+  <h2 id="loops">Bindings and ranges</h2>
+  @first@
+  @bytes@
+  <p>Execution starts in <code>main</code>. The name <code>data</code> holds a string. Use <code>let</code> for a binding you leave alone and <code>var</code> for one you intend to change.</p>
+  <p>A string is a sequence of bytes. Here <code>len(data)</code> is four, so <code>i</code> takes the values 0, 1, 2 and 3. The index <code>data[i]</code> reads one byte at a time.</p>
+  <h2 id="functions">Functions and contracts</h2>
+  @quota@
+  <p><code>pub</code> makes the function available to another module. <code>requested: int</code> names a signed integer argument. The arrow gives the return type.</p>
+  <p><code>ensures</code> states a fact that must hold on every return path. This function guarantees a result between 0 and 100, including both endpoints. The compiler checks that claim when it verifies the function.</p>
+  <h2 id="tests">What does a test add?</h2>
+  <p>A function that always returned zero would satisfy the range guarantee. A test for a request of 30 catches that mistake. The download above includes the function, its tests and an entry point.</p>
+  <pre><code>deep verify quota.sd --json --min-proofs 1
+deep test quota.sd --release</code></pre>
+  <p>For ownership, generics, pattern matching, async functions and the standard modules, open the <a href="https://github.com/superdeep-lang/superdeep/blob/main/docs/language.md">language reference</a> or read <code>docs/language.md</code> in your checkout.</p>
+  <div class="next"><a href="../tools/index.html">Generate three interfaces →</a><a href="../verification/index.html">Test a repair →</a></div>
+</article>
+</div>

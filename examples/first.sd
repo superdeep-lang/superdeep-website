@@ -1,0 +1,7 @@
+verified fn main() {
+    let data = "deep"
+    for i in 0..len(data) {
+        assert(data[i] >= 0)
+    }
+    println("Hello, Superdeep!")
+}

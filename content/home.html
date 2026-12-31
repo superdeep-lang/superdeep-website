@@ -1,0 +1,50 @@
+<section class="launch">
+  <div class="wrap runway">
+    <div class="orbital">
+      <canvas class="lightfield" role="img" aria-label="Superdeep light field. Drag across the stream to bend its path."></canvas>
+      <img class="needle" src="needle-d-colour.svg" alt="">
+      <button class="motion" aria-label="Pause motion" title="Pause motion"><svg width="13" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1h3v12H3zm5 0h3v12H8z"/></svg></button>
+    </div>
+    <div class="launchtext">
+      <div class="version"><span class="spark"></span>Superdeep 0.1.0-alpha.1</div>
+      <h1>Compiling<br>Fast and <em>Deep</em></h1>
+      <p>A furiously fast programming language for building <a href="#agents">agent-native software.</a></p>
+      <div class="launchbuttons">
+        <a class="primary go" href="start/index.html">Get started <span>→</span></a>
+        <a class="secondary" href="#repair-lab">Try a repair <span>↓</span></a>
+      </div>
+      <div class="setup">
+        <div class="toggles" aria-label="How to get started"><button aria-pressed="true" data-setup="agent">Coding agent</button><button aria-pressed="false" data-setup="terminal">Terminal</button></div>
+        <div class="prompt"><code id="agentText">In the Superdeep checkout, read skills/superdeep/SKILL.md. Run deep init demo --agent and verify the quota tool.</code><code id="terminalText" hidden>git clone https://github.com/superdeep-lang/superdeep.git
+cd superdeep
+scripts/install.sh --prefix "$PWD/build/tools"
+export PATH="$PWD/build/tools/bin:$PATH"
+deep run examples/hello.sd -- Superdeep</code><button class="clone" aria-label="Copy setup" title="Copy setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button></div>
+        <span class="copy-note" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</section>
+@proposal@
+<section class="chapter" id="agents">
+ <div class="wrap">
+  <div class="kicker">Agent tools <span>/</span> 01</div>
+  <div class="chapter-title"><h2>One function.<br>Three <em>interfaces.</em></h2><div><p>Write the logic once. Your terminal, an MCP client and another agent can all call the same function.</p><a class="inline" href="tools/index.html">Build the tool <span>→</span></a></div></div>
+  <div class="studio"><div class="editor">@quota@<div class="proofnote"><span>✓</span> The compiler proved the result stays between 0 and 100.</div></div>@slider@</div>
+ </div>
+</section>
+<section class="chapter" id="qa"><div class="wrap">
+  <div class="kicker">Verification, testing and evals <span>/</span> 02</div>
+  <div class="chapter-title"><h2>One item.<br>Two <em>buyers.</em></h2><div><p>Both buyers see the last item in stock. The QA runner reduced a double sale from seven actions to four. Replay them and try the fix.</p><a href="verification/index.html#repair" class="inline">Verify a repair <span>→</span></a></div></div>
+  @raceboard@
+</div></section>
+<section class="chapter" id="example"><div class="wrap">
+  <div class="kicker">Language <span>/</span> 03</div>
+  <div class="chapter-title"><h2>What can the<br>compiler <em>prove?</em></h2><div><p>Select a byte. The index must stay below the length of the string. Try index 4 to see why the loop stops before it.</p><a class="inline" href="start/index.html#verify">Read the proof <span>→</span></a></div></div>
+  <div class="studio"><div class="editor">@first@</div>@bytes@</div>
+</div></section>
+@gallery@
+<section class="closing wrap"><div class="kicker">Superdeep</div>
+<h2>System One for you.<br><em>System Two for machine code.</em></h2>
+<a class="primary" href="start/index.html">Get started <span>→</span></a>
+</section>

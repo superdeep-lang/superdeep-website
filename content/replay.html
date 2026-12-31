@@ -1,0 +1,17 @@
+<div class="sample demo" data-replay>
+  <div class="bar"><span>stock.sd</span><a download href="@root@stock.sd">Download</a></div>
+  <div class="inside">
+    <div class="racehead"><label><input type="checkbox" disabled> Apply fix</label><span data-count>Step 4 of 4</span></div>
+    <ol class="race">
+      <li><button disabled>Buyer A reads stock <span>1 left</span></button></li>
+      <li><button disabled>Buyer B reads stock <span>1 left</span></button></li>
+      <li><button disabled>Buyer B checks out <span>Sold</span></button></li>
+      <li><button disabled>Buyer A checks out <span data-decision>Sold again</span></button></li>
+    </ol>
+    <div class="racefoot">
+      <strong aria-live="polite" data-verdict>2 sold · 1 available</strong>
+      <button class="step" type="button" disabled>Replay</button>
+    </div>
+    <small data-runtime>Example trace with the original stock check.</small>
+  </div>
+</div>

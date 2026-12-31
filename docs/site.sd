@@ -1,0 +1,193 @@
+// From this directory, put deep on PATH and run deep run site.sd --release.
+import std.bytes
+import std.fs
+import std.json
+import std.process
+
+fn save(path: str, data: str) {
+    match fs.write_file("docs/" + path, data) {
+        Ok(count) => { assert(count == len(data)) }
+        Err(error) => { fail(path + " " + error) }
+    }
+}
+
+// Trusted template fragments only. Escape the source examples separately.
+fn replace_all(text: str, key: str, value: str) -> str {
+    assert(len(key) > 0)
+    var buf = bytes.new(len(text))
+    var i = 0
+    while i < len(text) {
+        let n = find_from(text, key, i)
+        if n < 0 { break }
+        if i < 0 or n < i or n > len(text) { fail("bad template offset") }
+        buf.push_slice(text, i, n)
+        buf.push_str(value)
+        i = n + len(key)
+    }
+    if i < 0 or i > len(text) { fail("bad template end") }
+    buf.push_slice(text, i, len(text))
+    return buf.as_str()
+}
+
+fn escape(text: str) -> str {
+    let safe = replace_all(text, "&", "&amp;")
+    return replace_all(replace_all(safe, "<", "&lt;"), ">", "&gt;")
+}
+
+fn word(c: int) -> bool {
+    return (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or c == '_' or is_digit(c)
+}
+
+fn highlight(text: str) -> str {
+    let keywords = " pub fn int bool let var verified if return for in ensures struct true false "
+    var buf = bytes.new(len(text))
+    var pos = 0
+    while pos < len(text) {
+        let c = text[pos]
+        let start = pos
+        pos += 1
+        if word(c) {
+            while pos < len(text) and word(text[pos]) { pos += 1 }
+            let name = text[start..pos]
+            if find(keywords, " " + name + " ") >= 0 {
+                buf.push_str("<b>" + name + "</b>")
+            } else { buf.push_str(name) }
+        } else if c == 34 {
+            while pos < len(text) and text[pos] != 34 {
+                if text[pos] == 92 and pos + 1 < len(text) { pos += 1 }
+                pos += 1
+            }
+            if pos < len(text) { pos += 1 }
+            buf.push_str("<i>" + escape(text[start..pos]) + "</i>")
+        } else if c == 47 and pos < len(text) and text[pos] == 47 {
+            while pos < len(text) and text[pos] != 10 { pos += 1 }
+            buf.push_str("<span>" + escape(text[start..pos]) + "</span>")
+        } else if c == 38 or c == 60 or c == 62 {
+            buf.push_str(escape(text[start..pos]))
+        } else { buf.push_byte(c) }
+    }
+    return buf.as_str()
+}
+
+fn example(name: str, compact: bool) -> str {
+    let file = name + ".sd"
+    let source = read_file("examples/" + file)
+    let end = if compact { find(source, "\n\nfn test_") } else { len(source) }
+    if end <= 0 or end > len(source) { fail("invalid example " + file) }
+    let bar = "<div class='bar'><span>" + file + "</span><a download href='@root@" + file + "'>Download</a></div>"
+    return "<div class='sample'>" + bar + "<pre><code>" + highlight(source[0..end]) + "</code></pre></div>"
+}
+
+// Package the freestanding WebAssembly modules with the page for offline use.
+fn module_bytes(name: str) -> str {
+    let dest = "build/" + name + ".wasm"
+    var args = Vec[str]()
+    push(inout args, "build")
+    push(inout args, "examples/" + name + ".sd")
+    push(inout args, "--target")
+    push(inout args, "wasm32")
+    push(inout args, "--release")
+    push(inout args, "-o")
+    push(inout args, dest)
+    match process.run_timeout("deep", args, 120000) {
+        Ok(child) => {
+            if child.code != 0 or child.timed_out { fail(name + " build failed " + child.stderr) }
+        }
+        Err(error) => { fail(name + " build failed " + error) }
+    }
+    let bin = read_file(dest)
+    assert(len(bin) > 8 and bin[0] == 0 and bin[1..4] == "asm")
+    var out = bytes.new(len(bin) * 4)
+    out.push_str("new Uint8Array([")
+    for i in 0..len(bin) {
+        let x = bin[i]
+        if i > 0 { out.push_str(",") }
+        out.push_str(f"{x}")
+    }
+    out.push_str("])")
+    return out.as_str()
+}
+
+fn nav_link(current: str, dest: str, label: str) -> str {
+    let active = if current == dest { " aria-current='page'" } else { "" }
+    return "<a href='@root@" + dest + "/index.html'" + active + ">" + label + "</a>"
+}
+
+fn page(route: str, title: str, desc: str) {
+    let home = route == "home"
+    let root = if home { "" } else { "../" }
+    let dir = if home { "" } else { route + "/" }
+    assert(is_Ok(fs.mkdir_all("docs/" + dir)))
+    let nav = nav_link(route, "start", "Install") + nav_link(route, "language", "Language") + nav_link(route, "tools", "Agent tools") + nav_link(route, "verification", "Verification") + "<a href='@root@index.html#studio'>Creative coding</a>"
+    let extra = if home { "<script src='lab.js' defer></script>" } else { "" }
+    let header = replace_all(read_file("content/layout.html"), "@canonical@", "https://superdeep-lang.org/" + dir)
+    let base = replace_all(header, "@extra@", extra)
+    let frame = replace_all(replace_all(replace_all(base, "@title@", escape(title)), "@description@", escape(desc)), "@nav@", nav)
+    let page_source = read_file("content/" + route + ".html")
+    let with_proposal = replace_all(page_source, "@proposal@", read_file("content/proposal.html"))
+    let raw = replace_all(with_proposal, "@gallery@", read_file("content/gallery.html"))
+    let first = replace_all(raw, "@first@", example("first", false))
+    let quota = replace_all(first, "@quota@", example("quota", true))
+    let illustrated = replace_all(quota, "@raceboard@", read_file("content/raceboard.html"))
+    let bounds = replace_all(illustrated, "@bytes@", read_file("content/bytes.html"))
+    let widget = replace_all(bounds, "@slider@", read_file("content/slider.html"))
+    let race = replace_all(widget, "@replay@", read_file("content/replay.html"))
+    let html = replace_all(replace_all(frame, "@content@", race), "@root@", root)
+    assert(find(html, "@root@") < 0 and find(html, "@content@") < 0)
+    save(dir + "index.html", html)
+}
+
+fn test_render() {
+    assert(escape("a < b & c > d") == "a &lt; b &amp; c &gt; d")
+    assert(replace_all("a#a##", "#", "bc") == "abcabcbc")
+    assert(replace_all("test", "t", "") == "es")
+    assert(highlight("let a = 1") == "<b>let</b> a = 1")
+    assert(highlight("f(\"<tag>\")") == "f(<i>\"&lt;tag&gt;\"</i>)")
+    assert(highlight("// <x>") == "<span>// &lt;x&gt;</span>")
+    assert(find(nav_link("start", "tools", "Tools"), "aria-current") < 0)
+    assert(find(nav_link("tools", "tools", "Tools"), "aria-current") > 0)
+}
+
+fn main() {
+    assert(is_Ok(fs.mkdir_all("build")))
+    assert(is_Ok(fs.mkdir_all("docs")))
+    let lab = replace_all(read_file("assets/lab.js"), "@cap_wasm@", module_bytes("cap"))
+    save("lab.js", replace_all(lab, "@eclipse_wasm@", module_bytes("eclipse")))
+    let script = read_file("assets/demos.js")
+    let quota = replace_all(script, "@quota_wasm@", module_bytes("quota"))
+    let ui = replace_all(quota, "@stock_wasm@", module_bytes("stock"))
+    let downloads = ["first.sd", "quota.sd", "stock.sd", "field.sd", "cap.sd", "eclipse.sd", "site.sd"]
+    var entries = bytes.new(8192)
+    for name in downloads {
+        let file = if name == "site.sd" { name } else { "examples/" + name }
+        let source = read_file(file)
+        save(name, source)
+        entries.push_str(json.quote(name) + ":" + json.quote(source) + ",")
+    }
+    let field = replace_all(read_file("assets/field.js"), "@field_wasm@", module_bytes("field"))
+    let explorer = read_file("assets/experience.js")
+    save("experience.js", field + "\n" + explorer)
+    save("demos.js", replace_all(ui, "@sources@", entries.as_str()))
+    let assets = ["site.css", "superdeep.css", "needle-d-colour.svg", "superdeep-on-dark.svg", "field.svg", "favicon.svg", "favicon-16.png", "favicon-32.png", "touch-icon.png", "link-preview.png"]
+    for file in assets {
+        save(file, read_file("assets/" + file))
+    }
+    page("home", "Superdeep · Compiling Fast and Deep", "A furiously fast programming language for building agent-native software. Verification, testing and evals built in.")
+    page("start", "Get started · Superdeep", "Install the Superdeep alpha, run a first program and read its proof report.")
+    page("language", "The language · Superdeep", "Learn Superdeep with runnable examples of types, loops, tests and contracts.")
+    page("tools", "Agent tools · Superdeep", "Turn a typed function into a CLI command, an MCP tool and an A2A operation.")
+    page("verification", "Verification and QA · Superdeep", "Check a contract, replay a failure and evaluate an agent repair with Superdeep.")
+    save("CNAME", "superdeep-lang.org\n")
+    save(".nojekyll", "")
+    save("robots.txt", "User-agent: *\nAllow: /\nSitemap: https://superdeep-lang.org/sitemap.xml\n")
+    save("404.html", read_file("content/404.html"))
+    let routes = ["", "start/", "language/", "tools/", "verification/"]
+    var links = bytes.new(512)
+    links.push_str("<?xml version='1.0' encoding='UTF-8'?>\n<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>\n")
+    for path in routes {
+        links.push_str("  <url><loc>https://superdeep-lang.org/" + path + "</loc></url>\n")
+    }
+    links.push_str("</urlset>\n")
+    save("sitemap.xml", links.as_str())
+    println("Built 5 pages, a 404 page and 5 WebAssembly modules in docs/")
+}

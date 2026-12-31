@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/tools/">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#09090e">
+  <title>Agent tools · Superdeep</title>
+  <meta name="description" content="Turn a typed function into a CLI command, an MCP tool and an A2A operation.">
+  <meta property="og:title" content="Agent tools · Superdeep">
+  <meta property="og:description" content="Turn a typed function into a CLI command, an MCP tool and an A2A operation.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/tools/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg">
+  <link rel="apple-touch-icon" href="../touch-icon.png">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../superdeep.css">
+  <script src="../demos.js" defer></script>
+  <script src="../experience.js" defer></script>
+
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html' aria-current='page'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="wrap bookshelf"><aside class="contents" aria-label="On this page"></aside>
+<article class="guide">
+  <div class="guidehead"><a href="../language/index.html">← Language</a><span>Agent tools</span></div>
+  <h1>One function.<br>Three <em>interfaces.</em></h1>
+  <p class="lead">A developer can run a command. A coding agent can call an MCP tool. Another agent can send an A2A message. All three use the same typed function.</p>
+  <h2 id="quota">Try the function</h2>
+  <p>Move the slider. The browser runs <code>quota</code> locally, compiled from Superdeep to WebAssembly. Switch between CLI, MCP and A2A to see how each request is written. The value below it comes from the local function.</p>
+  <div class="sample demo" data-quota>
+  <div class="bar"><div class="toggles" aria-label="Tool interface"><button data-via="cli" aria-pressed="true">CLI</button><button data-via="mcp" aria-pressed="false">MCP</button><button data-via="a2a" aria-pressed="false">A2A</button></div><span class="local"><i></i>Local</span></div>
+  <div class="inside">
+    <div class="amounts"><label for="request">Requested <output for="request" data-request>125</output></label><span aria-hidden="true">→</span><div>Granted <output for="request" data-grant>100</output></div></div>
+    <input aria-label="Requested units" min="-25" max="150" step="1" value="125" type="range" id="request" disabled>
+    <div class="ticks"><span>−25</span><span>150</span></div>
+    <div class="term"><code data-command>./tool quota --requested 125 --json</code><code data-result>{"value":100}</code></div>
+    <small data-runtime>Example output for a request of 125.</small>
+  </div>
+</div>
+
+  <h2 id="generate">1. Generate the tool</h2>
+  <p>After <a href="../start/index.html">installing Superdeep</a>, choose a fresh directory name. The starter includes a quota function, a greeting and a test.</p>
+  <pre><code>deep init demo --agent
+cd demo
+deep tools --check
+deep build main.sd --release -o tool</code></pre>
+  <p>The generator reads public functions in <code>tools.sd</code>. This is the quota function. The download includes a standalone test. Keep the generated project intact for the steps below.</p>
+  <div class='sample'><div class='bar'><span>quota.sd</span><a download href='../quota.sd'>Download</a></div><pre><code><b>pub</b> <b>verified</b> <b>fn</b> quota(requested: <b>int</b>) -&gt; <b>int</b>
+<b>ensures</b>(result &gt;= 0 and result &lt;= 100) {
+    <b>if</b> requested &lt; 0 { <b>return</b> 0 }
+    <b>if</b> requested &gt; 100 { <b>return</b> 100 }
+    <b>return</b> requested
+}</code></pre></div>
+  <h2 id="call">2. Call it three ways</h2>
+  <p>Run each command from <code>demo</code>. Each request asks for 125 units. The return value is 100.</p>
+  <div class="protocols">
+    <details open><summary>CLI <span>Command line</span></summary>
+      <p>Inspect the input and output types, then call the command.</p>
+      <pre><code>./tool schema quota
+./tool quota --requested 125 --json</code></pre>
+      <p>Standard output contains <code>{"value":100}</code>.</p>
+    </details>
+    <details><summary>MCP <span>Model Context Protocol</span></summary>
+      <p>Send one JSON-RPC request over standard input. Read the value in <code>result.structuredContent</code>.</p>
+      <pre><code>printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"quota","arguments":{"requested":125},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' | ./tool mcp</code></pre>
+    </details>
+    <details><summary>A2A <span>Agent2Agent</span></summary>
+      <p>Send a structured message to the local A2A test transport. The completed task returns an artifact whose first data part contains the result.</p>
+      <pre><code>printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"quota-125","role":"ROLE_USER","parts":[{"data":{"name":"quota","arguments":{"requested":125}}}]}}}' | ./tool a2a</code></pre>
+    </details>
+  </div>
+  <h2 id="check">3. Check the contract</h2>
+  <pre><code>deep verify main.sd --json --min-proofs 1
+deep test main.sd --release</code></pre>
+  <p>Look for the quota function’s <code>ensures</code> entries in the JSON report. The tests also check a negative input, an ordinary request and a request over the limit.</p>
+  <p>Use local callers you trust. The alpha implements a <a href="https://github.com/superdeep-lang/superdeep/blob/main/docs/agent-tools.md#protocol-coverage">documented subset of each protocol</a>. These commands run locally without a model account.</p>
+  <div class="next"><a href="../verification/index.html">Check an agent’s repair →</a></div>
+</article>
+</div>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

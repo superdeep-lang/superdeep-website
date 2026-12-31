@@ -1,0 +1,121 @@
+// A dusk scene rendered by tracing rays against spheres and a rippled plane.
+// The browser only transfers RGBA pixels and the two controls.
+import std.math
+
+struct V { x: float, y: float, z: float }
+
+fn add(a: V, b: V) -> V { return V(a.x + b.x, a.y + b.y, a.z + b.z) }
+fn scale(a: V, k: float) -> V { return V(a.x * k, a.y * k, a.z * k) }
+fn dot(a: V, b: V) -> float { return a.x * b.x + a.y * b.y + a.z * b.z }
+fn unit(a: V) -> V { return scale(a, 1.0 / math.sqrt(dot(a, a))) }
+fn mirror(d: V, n: V) -> V { return add(d, scale(n, -2.0 * dot(d, n))) }
+fn mix(a: V, b: V, k: float) -> V { return add(scale(a, 1.0 - k), scale(b, k)) }
+fn sat(t: float) -> float { if t < 0.0 { return 0.0 } if t > 1.0 { return 1.0 } return t }
+
+// Periodic parabolic ripple with a smooth crest, in radians.
+fn wave(angle: float) -> float {
+    let t = angle * 0.15915494309189535
+    let f = t - math.floor(t + 0.5)
+    return 8.0 * f * (1.0 - 2.0 * math.abs(f))
+}
+
+fn sky(d: V, light: V) -> V {
+    let h = math.abs(d.y)
+    let rim = 0.025 / (0.025 + 8.0 * h * h)
+    let v = sat(h * 1.55)
+    let base = mix(V(0.47, 0.07, 0.29), V(0.004, 0.002, 0.035), math.sqrt(v))
+    let sun = sat(1.0 - dot(d, light))
+    let haze = 0.013 / (0.002 + sun)
+    let disk = sat((0.0088 - sun) * 2600.0)
+    let glow = add(scale(V(0.72, 0.16, 0.04), haze), scale(V(2.6, 1.8, 0.9), disk))
+    let violet = sat(dot(d, V(-0.95, 0.1, 0.21)))
+    return add(add(base, glow), add(scale(V(0.68, 0.13, 0.05), rim), scale(V(0.19, 0.02, 0.71), violet * violet)))
+}
+
+fn sphere(o: V, d: V, c: V, radius: float) -> float {
+    let q = add(o, scale(c, -1.0))
+    let b = dot(q, d)
+    let det = b * b + radius * radius - dot(q, q)
+    if det <= 0.0 { return 900.0 }
+    let t = -b - math.sqrt(det)
+    if t < 0.001 { return 900.0 }
+    return t
+}
+
+fn trace(origin: V, ray: V, light: V, lift: float) -> V {
+    var o = origin
+    var d = ray
+    var weight = 1.0
+    var color = V(0.0, 0.0, 0.0)
+    for bounce in 0..4 {
+        let floor_t = if d.y < -0.00001 { -o.y / d.y } else { 900.0 }
+        var distance = floor_t
+        var which = 0
+        var center = V(0.0, 0.0, 0.0)
+        for id in 1..4 {
+            var c = V(-0.46, 1.08 + lift, 3.6)
+            var r = 1.04
+            if id == 2 {
+                c = V(1.22, 0.51 + 0.28 * lift, 3.07)
+                r = 0.48
+            }
+            if id == 3 {
+                c = V(-2.16, 0.33 + 0.62 * lift, 2.76)
+                r = 0.30
+            }
+            let t = sphere(o, d, c, r)
+            if t < distance {
+                which = id
+                distance = t
+                center = c
+            }
+        }
+        if distance > 90.0 { return add(color, scale(sky(d, light), weight)) }
+        let p = add(o, scale(d, distance))
+        var normal = unit(add(p, scale(center, -1.0)))
+        if which == 0 {
+            let ripple = wave(p.z * 46.0 + wave(p.x * 16.0 + p.z * 10.0))
+            normal = unit(V(0.013 * wave(18.0 * p.x - p.z * 37.0), 1.0, 0.018 * ripple + 0.012 * wave(92.0 * p.z)))
+            weight *= 0.77 - 0.29 * sat(-d.y)
+        } else {
+            let rim = 1.0 - sat(-dot(d, normal))
+            let edge = rim * rim * rim
+            let lightness = sat(dot(normal, light))
+            let tint = if which == 2 { V(1.0, 0.17, 0.018) } else { V(0.31, 0.034, 0.92) }
+            let gloss = scale(tint, 0.018 + lightness * lightness * 0.48 + edge * 1.25)
+            color = add(color, scale(gloss, weight))
+            weight *= 0.37 + 0.54 * edge
+        }
+        d = mirror(d, normal)
+        o = add(p, scale(normal, 0.001))
+    }
+    return color
+}
+
+fn channel(x: float) -> u8 { return u8(int(255.0 * math.sqrt(sat(x)))) }
+
+pub fn render(inout pixels: [u8], w: int, h: int, sun: float, lift: float) {
+    assert(w > 0 and h > 0 and w <= 2048 and h <= 1024 and len(pixels) == w * h * 4)
+    let light = unit(V(sun, 0.19, 1.0))
+    for y in 0..h {
+        for x in 0..w {
+            let d = unit(V(float(x * 2 + 1 - w), float(h - y * 2 - 1) - float(h) * 0.16, float(h) * 1.63))
+            let color = trace(V(0.0, 1.52, 0.0), d, light, sat(lift))
+            let i = (y * w + x) * 4
+            pixels[i] = channel(color.x)
+            pixels[i + 1] = channel(color.y)
+            pixels[i + 2] = channel(color.z)
+            pixels[i + 3] = u8(255)
+        }
+    }
+}
+
+fn test_render() {
+    var pixels = Vec[u8]()
+    resize(inout pixels, 1024)
+    render(inout pixels, 32, 8, 0.55, 0.15)
+    assert(pixels[3] == u8(255) and pixels[1023] == u8(255))
+    assert(pixels[0] != pixels[600])
+}
+
+fn main() { test_render() }

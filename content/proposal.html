@@ -1,0 +1,40 @@
+<section class="chapter lab" id="repair-lab"><div class="wrap">
+  <div class="kicker">Coding agents <span>/</span> The verification loop</div>
+  <div class="chapter-title"><h2>Can your agent<br><em>prove the fix?</em></h2><div><p>Keep every value from 0 to 100. Clamp anything outside that range. Compare three proposed functions against the same contract.</p>
+    <a class="inline" href="verification/index.html#agent">Run this example <span>→</span></a></div></div>
+  <div class="lab-case">
+    <div class="lab-choices" aria-label="Select a proposal">
+      <button data-try="0" aria-pressed="true"><span>01</span> Return the input</button>
+      <button data-try="1" aria-pressed="false"><span>02</span> Always return zero</button>
+      <button data-try="2" aria-pressed="false"><span>03</span> Clamp both ends</button>
+    </div>
+    <div class="studio lab-work">
+      <div class="proposal">
+        <div class="bar"><span>cap.sd</span><a download href="cap.sd">Download</a></div>
+        <pre><code><b>verified fn</b> cap(n: <b>int</b>) -&gt; <b>int</b>
+<b>ensures</b>(result &gt;= 0 and result &lt;= 100
+  and (n &lt; 0 or n &gt; 100 or result == n)
+  and (n &gt;= 0 or result == 0)
+  and (n &lt;= 100 or result == 100)) {
+<span id="attempt-code">    return n</span>
+}</code></pre>
+        <div class="test-drive">
+         <label for="probe">Test an input <output id="probe-n" for="probe">−1</output></label>
+         <input type="range" id="probe" min="-25" max="125" step="1" value="-1" disabled>
+         <code id="probe-value" aria-live="polite">Expected 0 · Returned −1</code>
+        </div>
+      </div>
+      <div class="compiler" aria-live="polite">
+        <div class="bar">deep verify <span>Recorded result</span></div>
+        <div class="readout">
+          <div class="proof-badge">01 / 03</div>
+          <h3 id="proof-title">Counterexample</h3>
+          <code id="witness">n = −1</code>
+          <p id="reason">Returning the input lets a negative value through. The compiler found a case below the lower bound.</p>
+          <button class="advance">Next proposal <span>→</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="context">The slider runs compiled Superdeep in your browser. The verdicts come from the alpha compiler checking three scripted proposals. <a href="verification/index.html#agent">Reproduce the compiler checks ↗</a></p>
+</div></section>

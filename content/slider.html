@@ -1,0 +1,10 @@
+<div class="sample demo" data-quota>
+  <div class="bar"><div class="toggles" aria-label="Tool interface"><button data-via="cli" aria-pressed="true">CLI</button><button data-via="mcp" aria-pressed="false">MCP</button><button data-via="a2a" aria-pressed="false">A2A</button></div><span class="local"><i></i>Local</span></div>
+  <div class="inside">
+    <div class="amounts"><label for="request">Requested <output for="request" data-request>125</output></label><span aria-hidden="true">→</span><div>Granted <output for="request" data-grant>100</output></div></div>
+    <input aria-label="Requested units" min="-25" max="150" step="1" value="125" type="range" id="request" disabled>
+    <div class="ticks"><span>−25</span><span>150</span></div>
+    <div class="term"><code data-command>./tool quota --requested 125 --json</code><code data-result>{"value":100}</code></div>
+    <small data-runtime>Example output for a request of 125.</small>
+  </div>
+</div>

@@ -1,0 +1,29 @@
+// Two buyers read the last item. B confirms before A.
+fn commit(observed: int, current: int, repaired: bool) -> int {
+    if observed <= 0 { return 0 }
+    if repaired and current <= 0 { return 0 }
+    return 1
+}
+
+pub fn sold(step: int, repaired: bool) -> int {
+    var a = 0
+    var b = 0
+    var count = 0
+    if step >= 1 { a = 1 - count }
+    if step >= 2 { b = 1 - count }
+    if step >= 3 { count += commit(b, 1 - count, repaired) }
+    if step >= 4 { count += commit(a, 1 - count, repaired) }
+    return count
+}
+
+fn test_replay() {
+    assert(sold(4, false) == 2)
+    assert(sold(4, true) == 1)
+    for step in 0..4 {
+        assert(sold(step, true) == sold(step, false))
+    }
+}
+
+fn main() {
+    test_replay()
+}

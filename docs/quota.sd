@@ -1,0 +1,16 @@
+pub verified fn quota(requested: int) -> int
+ensures(result >= 0 and result <= 100) {
+    if requested < 0 { return 0 }
+    if requested > 100 { return 100 }
+    return requested
+}
+
+fn test_quota() {
+    assert(quota(-1) == 0)
+    assert(quota(30) == 30)
+    assert(quota(101) == 100)
+}
+
+fn main() {
+    assert(quota(125) == 100)
+}
