@@ -1,0 +1,115 @@
+<section class="builder wrap">
+  <div class="welcome">
+    <div class="eyeline">Superdeep <span>/</span> 0.1.0-alpha.1</div>
+    <h1>Build with <em>your agent.</em></h1>
+    <p>Choose a project. Describe your idea. Take the prompt to the coding agent you already use.</p>
+  </div>
+  <noscript>Turn on JavaScript for the interactive preview or <a href="../start/0.1.0-alpha.1/agent.txt">read the agent guide</a>.</noscript>
+  <div id="tool" class="build-tabs" role="group" aria-label="Choose a project">@projects@</div>
+  <div class="desk">
+    <div>
+      <div id="harnessStage">
+        <div class="review-card" id="editorCard">
+          <div class="review-top"><span>solution.py</span><span class="pulse">Scripted replay</span></div>
+          <div class="objective">Keep <code>x</code> between 1 and 8.</div>
+          <div class="code-window">
+            <span id="sourceTag">Original file</span>
+            <pre><code><b>def</b> clamp(x):
+    <b>return</b> <span id="expression">x</span></code></pre>
+          </div>
+          <div class="route-steps" aria-label="Review steps">
+            <button data-step="0">Read</button><button data-step="1">Propose</button><button data-step="2">Reject</button><button data-step="3">Repair</button><button data-step="4">Save</button>
+          </div>
+          <div class="review-foot"><span id="reviewState" role="status"></span><button id="replaySteps">▶ Replay</button></div>
+        </div>
+        <p class="explainer stage-note">Replay a checked edit from the sample harness. The first write fails, so the original file stays intact. The second passes three examples.</p>
+        <details class="steps-help"><summary>Run the coding harness on your computer</summary>
+          <p>Extract the coding harness ZIP. With Superdeep on PATH, Clang and Python 3.11+ installed, open the extracted directory and run <code>sh run.sh</code>. Two temporary local ports connect the scripted model and the checker. Inspect <code>solution.py</code> in the new run directory.</p>
+          <p>For a live model, use <code>sh run.sh --ollama</code> with <code>qwen3.5:9b</code> already installed and Ollama running locally. This mode checks the proposed Python statically and leaves it unexecuted. Review the file yourself.</p>
+        </details>
+      </div>
+      <div id="verifyStage" hidden>
+        <div class="review-card" id="verifyCard">
+          <div class="review-top"><span>cap.sd</span><span class="pulse">Superdeep · Wasm</span></div>
+          <div class="objective">Can this repair pass?</div>
+          <div class="test-switch"><button data-fix="0" aria-pressed="true">First proposal</button><button data-fix="2" aria-pressed="false">Repaired</button></div>
+          <div class="code-window"><pre id="candidate"></pre></div>
+          <div class="test-values" id="cases"></div>
+          <span id="verdict" role="status"></span>
+        </div>
+        <p class="explainer stage-note">Try the two proposals. The browser runs three examples in WebAssembly. The downloaded harness asks the compiler to prove the contract for every signed integer.</p>
+        <details class="steps-help"><summary>Run the verification harness on your computer</summary>
+          <p>Extract the verification ZIP. With Superdeep on PATH and Clang installed, run <code>sh run.sh</code> from that folder. Read the compiler reports in <code>observations.jsonl</code> inside the new run directory. The harness checks both proposals without executing them.</p>
+        </details>
+      </div>
+      <div id="gameStage" hidden>
+        <div class="game-modes" id="level"><button id="editGame" aria-pressed="true">Remix the game</button><button id="editLevel" aria-pressed="false">New level · No install</button></div>
+        <iframe id="orbit" title="Orbit Shift. Collect six stars. Tap or press Space to switch lanes." src="orbit.html" sandbox="allow-scripts"></iframe>
+        <div class="compose-row"><span class="eyeline" id="runName">Example flight</span><span id="outcome"></span></div>
+        <div id="track" aria-hidden="true"></div>
+        <p id="trace" aria-live="polite" class="explainer">Play a round to put your own eight lane choices in the prompt.</p>
+      </div>
+      <div id="freshStage" hidden>
+        <div class="tool-card new-app">
+          <div class="tool-head"><b>my-app</b><span>Fresh workspace</span></div>
+          <div class="goal" id="summaryIdea"></div>
+          <div class="tool-code"><code>deep init my-app</code><strong>my-app/<br> ├─ main.sd<br> └─ superdeep.toml</strong></div>
+          <div class="channels">Build <span>→</span> Check <span>→</span> Run</div>
+        </div>
+        <div class="compose-row"><span class="eyeline">Project outline</span></div>
+        <p class="explainer">Your agent starts in a new directory. Ask for one thing you can try and describe how you’ll know it works.</p>
+      </div>
+      <div id="toolStage" hidden>
+        <div class="tool-card">
+          <div class="tool-head"><b id="transport">quota</b><span>Superdeep · Wasm</span></div>
+          <label for="units">Requested units <output for="units" id="requested">125</output></label>
+          <input type="range" id="units" min="-50" max="180" value="125">
+          <div class="tool-code"><code id="command"></code><strong id="answer"></strong></div>
+          <div class="channels" id="toolFlow"></div>
+        </div>
+        <div class="compose-row"><span class="eyeline">Live starter</span><span>0 ≤ result ≤ 100</span></div>
+        <p class="explainer" id="protocolDetail"></p>
+        <details id="protocolRequest"><summary>Run this request locally</summary><pre id="wire"></pre></details>
+      </div>
+    </div>
+    <div class="compose">
+      <label for="idea" id="ideaLabel">What would you like to build?</label>
+      <div class="picks" id="picks"></div>
+      <textarea rows="3" maxlength="700" id="idea" placeholder="Describe what you want to build…" spellcheck="true"></textarea>
+      <div class="compose-row target"><label for="client">Your agent</label>
+        <select id="client">
+          <option value="generic">Any coding agent</option><option value="codex">Codex</option><option value="claude">Claude Code</option>
+          <option value="antigravity">Antigravity</option><option value="grok">Grok Build</option><option value="opencode">OpenCode</option>
+        </select>
+      </div>
+      <div id="getkit" class="hint">
+        <div class="source-pack" id="sourcePack"><a id="starter" download></a><span id="sourceNote"></span></div>
+        <div id="kitlinks"></div><span id="kithelp"></span>
+        <p class="explainer">Mac kit · Ad hoc signed, no Apple notarization. <a href="../start/index.html#install">Build from source instead</a>.</p>
+        <p class="explainer">Using a Linux cloud agent? <a href="#level">Design a level without installing →</a></p>
+      </div>
+      <div class="delivery"><button id="copyIdea">Copy prompt</button><a id="handoff" hidden>Open draft ↗</a></div>
+      <output aria-live="polite" id="feedback"></output>
+      <p class="explainer" id="sendNote"></p>
+      <div id="levelControls" hidden>
+        <label for="digits">Paste your agent’s eight digits</label>
+        <div class="compose-row"><input id="digits" autocomplete="off" inputmode="numeric" placeholder="00110110"><button id="loadLevel">Load level</button></div>
+        <button id="tryLevel">Try a sample level →</button>
+        <output id="levelState" aria-live="polite"></output>
+      </div>
+      <details id="inspect"><summary>Review the full prompt</summary><pre id="brief"></pre></details>
+    </div>
+  </div>
+  <div class="takeaway">
+    <div><h2>Take it with you.</h2><p>Native builds use Apple Silicon macOS and Apple command line tools. Linux validation is pending. The coding agent harness also uses Python 3.11+ and local loopback ports. Only its optional live mode needs Ollama.</p></div>
+    <div class="resources">
+      <a href="coding-harness.zip" download>Coding agent harness <span>ZIP ↓</span></a>
+      <a href="verification-harness.zip" download>Verification harness <span>ZIP ↓</span></a>
+      <a href="orbit-shift.zip" download>Game starter <span>ZIP ↓</span></a>
+      <a href="agent-tool.zip" download>Agent tool starter <span>ZIP ↓</span></a>
+      <a href="../start/0.1.0-alpha.1/SKILL.md" download>Superdeep skill <span>MD ↓</span></a>
+      <a href="../start/0.1.0-alpha.1/agent.txt">Agent setup guide <span>TXT ↗</span></a>
+      <a href="../start/index.html">Terminal instructions <span>→</span></a>
+    </div>
+  </div>
+</section>

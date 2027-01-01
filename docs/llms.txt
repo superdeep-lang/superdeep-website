@@ -1,0 +1,60 @@
+# Superdeep
+
+Agent setup: https://superdeep-lang.org/start/0.1.0-alpha.1/agent.txt
+Skill: https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md
+Starters: https://superdeep-lang.org/build/
+
+Superdeep 0.1.0-alpha.1 | Quick start for coding agents
+
+Use a fresh, writable folder. Preserve existing work. This is an experimental
+alpha. Work locally, use sample data and ask before installing anything.
+Do not publish the project or make global changes as part of setup.
+
+1. Check the host and the exact compiler. Run deep --version and deep guide
+   skill if available. Use deep doctor --game --json for a game or deep doctor
+   --json for a tool. A release with the same number but missing these
+   commands needs the matching kit. Prefer a verified local kit if supplied.
+
+2. Use a native Apple Silicon Mac. Confirm Darwin arm64 with uname -sm.
+   Other hosts, including Linux cloud sessions, can design a level at
+   https://superdeep-lang.org/build/#level without installing. Ask for
+   a Mac workspace before compiling. Never run the Mac kit on Linux.
+   https://github.com/superdeep-lang/superdeep/releases/download/v0.1.0-alpha.1/superdeep-0.1.0-alpha.1-macos-arm64.zip
+   SHA-256 1b32f3395a6d577d29d250d861a56d1308dc3bf6c336e7aeaf31c3bf1f712c40
+   The kit is ad hoc signed and has no Apple notarization. If blocked,
+   stop and ask about building from source. Keep macOS protections in place.
+   Compare the downloaded ZIP with the SHA-256 above before extracting.
+   If no kit is available, use a prepared workspace or ask for the archive.
+   Do not guess a download URL or change the package manager configuration.
+   Native builds need Apple command line tools. The kit supplies wasm-ld.
+
+3. From the extracted kit read START.txt and skills/superdeep/SKILL.md.
+   The starter script checks its files and only creates a fresh folder.
+   Choose sh start.sh game flight, sh start.sh tool toolkit or
+   sh start.sh app my-app for a new idea.
+   Select a client as the final argument when needed. To edit afterwards,
+   set export PATH="$PWD/bin:$PATH" from the kit root for this session.
+   With an existing compiler, run deep init flight --game or
+   deep init toolkit --agent or deep init my-app in an empty parent instead. For a supplied
+   source starter, use its existing project files directly.
+
+4. Open the project and read AGENTS.md. Implement the actual request in .sd.
+   A generated template is only the starting point. Keep original tests.
+   For a game run deep game again, check start, input, scoring and restart
+   and return play.html. For a tool run deep tools, deep tools --check,
+   deep check main.sd --json, deep verify main.sd --json --min-proofs 1,
+   deep test main.sd --release and deep build main.sd --release -o tool.
+   Exercise the new command and return a working invocation with its output.
+   For a fresh app add a contract and tests. Check, verify, test and run
+   main.sd with example inputs.
+   State what ran, what was proven and any checks you skipped.
+
+
+For a coding agent harness or verification harness use the corresponding
+source ZIP from the project picker. The prompt includes its SHA-256.
+Check it before extracting. These two projects replace the generic starter
+in step 3. With the kit on PATH, enter the project and read README.md.
+Run sh run.sh in a new copy. Keep the checker and its original cases intact.
+The coding editor uses Python 3.11+ and loopback ports. Its default model
+is scripted. Only use live Ollama on explicit request. The verification
+harness uses the compiler without a model. Keep all session files private.

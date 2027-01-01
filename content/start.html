@@ -2,27 +2,31 @@
 <article class="guide">
   <div class="guidehead"><a href="../index.html">← Superdeep</a><span>0.1.0-alpha.1</span></div>
   <h1>Get <em>started.</em></h1>
-  <p class="lead">Build the compiler, run a small program and inspect a proof. Start in a fresh <a href="https://github.com/superdeep-lang/superdeep">Superdeep source checkout</a> with Rust 1.89 or newer, Cargo and Clang.</p>
+  <p class="lead"><a href="../build/index.html">Build with your agent →</a> Play Orbit Shift now or use the game and agent tool starters. Run <code>deep doctor --game</code> to check native and browser build support.</p>
+  <p>This alpha supports Apple Silicon macOS. Run a program and read its proof. The source installer downloads the pinned source archive, checks its SHA-256 and builds both commands offline. You need curl, tar, Rust 1.89 or newer, Cargo and Clang.</p>
   <div class="platforms">
     <details open><summary>Apple Silicon macOS</summary><p>Use a native arm64 terminal with the Apple command line tools installed. Run <code>uname -m</code> to check for <code>arm64</code>.</p></details>
-    <details><summary>Linux x86-64</summary><p>Install GCC, binutils, the system C headers and the zlib development files alongside Clang. Run <code>uname -m</code> to check for <code>x86_64</code>.</p></details>
+    <details><summary>Linux x86-64 · Pending</summary><p>Source experiments only. Node, Bun and OpenSSL sanitizer findings remain open. This alpha provides no Linux kit or supported Linux installer. You can <a href="../build/index.html#level">design a game level in your browser</a>.</p></details>
   </div>
-  <div class="caution" id="safety"><strong>For local experiments only</strong><p>Do not deploy this alpha to production or use it for sensitive data. Superdeep’s TLS wrapper uses OpenSSL 3. Its integration and our cryptographic code have no independent security audit on record. Linux concurrency findings are still under review. Use trusted examples and keep test services on loopback. <a href="https://github.com/superdeep-lang/superdeep/blob/main/SECURITY.md">Security guidance ↗</a></p></div>
+  <div class="caution" id="safety"><strong>For local experiments only</strong><p>Do not deploy this alpha to production or use it for sensitive data. Superdeep’s TLS wrapper uses OpenSSL 3. Its integration and our cryptographic code have no independent security audit on record. Use trusted examples and keep test services on loopback. <a href="https://github.com/superdeep-lang/superdeep/blob/main/SECURITY.md">Security guidance ↗</a></p></div>
   <h2 id="install">1. Install the compiler</h2>
-  <p>Clone the source into a new directory. If you already have a checkout, open the folder containing <code>Cargo.toml</code> and skip this first block.</p>
-  <pre><code>git clone https://github.com/superdeep-lang/superdeep.git
-cd superdeep</code></pre>
-  <p>The installer builds offline and places both commands under <code>build/tools</code>.</p>
-  <pre><code>scripts/install.sh --prefix "$PWD/build/tools"
-export PATH="$PWD/build/tools/bin:$PATH"
+  <p>We recommend building from the pinned source with the command below. The optional <a href="../build/index.html">prebuilt Mac kit</a> contains ad hoc signed binaries and has no Apple notarization. If macOS blocks the kit, use the source build.</p>
+  <p>Install into <code>$HOME/.local/bin</code> without changing your shell profile. An existing Superdeep installation there will be updated. The installer refuses unrelated binaries and symlinks.</p>
+  <div class="install-line" @install_block@>@install_status@<pre><code>@install_command@</code></pre></div>
+  <p class="archive-pin">@install_proof@</p>
+  <p>Prefer to review it first? <a href="../install.sh" download>Download the installer</a>, inspect it and run <code>sh install.sh</code>. For another destination use <code>sh install.sh --prefix "$HOME/superdeep"</code> and adjust the path below.</p>
+  <pre><code>export PATH="$HOME/.local/bin:$PATH"
 deep --version
-deep run examples/hello.sd -- Superdeep</code></pre>
-  <p>Look for <code>deep 0.1.0-alpha.1</code> and <code>Hello, Superdeep!</code> The command <code>superdeep</code> is an alias for <code>deep</code>. Keep this terminal open for the remaining steps.</p>
+superdeep --version</code></pre>
+  <p>Both <code>deep</code> and <code>superdeep</code> should report <code>deep 0.1.0-alpha.1</code>. Keep this terminal open. Add that export to your shell profile if you want to keep the change.</p>
+  <details id="source"><summary>Get the compiler source for the full QA examples</summary><p>Only examples that use the compiler repository’s own tests and fixtures require a checkout. Use a fresh directory with Git installed.</p><pre><code>git clone --branch v0.1.0-alpha.1 --depth 1 https://github.com/superdeep-lang/superdeep.git
+cd superdeep</code></pre><p>To build from that checkout yourself, run <code>scripts/install.sh --prefix "$HOME/.local"</code>.</p></details>
   <h2 id="run">2. Run your first program</h2>
-  <p>Download <code>first.sd</code> and save it in your checkout. The loop visits each byte in the string, then the program prints a greeting.</p>
+  <p>Download <code>first.sd</code> and save it in a fresh directory, then open that directory in your terminal. The loop visits each byte in the string, then the program prints a greeting.</p>
   @first@
   <pre><code>deep check first.sd --json
 deep run first.sd</code></pre>
+  <p>Look for <code>Hello, Superdeep!</code></p>
   <h2 id="verify">3. Read the proof</h2>
   <p>The range <code>0..len(data)</code> starts at zero and stops before the length. Ask the compiler to prove the index stays within that range.</p>
   <pre><code>deep verify first.sd --json --min-proofs 1</code></pre>
@@ -33,6 +37,7 @@ deep run first.sd</code></pre>
   "discharged": true
 }</code></pre>
   <p>The proof covers that byte access. To check what your program prints, run it. To check its behavior across inputs, write tests.</p>
+  <details class="remove"><summary>Remove the compiler</summary><p>Remove the <code>deep</code> and <code>superdeep</code> binaries from the installation directory you chose. Undo any PATH change you made. Your projects stay where you created them.</p></details>
   <div class="next"><a href="../language/index.html">Learn the language →</a><a href="../tools/index.html">Build an agent tool →</a></div>
 </article>
 </div>

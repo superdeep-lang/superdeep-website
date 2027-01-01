@@ -5,7 +5,7 @@
   <p class="lead">Two buyers read the same stock count before either checks out. If both rely on that original number, a shop can sell its last item twice.</p>
   <h2 id="agent">Check an agent’s proposal</h2>
   <p>In the <a href="../index.html#repair-lab">homepage exercise</a>, the host owns the contract and the agent may only supply a function body. The host invokes <code>deep verify</code> on a temporary file and reads the JSON result. It never runs the proposed body.</p>
-  <p>Start in a trusted compiler checkout after <a href="../start/index.html#install">installation</a>. This scripted controller needs no model account and makes no network requests.</p>
+  <p>Start in the <a href="../start/index.html#source">compiler source directory</a> with <code>deep</code> on your PATH. This scripted controller needs no model account and makes no network requests.</p>
   <pre><code>export SDEEP_COMPILER="$(command -v deep)"
 demo="$(mktemp -d)"
 cp examples/coding_agent/tools.sd "$demo/tools.sd"

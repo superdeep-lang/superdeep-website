@@ -14,20 +14,6 @@
       fn(button.dataset[key]);
    });
  }
- radio('setup',value=>{
-   $("#agentText").hidden=value!=='agent';$("#terminalText").hidden=value!=='terminal';
-   $(".copy-note").textContent="";
- });
- if($(".clone"))$(".clone").onclick=async()=>{
-    const text=$(".prompt code:not([hidden])");
-    try{await navigator.clipboard.writeText(text.textContent);$(".copy-note").textContent="Copied";}
-    catch{
-      const r=document.createRange();r.selectNodeContents(text);
-      const s=window.getSelection();s.removeAllRanges();s.addRange(r);
-      $(".copy-note").textContent="Selected. Use your copy shortcut.";
-    }
-    setTimeout(()=>$(".copy-note").textContent="",2500);
- };
  radio('byte',x=>{
    const i=Number(x);$("#which").textContent=x;
    $("#proof-state").textContent=i<4?"In bounds. The byte at index "+x+" is "+"deep".charCodeAt(i)+".":"Out of bounds. The loop stops before index 4.";
@@ -58,6 +44,13 @@
    };
    new MutationObserver(highlight).observe(verdict,{childList:true});highlight();
  }
+ function revealSection(){
+   const id=location.hash.slice(1);
+   const el=document.getElementById(id);
+   if(el && el.matches("details"))el.open=true;
+ }
+ revealSection();
+ window.addEventListener("hashchange",revealSection);
  const guide=$(".guide");
  if(guide && $(".contents")){
     const rail=$(".contents");

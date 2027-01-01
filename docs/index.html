@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#09090e">
   <title>Superdeep · Compiling Fast and Deep</title>
   <meta name="description" content="A furiously fast programming language for building agent-native software. Verification, testing and evals built in.">
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="superdeep.css">
   <script src="demos.js" defer></script>
   <script src="experience.js" defer></script>
-<script src='lab.js' defer></script>
+<link rel='stylesheet' href='benchmarks.css'><script src='lab.js' defer></script><script src='film.js' defer></script><script src='benchmarks.js' defer></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -35,7 +35,7 @@
   <header><div class="wrap">
     <a href="index.html" aria-label="Superdeep home"><img class="wordmark" src="superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
-    <nav id="nav" aria-label="Main"><a href='start/index.html'>Install</a><a href='language/index.html'>Language</a><a href='tools/index.html'>Agent tools</a><a href='verification/index.html'>Verification</a><a href='index.html#studio'>Creative coding</a>
+    <nav id="nav" aria-label="Main"><a href='start/index.html'>Install</a><a href='language/index.html'>Language</a><a href='tools/index.html'>Agent tools</a><a href='verification/index.html'>Verification</a><a href='benchmarks/index.html'>Benchmarks</a><a href='index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -44,6 +44,7 @@
     <div class="orbital">
       <canvas class="lightfield" role="img" aria-label="Superdeep light field. Drag across the stream to bend its path."></canvas>
       <img class="needle" src="needle-d-colour.svg" alt="">
+      <a class="film-play" href="film/superdeep.mp4" aria-haspopup="dialog" aria-controls="cinema"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M13 10v12l10-6z" fill="#17101c"/></svg>Watch the film <span>1:40</span></a>
       <button class="motion" aria-label="Pause motion" title="Pause motion"><svg width="13" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1h3v12H3zm5 0h3v12H8z"/></svg></button>
     </div>
     <div class="launchtext">
@@ -51,19 +52,43 @@
       <h1>Compiling<br>Fast and <em>Deep</em></h1>
       <p>A furiously fast programming language for building <a href="#agents">agent-native software.</a></p>
       <div class="launchbuttons">
-        <a class="primary go" href="start/index.html">Get started <span>→</span></a>
-        <a class="secondary" href="#repair-lab">Try a repair <span>↓</span></a>
+        <a class="primary go" href="build/index.html">Build with your agent <span>→</span></a>
+        <a class="secondary" href="benchmarks/index.html">41 Mac benchmarks <span>→</span></a>
       </div>
-      <div class="setup">
-        <div class="toggles" aria-label="How to get started"><button aria-pressed="true" data-setup="agent">Coding agent</button><button aria-pressed="false" data-setup="terminal">Terminal</button></div>
-        <div class="prompt"><code id="agentText">In the Superdeep checkout, read skills/superdeep/SKILL.md. Run deep init demo --agent and verify the quota tool.</code><code id="terminalText" hidden>git clone https://github.com/superdeep-lang/superdeep.git
-cd superdeep
-scripts/install.sh --prefix "$PWD/build/tools"
-export PATH="$PWD/build/tools/bin:$PATH"
-deep run examples/hello.sd -- Superdeep</code><button class="clone" aria-label="Copy setup" title="Copy setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button></div>
-        <span class="copy-note" aria-live="polite"></span>
+      <div class="setup launch-start" >
+        <a href="build/index.html#level">Play without installing</a><span>·</span><a href="#repair-lab">Try a repair</a><span>·</span><a href="start/index.html#install">Install on Apple Silicon</a>
       </div>
     </div>
+  </div>
+  <dialog id="cinema" aria-labelledby="film-title">
+    <div class="film-head"><strong id="film-title">Introducing Superdeep</strong><button type="button" class="film-close" aria-label="Close film" autofocus>×</button></div>
+    <video controls playsinline preload="none" width="1280" height="600" aria-label="Introducing Superdeep, launch film with English captions">
+      <track kind="captions" srclang="en" label="English">
+    </video>
+    <div class="film-jumps" role="group" aria-label="Jump to a scene">
+      <button data-scene="0">Intro</button><button data-scene="29">Two systems</button><button data-scene="36">The repair</button><button data-scene="46">What to build</button><button data-scene="73">Warm check</button><button data-scene="78">Finale</button>
+    </div>
+    <div class="film-links"><a href="benchmarks/index.html">All 41 Mac results ↗</a><a href="reproduce/index.html">Replay the data ↗</a><a href="film/superdeep.en.vtt" download>Captions ↓</a></div>
+  </dialog>
+</section>
+<section class="ideas" id="projects" aria-labelledby="project-title">
+  <div class="wrap project-paths">
+    <div class="project-intro">
+      <div class="kicker">What will you build today?</div>
+      <h2 id="project-title">Build with agents.<br>Build the agents <em>themselves.</em></h2>
+      <p>Coding agents. Harnesses. MCP servers. Agent-native CLIs. A2A orchestration. Verification loops. And beyond.</p>
+      <a class="primary" href="build/index.html">Start building <span>→</span></a>
+    </div>
+    <div class="project-links"><svg class="project-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-harness" viewBox="0 0 32 32"><rect x="5" y="10" width="22" height="16" rx="5"/><path d="M16 10V6M2 16v4m28-4v4M11 16v3m10-3v3m-8 3h6"/><circle cx="16" cy="4" r="2"/></symbol>
+  <symbol id="icon-mcp" viewBox="0 0 32 32"><path d="M6 16 16 6a6 6 0 0 1 8.5 8.5L17 22m-8-3L19 9a2 2 0 0 1 3 3L12 22m-4-4-2 2a4 4 0 0 0 6 6L27 11M17 21l7 7"/></symbol>
+  <symbol id="icon-a2a" viewBox="0 0 32 32"><circle cx="6" cy="10" r="3.5"/><circle cx="26" cy="22" r="3.5"/><path d="M13 10h15l-5-5m5 5-5 5M19 22H4l5-5m-5 5 5 5"/></symbol>
+  <symbol id="icon-cli" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="22" rx="4"/><path d="m9 12 5 4-5 4m8 0h6M3 9h26"/></symbol>
+  <symbol id="icon-verify" viewBox="0 0 32 32"><path d="M16 3 27 7v8q0 9-11 14Q5 24 5 15V7z"/><path d="m11 15 4 4 7-8"/></symbol>
+  <symbol id="icon-game" viewBox="0 0 32 32"><path d="M11 8h10q5 0 6 6l2 8c1 5-4 6-7 2l-2-3h-8l-2 3c-3 4-8 3-7-2l2-8q1-6 6-6Z"/><path d="M8 15h6m-3-3v6m9-2h.5m2-3h.5"/></symbol>
+  <symbol id="icon-fresh" viewBox="0 0 32 32"><path d="M14 4q1 12 12 13-11 1-12 12-1-11-12-12Q13 16 14 4ZM25 2v9m-4.5-4.5h9"/></symbol>
+</svg>
+<a class='project-link' data-project='harness' href='build/index.html#harness'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-harness'/></svg><span><span>Coding agent harness</span><small>Check each proposed edit before writing it.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='mcp' href='build/index.html#mcp'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-mcp'/></svg><span><span>MCP server</span><small>Give an agent a new tool.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='a2a' href='build/index.html#a2a'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-a2a'/></svg><span><span>A2A agent</span><small>Pass a task to another agent.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='cli' href='build/index.html#cli'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-cli'/></svg><span><span>Agent-native CLI</span><small>Turn a function into a command.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='verify' href='build/index.html#verify'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-verify'/></svg><span><span>Verification harness</span><small>Test a fix against a contract.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='game' href='build/index.html#game'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-game'/></svg><span><span>Browser game</span><small>Remix Orbit Shift.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a><a class='project-link' data-project='fresh' href='build/index.html#fresh'><svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-fresh'/></svg><span><span>Start from scratch</span><small>Bring your own idea.</small></span><span class='pick-arrow' aria-hidden='true'>↗</span></a></div>
   </div>
 </section>
 <section class="chapter lab" id="repair-lab"><div class="wrap">
@@ -107,10 +132,50 @@ deep run examples/hello.sd -- Superdeep</code><button class="clone" aria-label="
   <p class="context">The slider runs compiled Superdeep in your browser. The verdicts come from the alpha compiler checking three scripted proposals. <a href="verification/index.html#agent">Reproduce the compiler checks ↗</a></p>
 </div></section>
 
+<section id="bench" class="chapter mac-overview">
+  <div class="wrap score">
+    <div class="section-intro">
+      <div><div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div><h2>Superdeep <em>vs</em> Blood</h2></div>
+      <a class="inline" href="benchmarks/index.html">All 41 workloads <span>→</span></a>
+    </div>
+    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters. No Linux timings.</p>
+    <div class="tradeoffs">
+      <a href="benchmarks/index.html#superdeep"><strong>Superdeep led on 19 workloads ↗</strong><span>Including cold and warm compiler checks, gzip, the ray tracer and SQL.</span></a>
+      <a href="benchmarks/index.html#blood"><strong>Blood led on 5 workloads ↗</strong><span>Nested directories, inference, fresh and persistent HTTPS with eight clients, and particles on Bun.</span></a>
+    </div>
+    <div class="showcase">
+      <div class="chartnav" role="group" aria-label="Featured benchmark">
+        <button data-pick="broad/warm" aria-pressed="true">Warm check</button>
+        <button data-pick="broad/cold" aria-pressed="false">Cold check</button>
+        <button data-pick="broad/signature" aria-pressed="false">Signature error</button>
+        <button data-pick="broad/build" aria-pressed="false">Native build</button>
+        <button data-pick="focus/million" aria-pressed="false">1M lines</button>
+        <button data-pick="focus/mcp-4096" aria-pressed="false">Web MCP</button>
+        <button data-pick="clients/fresh" aria-pressed="false">Fresh HTTPS · 8</button>
+        <button data-pick="clients/keep" aria-pressed="false">Persistent HTTPS · 8</button>
+        <button data-pick="broad/nested" aria-pressed="false">Nested directory</button>
+        <button data-pick="history/particles-bun" aria-pressed="false">Particles · Bun</button>
+        <button data-pick="broad/infer" aria-pressed="false">Inference</button>
+        <button data-pick="broad/test" aria-pressed="false">Native test</button>
+      </div>
+      <div class="bgraph" aria-live="polite">
+        <div class="bheadline"><div id="who"></div><strong id="bigRatio"></strong><p id="ratioNote"></p></div>
+        <div class="bars">
+          <div class="timehead"><b id="jobname"></b><span id="jobmeta"></span></div>
+          <div class="dual"><div>Superdeep <strong id="sdtime"></strong></div><div class="track"><i id="sdfill"></i></div></div>
+          <div class="dual"><div>Blood <strong id="bltime"></strong></div><div class="track"><i id="blfill"></i></div></div>
+          <div class="chartbase"><span>Median time · Lower is better</span><div class="toggles" role="group" aria-label="Timing run"><button aria-pressed="true" data-run="0">Run 1</button><button aria-pressed="false" data-run="1">Run 2</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="summaryline"><span>19 favor Superdeep</span><span>5 favor Blood</span><span>15 inconclusive</span><span>2 noisy</span><a href="reproduce/index.html">Reproduce the results ↗</a></div>
+  </div>
+</section>
+
 <section class="chapter" id="agents">
  <div class="wrap">
   <div class="kicker">Agent tools <span>/</span> 01</div>
-  <div class="chapter-title"><h2>One function.<br>Three <em>interfaces.</em></h2><div><p>Write the logic once. Your terminal, an MCP client and another agent can all call the same function.</p><a class="inline" href="tools/index.html">Build the tool <span>→</span></a></div></div>
+  <div class="chapter-title"><h2>One function.<br>Three <em>interfaces.</em></h2><div><p>Write the logic once. Your terminal, an MCP client and another agent can all call the same function.</p><a class="inline" href="build/index.html#cli">Build the tool <span>→</span></a></div></div>
   <div class="studio"><div class="editor"><div class='sample'><div class='bar'><span>quota.sd</span><a download href='quota.sd'>Download</a></div><pre><code><b>pub</b> <b>verified</b> <b>fn</b> quota(requested: <b>int</b>) -&gt; <b>int</b>
 <b>ensures</b>(result &gt;= 0 and result &lt;= 100) {
     <b>if</b> requested &lt; 0 { <b>return</b> 0 }
@@ -213,9 +278,9 @@ deep run examples/hello.sd -- Superdeep</code><button class="clone" aria-label="
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="index.html"><img src="superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="start/index.html">Install</a><a href="language/index.html">Language</a><a href="tools/index.html">Agent tools</a></div>
-    <div><b>Explore</b><a href="verification/index.html">Verification</a><a href="index.html#studio">Creative coding</a><a href="start/index.html#safety">Safety notes</a><a href="field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="site.sd" download>Site generator ↓</a></div>
+    <div><b>Learn</b><a href="build/index.html">Build with your agent</a><a href="start/index.html">Install</a><a href="language/index.html">Language</a><a href="tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="benchmarks/index.html">Benchmarks</a><a href="reproduce/index.html">Reproduce results</a><a href="verification/index.html">Verification</a><a href="index.html#studio">Creative coding</a><a href="start/index.html#safety">Safety notes</a><a href="field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/reproduce/">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#09090e">
   <title>Reproduce the Mac benchmarks · Superdeep</title>
   <meta name="description" content="Recalculate 41 benchmark results in your browser. Download the source, sample times and steps for fresh measurements on Apple Silicon.">
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../superdeep.css">
   <script src="../demos.js" defer></script>
   <script src="../experience.js" defer></script>
-<link rel='stylesheet' href='../benchmarks/assets/benchmarks.css'><script src='../benchmarks/assets/timings.js' defer></script><script src='../benchmarks/assets/recalculate.js' defer></script>
+<link rel='stylesheet' href='../benchmarks.css'><script src='../timings.js' defer></script><script src='../recalculate.js' defer></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -36,7 +36,7 @@
     <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
     <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html' aria-current='page'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
-      <a class="git" href="https://github.com/superdeep-lang/superdeep-website">Site code <span aria-hidden="true">↗</span></a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
   <main id="main"><article class="wrap study mac-study">
@@ -73,8 +73,9 @@ cmp recomputed.csv expected.csv</code></pre>
   <div><div class="kicker">02 / New measurements</div><h2>Run on<br><em>your Mac.</em></h2></div>
   <div class="guide">
    <h3>1. Check source access</h3>
-   <p>Fresh timing requires the exact Superdeep candidate below, including its parent commit. The compiler is still private. Anyone can replay the recorded timings above. The benchmark kit contains the harness, inputs and generators. It excludes the compiler and its history.</p>
-   <pre><code>export SUPERDEEP_SRC="/absolute/path/to/superdeep"
+   <p>The measured revision predates the new starters. Use the full Git history, including its parent commit, for fresh timing. Anyone can replay the recorded timings above. The benchmark kit contains the harness, inputs and generators. It excludes the compiler and its history.</p>
+   <pre><code>git clone https://github.com/superdeep-lang/superdeep.git
+export SUPERDEEP_SRC="$PWD/superdeep"
 git -C "$SUPERDEEP_SRC" cat-file -e \
   5c3885c252290e1486ee57bdf52df207e15fab76^{commit}
 git -C "$SUPERDEEP_SRC" cat-file -e \
@@ -125,9 +126,9 @@ cmp build/run/timed/results.json \
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Learn</b><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
     <div><b>Explore</b><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep-website">Site code ↗</a><a aria-disabled="true" title="Available when the compiler repository opens" data-source="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

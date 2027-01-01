@@ -1,0 +1,3 @@
+# Preserve the exact benchmark inputs verified by the reproduction kit.
+assets/mac/*.csv -text whitespace=cr-at-eol
+docs/benchmarks/files/*.csv -text whitespace=cr-at-eol

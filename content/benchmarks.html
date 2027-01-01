@@ -1,0 +1,75 @@
+<article class="wrap report mac-report">
+ <div class="summary-head">
+  <div class="report-head">
+    <div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div>
+    <h1>Superdeep <em>vs</em> Blood</h1>
+    <p>We ran Superdeep <a href="../reproduce/index.html#fresh">5c3885c</a> and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a> on the same Mac. Explore 3,142 paired timings across two runs of each workload. This build predates the new starters. Linux timings are pending.</p>
+    <div class="links">
+     <a class="primary check-link" href="../reproduce/index.html">Reproduce results <span>→</span></a>
+     <a href="#method">Method ↓</a><a href="files/results.csv" download>CSV ↓</a><a href="files/results.json" download>JSON ↓</a><a href="files/samples.csv" download>Raw pairs ↓</a>
+    </div>
+  </div>
+  <div class="lens" aria-hidden="true">
+    <svg viewBox="-160 -160 320 320" fill="none">
+      <defs><linearGradient id="sd-gradient"><stop stop-color="#934bfc"/><stop offset=".55" stop-color="#ff3275"/><stop offset="1" stop-color="#ffad50"/></linearGradient></defs>
+      <circle r="151" stroke="#443944" stroke-dasharray="1 5"/><circle r="128" stroke="#342e3d"/>
+      <circle r="84" stroke="#514853" stroke-dasharray="1 4"/>
+      <g id="spokes">@spokes@</g>
+    </svg>
+    <div><strong id="lens-total">41</strong><span id="lens-caption">workloads</span></div>
+  </div>
+ </div>
+ <div id="comparison" class="breakdown" role="group" aria-label="Filter by verdict">
+  <button id="superdeep" data-score="faster" aria-pressed="false"><strong>@sd_count@</strong>Superdeep leads</button>
+  <button id="blood" data-score="slower" aria-pressed="false"><strong>@blood_count@</strong>Blood leads</button>
+  <button data-score="inconclusive" aria-pressed="false"><strong>@open_count@</strong>Inconclusive</button>
+  <button data-score="noise" aria-pressed="false"><strong>@noise_count@</strong>Noisy</button>
+ </div>
+ <div class="tradeoffs">
+   <a href="#superdeep"><strong>Where Superdeep led ↗</strong><span>Warm compiler checks took about 60% less median time than Blood in both runs. This is the example in the film.</span></a>
+   <a href="#blood"><strong>Where Blood led ↗</strong><span>Blood took about 37% less median time for fresh HTTPS with eight clients. It also led on persistent HTTPS with eight clients, inference, nested directories and particles on Bun.</span></a>
+ </div>
+ <p class="trade-note">The other 17 workloads had no reliable winner. Superdeep’s p95 was over 5% slower on @tail_count@ workloads in at least one run. <a href="#method">How we judged each result ↓</a></p>
+ <section aria-label="Workload results" id="results">
+  <div class="filters">
+    <div class="chartnav" role="group" aria-label="Workload category">
+      <button aria-pressed="true" data-group="All">All</button>
+      <button data-group="Compiler" aria-pressed="false">Compiler</button>
+      <button data-group="Runtime" aria-pressed="false">Runtime</button>
+      <button data-group="MCP" aria-pressed="false">MCP</button>
+      <button data-group="HTTPS" aria-pressed="false">HTTPS</button>
+      <button data-group="WebAssembly" aria-pressed="false">WebAssembly</button>
+    </div>
+    <div class="pickers">
+      <label class="lookup"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input class="search" aria-label="Search workloads" placeholder="Search workloads" type="search"></label>
+      <label>Metric <select id="metric"><option value="p50">Median</option><option value="p95">p95</option></select></label>
+      <label>Run <select id="window"><option value="0">1</option><option value="1">2</option></select></label>
+      <label class="tail-check"><input type="checkbox" id="tails">p95 warnings (@tail_count@)</label>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+  <div class="resultcount"><span id="amount" aria-live="polite">41 of 41 workloads</span><span>Milliseconds · Lower is better</span></div>
+  <noscript>Showing run 1 medians. Open any row to read both runs.</noscript>
+  <div class="tablehead"><b>Workload</b><b>Superdeep</b><b>Blood</b><b>Verdict</b></div>
+  <div id="rows">@timing_rows@</div>
+  <p class="empty" hidden>No workloads match. Reset the filters to show all 41.</p>
+  <p class="fine">Expand a workload to see both runs. Each bar is scaled to the slower time in that row. Choosing p95 changes the display only. Verdicts always use both median intervals.</p>
+ </section>
+ <section class="notes" id="method">
+   <div><div class="kicker">Method</div><h2>Read the <em>numbers.</em></h2></div>
+   <div>
+    <h3>What did we measure?</h3>
+    <p>On 1 January 2027 we ran 41 workloads twice on a 16-core Apple M4 Max with 128 GiB of RAM and macOS 27.0. The Mac was charging. Progress checks and some unrelated file preparation overlapped timing. This is one host. There are no Linux timings here.</p>
+    <p>Compiler runs measure feedback on checks, edits, builds and tests. Application runs include process startup and exit. HTTPS measures verified loopback requests with servers already running. WebAssembly measures the fourth call with both data copies, excluding startup and hashing.</p>
+    <p>The two 1,024-item MCP rows repeat a workload. Several HTTPS rows change only client count, connection lifetime or TLS settings. Counting wins across these variants cannot tell you how fast a different application will run.</p>
+    <h3>How do we decide a lead?</h3>
+    <p>We randomized execution order and kept the two timings in each pair together. Each run has 31 or 61 pairs after warm-up. We divide Blood’s median by Superdeep’s. Above 1 favors Superdeep. Below 1 favors Blood.</p>
+    <p>For each run we resampled the pairs 16,000 times. The interval uses the tenth ratio from each end of the sorted draws. This preserves the original conservative correction for 44 comparisons, even though we report 41.</p>
+    <p>Superdeep leads when both lower bounds exceed 1.05. Blood leads when both upper bounds fall below 1/1.05. Otherwise the result is inconclusive, unless the repeat check flags noise.</p>
+    <h3>Why are some results noisy?</h3>
+    <p>Where scheduled, we ran Superdeep a second time as a control. A repeat ratio outside 1/1.05 to 1.05, or an interval excluding 1 in either run, overrides any apparent lead. The router and generic builds failed this check.</p>
+    <p>A p95 warning means Superdeep’s 95th percentile took over 5% longer than Blood’s in at least one run. This happened on @tail_count@ workloads. The warning is separate from the median verdict.</p>
+    <a class="inline" href="../reproduce/index.html">Check the samples and repeat the study <span>→</span></a>
+   </div>
+ </section>
+</article>

@@ -112,7 +112,7 @@
     ctx.globalCompositeOperation='source-over';
   }
   function frame(now){
-    if(!play||!visible||document.hidden){anim=0;return;}
+    if(!play||!visible||document.hidden||document.querySelector("#cinema[open]")){anim=0;return;}
     if(now-prev>32){t+=Math.min(.065,(now-prev)*.001);prev=now;dx+=(tx-dx)*.09;dy+=(ty-dy)*.09;paint()}
     anim=requestAnimationFrame(frame);
   }
@@ -129,6 +129,7 @@
   new ResizeObserver(screen).observe(canvas);
   new IntersectionObserver(e=>{visible=e[0].isIntersecting;update()}).observe(canvas);
   document.addEventListener('visibilitychange',update);
+  document.querySelector('#cinema')?.addEventListener('close',update);
   screen();update();
 })();
 
@@ -148,20 +149,6 @@
       fn(button.dataset[key]);
    });
  }
- radio('setup',value=>{
-   $("#agentText").hidden=value!=='agent';$("#terminalText").hidden=value!=='terminal';
-   $(".copy-note").textContent="";
- });
- if($(".clone"))$(".clone").onclick=async()=>{
-    const text=$(".prompt code:not([hidden])");
-    try{await navigator.clipboard.writeText(text.textContent);$(".copy-note").textContent="Copied";}
-    catch{
-      const r=document.createRange();r.selectNodeContents(text);
-      const s=window.getSelection();s.removeAllRanges();s.addRange(r);
-      $(".copy-note").textContent="Selected. Use your copy shortcut.";
-    }
-    setTimeout(()=>$(".copy-note").textContent="",2500);
- };
  radio('byte',x=>{
    const i=Number(x);$("#which").textContent=x;
    $("#proof-state").textContent=i<4?"In bounds. The byte at index "+x+" is "+"deep".charCodeAt(i)+".":"Out of bounds. The loop stops before index 4.";
@@ -192,6 +179,13 @@
    };
    new MutationObserver(highlight).observe(verdict,{childList:true});highlight();
  }
+ function revealSection(){
+   const id=location.hash.slice(1);
+   const el=document.getElementById(id);
+   if(el && el.matches("details"))el.open=true;
+ }
+ revealSection();
+ window.addEventListener("hashchange",revealSection);
  const guide=$(".guide");
  if(guide && $(".contents")){
     const rail=$(".contents");

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/start/">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#09090e">
   <title>Get started · Superdeep</title>
   <meta name="description" content="Install the Superdeep alpha, run a first program and read its proof report.">
@@ -35,7 +35,7 @@
   <header><div class="wrap">
     <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
-    <nav id="nav" aria-label="Main"><a href='../start/index.html' aria-current='page'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../index.html#studio'>Creative coding</a>
+    <nav id="nav" aria-label="Main"><a href='../start/index.html' aria-current='page'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -43,24 +43,27 @@
 <article class="guide">
   <div class="guidehead"><a href="../index.html">← Superdeep</a><span>0.1.0-alpha.1</span></div>
   <h1>Get <em>started.</em></h1>
-  <p class="lead">Build the compiler, run a small program and inspect a proof. Start in a fresh <a href="https://github.com/superdeep-lang/superdeep">Superdeep source checkout</a> with Rust 1.89 or newer, Cargo and Clang.</p>
+  <p class="lead"><a href="../build/index.html">Build with your agent →</a> Play Orbit Shift now or use the game and agent tool starters. Run <code>deep doctor --game</code> to check native and browser build support.</p>
+  <p>This alpha supports Apple Silicon macOS. Run a program and read its proof. The source installer downloads the pinned source archive, checks its SHA-256 and builds both commands offline. You need curl, tar, Rust 1.89 or newer, Cargo and Clang.</p>
   <div class="platforms">
     <details open><summary>Apple Silicon macOS</summary><p>Use a native arm64 terminal with the Apple command line tools installed. Run <code>uname -m</code> to check for <code>arm64</code>.</p></details>
-    <details><summary>Linux x86-64</summary><p>Install GCC, binutils, the system C headers and the zlib development files alongside Clang. Run <code>uname -m</code> to check for <code>x86_64</code>.</p></details>
+    <details><summary>Linux x86-64 · Pending</summary><p>Source experiments only. Node, Bun and OpenSSL sanitizer findings remain open. This alpha provides no Linux kit or supported Linux installer. You can <a href="../build/index.html#level">design a game level in your browser</a>.</p></details>
   </div>
-  <div class="caution" id="safety"><strong>For local experiments only</strong><p>Do not deploy this alpha to production or use it for sensitive data. Superdeep’s TLS wrapper uses OpenSSL 3. Its integration and our cryptographic code have no independent security audit on record. Linux concurrency findings are still under review. Use trusted examples and keep test services on loopback. <a href="https://github.com/superdeep-lang/superdeep/blob/main/SECURITY.md">Security guidance ↗</a></p></div>
+  <div class="caution" id="safety"><strong>For local experiments only</strong><p>Do not deploy this alpha to production or use it for sensitive data. Superdeep’s TLS wrapper uses OpenSSL 3. Its integration and our cryptographic code have no independent security audit on record. Use trusted examples and keep test services on loopback. <a href="https://github.com/superdeep-lang/superdeep/blob/main/SECURITY.md">Security guidance ↗</a></p></div>
   <h2 id="install">1. Install the compiler</h2>
-  <p>Clone the source into a new directory. If you already have a checkout, open the folder containing <code>Cargo.toml</code> and skip this first block.</p>
-  <pre><code>git clone https://github.com/superdeep-lang/superdeep.git
-cd superdeep</code></pre>
-  <p>The installer builds offline and places both commands under <code>build/tools</code>.</p>
-  <pre><code>scripts/install.sh --prefix "$PWD/build/tools"
-export PATH="$PWD/build/tools/bin:$PATH"
+  <p>We recommend building from the pinned source with the command below. The optional <a href="../build/index.html">prebuilt Mac kit</a> contains ad hoc signed binaries and has no Apple notarization. If macOS blocks the kit, use the source build.</p>
+  <p>Install into <code>$HOME/.local/bin</code> without changing your shell profile. An existing Superdeep installation there will be updated. The installer refuses unrelated binaries and symlinks.</p>
+  <div class="install-line" ><pre><code>curl -fsSL https://superdeep-lang.org/install.sh | sh</code></pre></div>
+  <p class="archive-pin">Source SHA-256 <code>1b190c447611cbaf8a78534f8db4e561b59c8fd8aabb75f32f80780742a2d4d2</code></p>
+  <p>Prefer to review it first? <a href="../install.sh" download>Download the installer</a>, inspect it and run <code>sh install.sh</code>. For another destination use <code>sh install.sh --prefix "$HOME/superdeep"</code> and adjust the path below.</p>
+  <pre><code>export PATH="$HOME/.local/bin:$PATH"
 deep --version
-deep run examples/hello.sd -- Superdeep</code></pre>
-  <p>Look for <code>deep 0.1.0-alpha.1</code> and <code>Hello, Superdeep!</code> The command <code>superdeep</code> is an alias for <code>deep</code>. Keep this terminal open for the remaining steps.</p>
+superdeep --version</code></pre>
+  <p>Both <code>deep</code> and <code>superdeep</code> should report <code>deep 0.1.0-alpha.1</code>. Keep this terminal open. Add that export to your shell profile if you want to keep the change.</p>
+  <details id="source"><summary>Get the compiler source for the full QA examples</summary><p>Only examples that use the compiler repository’s own tests and fixtures require a checkout. Use a fresh directory with Git installed.</p><pre><code>git clone --branch v0.1.0-alpha.1 --depth 1 https://github.com/superdeep-lang/superdeep.git
+cd superdeep</code></pre><p>To build from that checkout yourself, run <code>scripts/install.sh --prefix "$HOME/.local"</code>.</p></details>
   <h2 id="run">2. Run your first program</h2>
-  <p>Download <code>first.sd</code> and save it in your checkout. The loop visits each byte in the string, then the program prints a greeting.</p>
+  <p>Download <code>first.sd</code> and save it in a fresh directory, then open that directory in your terminal. The loop visits each byte in the string, then the program prints a greeting.</p>
   <div class='sample'><div class='bar'><span>first.sd</span><a download href='../first.sd'>Download</a></div><pre><code><b>verified</b> <b>fn</b> main() {
     <b>let</b> data = <i>"deep"</i>
     <b>for</b> i <b>in</b> 0..len(data) {
@@ -71,6 +74,7 @@ deep run examples/hello.sd -- Superdeep</code></pre>
 </code></pre></div>
   <pre><code>deep check first.sd --json
 deep run first.sd</code></pre>
+  <p>Look for <code>Hello, Superdeep!</code></p>
   <h2 id="verify">3. Read the proof</h2>
   <p>The range <code>0..len(data)</code> starts at zero and stops before the length. Ask the compiler to prove the index stays within that range.</p>
   <pre><code>deep verify first.sd --json --min-proofs 1</code></pre>
@@ -81,15 +85,16 @@ deep run first.sd</code></pre>
   "discharged": true
 }</code></pre>
   <p>The proof covers that byte access. To check what your program prints, run it. To check its behavior across inputs, write tests.</p>
+  <details class="remove"><summary>Remove the compiler</summary><p>Remove the <code>deep</code> and <code>superdeep</code> binaries from the installation directory you chose. Undo any PATH change you made. Your projects stay where you created them.</p></details>
   <div class="next"><a href="../language/index.html">Learn the language →</a><a href="../tools/index.html">Build an agent tool →</a></div>
 </article>
 </div>
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
-    <div><b>Explore</b><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div><b>Learn</b><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

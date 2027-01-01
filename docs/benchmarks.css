@@ -1,0 +1,133 @@
+/* The overview, published data and replay share the site's alpha theme. */
+.mac-overview{padding:0;border-top:1px solid var(--rule)}
+.mac-overview .showcase,.mac-report .filters{display:none}
+.mac-overview.ready .showcase,.mac-report.ready .filters{display:block}
+.mac-overview:not(.ready) .summaryline{margin-top:28px}
+.mac-overview .bheadline p{max-width:30ch}
+.mac-overview .timehead span{white-space:nowrap}
+.mac-overview .chartbase{flex-wrap:wrap}
+.mac-overview .summaryline a{font-weight:540}
+.mac-overview .summaryline span:last-of-type:before{background:#ad83ff}
+.mac-report{padding-top:clamp(46px,4.6vw,76px)}
+.mac-report .summary-head{grid-template-columns:minmax(0,1fr) 27%;gap:5%}
+.mac-report .report-head p{max-width:65ch;text-wrap:pretty}
+.mac-report .report-head h1{letter-spacing:-.066em;margin:16px 0 21px}
+.mac-report .lens{max-width:315px;background:radial-gradient(closest-side,#361c335e,transparent)}
+.mac-report .lens strong{font-variant-numeric:tabular-nums}
+.mac-report .lens .faster{color:#ff895c}
+.mac-report .lens .slower{color:#f7f3ff}
+.mac-report .lens .inconclusive{color:#817c93}
+.mac-report .lens .noise{color:#ae82ff}
+#spokes g{transition:opacity .18s}
+#spokes .muted{opacity:.15}
+.mac-report .breakdown{margin-top:clamp(30px,3vw,48px)}
+.mac-report .breakdown button{padding:16px 9px 12px;font-weight:500;border-color:#817c93}
+.mac-report .breakdown button:first-child{border-color:#ff895c}
+.mac-report .breakdown button:nth-child(2){border-color:#f7f3ff}
+.mac-report .breakdown button:last-child{border-color:#ae82ff}
+.mac-report .breakdown button:last-child strong{color:#c8acff}
+.mac-report .breakdown button:nth-child(3) strong{color:#c0bbcf}
+.mac-report .breakdown strong{font-size:clamp(39px,4.45vw,65px)}
+.mac-report .filters{margin:18px 0 22px}
+.mac-report .pickers{margin-top:18px}
+.mac-report .lookup{position:relative}
+.mac-report .lookup svg{position:absolute;left:13px;pointer-events:none}
+.mac-report .search{padding-left:39px}
+.mac-report .resultcount{margin-bottom:13px}
+.mac-report [hidden]{display:none!important}
+.mac-report select,.mac-report summary,.tail-check,.tail-check input{cursor:pointer}
+.mac-report :is(select,summary,input):focus-visible{outline:2px solid var(--warm);outline-offset:4px}
+.mac-report .timing{scroll-margin-top:20px}
+.mac-report .timeval svg{display:block;margin-top:8px;background:#292730;height:5px;width:100%;border-radius:3px;overflow:hidden}
+.mac-report .timeval rect{transition:width .22s}
+.mac-report .timing .timeval{min-width:0}
+.mac-report .timing .verdict,.mac-report .job{line-height:1.42}
+.mac-report .job small{font-size:11px}
+.mac-report .rowdetails b{font:14px var(--mono);color:#ffb491}
+.mac-report .rowdetails p{overflow-wrap:anywhere}
+.mac-report .notes h3{line-height:1.3}
+.mac-report .notes .inline{margin-top:12px;text-decoration:none}
+.mac-study .lead a{color:var(--warm);text-decoration:underline;text-underline-offset:.2em}
+.mac-study .guide{max-width:100%;min-width:0;display:block}
+.mac-study .guide pre{background:#13131b;color:#eeeef7;margin:12px 0 24px;border:1px solid #32313c;padding:18px 21px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.mac-study .guide pre code{display:block;font:13.5px/1.7 var(--mono);padding:0;border:0}
+.mac-study .guide code{overflow-wrap:anywhere}
+.mac-study .guide p{color:#c9c7d1}
+.mac-study .guide a{color:#ffad80}
+.mac-study .files>a{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--rule);gap:18px;color:var(--text);text-decoration:none}
+.mac-study .files>a:hover{color:var(--warm)}
+.mac-study .files span{font:12px var(--mono);white-space:nowrap;color:var(--warm)}
+.mac-study .progress span:last-child{white-space:nowrap}
+.mac-study .guide h3{color:var(--text)}
+@media(min-width:851px) and (max-width:1120px){
+  .mac-report .links{gap:15px}
+}
+@media(max-width:900px){.lookup{flex:1;min-width:206px}}
+@media(max-width:790px){
+  .mac-report .summary-head{display:block}
+  .mac-report .summary-head h1{font-size:clamp(30px,9.65vw,64px);letter-spacing:-.065em}
+  .mac-report .links{gap:12px 18px}
+  .mac-report .report-head p{font-size:16px}
+  .mac-report .breakdown button{font-size:14px}
+  .mac-report .resultcount{display:flex;flex-wrap:wrap;gap:8px}
+  .mac-report .filters{margin:14px 0 18px}
+  .mac-study .guide pre{padding:14px}
+  .mac-study .guide pre code{font-size:12px}
+}
+@media(max-width:700px){
+  .mac-report .kicker{font-size:11px}
+  .mac-report .links .check-link{flex-basis:100%;min-height:45px}
+  .mac-report .links{justify-content:space-between}
+  .mac-report .links a:not(.primary){padding:4px 0;font-size:14px}
+  .mac-report .lens{display:none}
+  .mac-report .local-time rect{fill:var(--warm)}
+  .mac-report .breakdown{row-gap:16px;margin-top:26px}
+  .mac-report .breakdown button{padding:12px 6px 6px}
+  .mac-report .breakdown strong{font-size:38px}
+  .mac-report .chartnav,.mac-overview .chartnav{gap:0 19px}
+  .mac-report .chartnav button{padding:9px 0;font-size:14px}
+  .mac-report .pickers{display:grid;grid-template-columns:1fr auto;gap:13px 12px}
+  .mac-report .pickers .lookup{grid-column:1/-1}
+  .mac-report select{flex:1}
+  .mac-report .timeval.local-time{grid-column:1}
+  .mac-report .timing .timeval{font-size:14px}
+  .mac-report .resultcount{font-size:11px;border-bottom:1px solid var(--rule);padding-bottom:14px;margin:0}
+  .mac-report .job{font-size:16px}
+  .mac-report .run-data{margin-bottom:14px}
+  .mac-report .timing .rowdetails{padding:18px 14px}
+  .mac-report .timeval small{font-size:12px}
+  .mac-overview .bheadline p{font-size:14px}
+  .mac-overview .chartbase{gap:8px}
+  .mac-study .guide{overflow-wrap:anywhere}
+}
+@media(max-width:375px){
+  .mac-report .links a:not(.primary){font-size:12px}
+  .mac-report .links{gap:12px}
+  .mac-report .pickers{gap:10px 4px}
+  .mac-report select{padding:6px}
+  .mac-overview .bheadline strong{font-size:51px}
+}
+
+
+@media(max-width:520px){
+  .mac-report .chartnav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;border:0}
+  .mac-report .chartnav button{background:#16151d;border-radius:6px;border:1px solid transparent;font-size:13px}
+  .mac-report .chartnav button[aria-pressed=true]{border-color:#ff966c;color:#ffbe99;background:#251b1a}
+  .mac-overview .chartnav{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;border-bottom:0}
+  .mac-overview .chartnav button{text-align:left;padding:10px 0;font-size:14px}
+  .mac-overview .chartnav button[aria-pressed=false]{border-color:var(--rule)}
+  .mac-overview .bheadline{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 13px}
+  .mac-overview .bheadline #who{font-size:17px;align-self:auto}
+  .mac-overview .bheadline #bigRatio{font-size:45px}
+  .mac-overview .bheadline p{flex-basis:100%;max-width:none}
+}
+
+.tradeoffs{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:26px 0 22px}
+.tradeoffs a{display:flex;flex-direction:column;gap:7px;border-radius:13px;background:#15141e;padding:20px 23px;border:1px solid #333040;text-decoration:none}
+.tradeoffs a:hover,.tradeoffs a:focus-visible{border-color:#ffab83;background:#1c1924}
+.tradeoffs strong{font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em;color:#faf8ff}
+.tradeoffs a:first-child strong,.trade-note a,.mac-overview .scope a{color:#ffb188}
+.tradeoffs span,.trade-note{color:#c9c5d7;font-size:16px;line-height:1.5}
+.trade-note{margin:0 0 30px}
+#comparison{scroll-margin-top:18px}
+@media(max-width:700px){.tradeoffs{grid-template-columns:1fr;gap:10px}.tradeoffs a{padding:15px}.tradeoffs span,.trade-note{font-size:15px}}

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/benchmarks/">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#09090e">
   <title>Superdeep vs Blood · Apple Silicon benchmarks</title>
   <meta name="description" content="Inspect 41 Apple M4 Max workloads, both timing runs, repeat controls and the paired data for Superdeep 0.1.0-alpha.1 and Blood 0.0.29.">
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../superdeep.css">
   <script src="../demos.js" defer></script>
   <script src="../experience.js" defer></script>
-<link rel='stylesheet' href='../benchmarks/assets/benchmarks.css'><script src='../benchmarks/assets/timings.js' defer></script><script src='../benchmarks/assets/benchmarks.js' defer></script>
+<link rel='stylesheet' href='../benchmarks.css'><script src='../timings.js' defer></script><script src='../benchmarks.js' defer></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -36,7 +36,7 @@
     <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
     <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html' aria-current='page'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
-      <a class="git" href="https://github.com/superdeep-lang/superdeep-website">Site code <span aria-hidden="true">↗</span></a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
   <main id="main"><article class="wrap report mac-report">
@@ -44,7 +44,7 @@
   <div class="report-head">
     <div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div>
     <h1>Superdeep <em>vs</em> Blood</h1>
-    <p>We ran Superdeep 0.1.0-alpha.1 and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a> on the same Mac. Explore 3,142 paired timings across two runs of each workload.</p>
+    <p>We ran Superdeep <a href="../reproduce/index.html#fresh">5c3885c</a> and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a> on the same Mac. Explore 3,142 paired timings across two runs of each workload. This build predates the new starters. Linux timings are pending.</p>
     <div class="links">
      <a class="primary check-link" href="../reproduce/index.html">Reproduce results <span>→</span></a>
      <a href="#method">Method ↓</a><a href="files/results.csv" download>CSV ↓</a><a href="files/results.json" download>JSON ↓</a><a href="files/samples.csv" download>Raw pairs ↓</a>
@@ -60,12 +60,17 @@
     <div><strong id="lens-total">41</strong><span id="lens-caption">workloads</span></div>
   </div>
  </div>
- <div class="breakdown" role="group" aria-label="Filter by verdict">
-  <button data-score="faster" aria-pressed="false"><strong>19</strong>Superdeep leads</button>
-  <button data-score="slower" aria-pressed="false"><strong>5</strong>Blood leads</button>
+ <div id="comparison" class="breakdown" role="group" aria-label="Filter by verdict">
+  <button id="superdeep" data-score="faster" aria-pressed="false"><strong>19</strong>Superdeep leads</button>
+  <button id="blood" data-score="slower" aria-pressed="false"><strong>5</strong>Blood leads</button>
   <button data-score="inconclusive" aria-pressed="false"><strong>15</strong>Inconclusive</button>
   <button data-score="noise" aria-pressed="false"><strong>2</strong>Noisy</button>
  </div>
+ <div class="tradeoffs">
+   <a href="#superdeep"><strong>Where Superdeep led ↗</strong><span>Warm compiler checks took about 60% less median time than Blood in both runs. This is the example in the film.</span></a>
+   <a href="#blood"><strong>Where Blood led ↗</strong><span>Blood took about 37% less median time for fresh HTTPS with eight clients. It also led on persistent HTTPS with eight clients, inference, nested directories and particles on Bun.</span></a>
+ </div>
+ <p class="trade-note">The other 17 workloads had no reliable winner. Superdeep’s p95 was over 5% slower on 9 workloads in at least one run. <a href="#method">How we judged each result ↓</a></p>
  <section aria-label="Workload results" id="results">
   <div class="filters">
     <div class="chartnav" role="group" aria-label="Workload category">
@@ -153,9 +158,9 @@
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Learn</b><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
     <div><b>Explore</b><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep-website">Site code ↗</a><a aria-disabled="true" title="Available when the compiler repository opens" data-source="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

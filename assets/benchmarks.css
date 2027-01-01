@@ -121,3 +121,13 @@
   .mac-overview .bheadline #bigRatio{font-size:45px}
   .mac-overview .bheadline p{flex-basis:100%;max-width:none}
 }
+
+.tradeoffs{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:26px 0 22px}
+.tradeoffs a{display:flex;flex-direction:column;gap:7px;border-radius:13px;background:#15141e;padding:20px 23px;border:1px solid #333040;text-decoration:none}
+.tradeoffs a:hover,.tradeoffs a:focus-visible{border-color:#ffab83;background:#1c1924}
+.tradeoffs strong{font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em;color:#faf8ff}
+.tradeoffs a:first-child strong,.trade-note a,.mac-overview .scope a{color:#ffb188}
+.tradeoffs span,.trade-note{color:#c9c5d7;font-size:16px;line-height:1.5}
+.trade-note{margin:0 0 30px}
+#comparison{scroll-margin-top:18px}
+@media(max-width:700px){.tradeoffs{grid-template-columns:1fr;gap:10px}.tradeoffs a{padding:15px}.tradeoffs span,.trade-note{font-size:15px}}

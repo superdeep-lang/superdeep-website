@@ -4,13 +4,15 @@
   // A file opened from disk has no server to deliver attachment headers.
   if (location.protocol === "file:") {
     const sources = {@sources@};
-    for (const link of document.querySelectorAll("a[download]")) {
+    // Deferred scripts finish loading before the first download click.
+    for (const link of document.querySelectorAll("a[download][href]")) {
       const name = link.getAttribute("href").split("/").pop();
-      if (!Object.hasOwn(sources, name)) continue;
       link.addEventListener("click", event => {
+        const files = typeof timingFiles !== "undefined" && Object.hasOwn(timingFiles, name) ? timingFiles : sources;
+        if (!Object.hasOwn(files, name)) return;
         event.preventDefault();
         const save = document.createElement("a");
-        save.href = URL.createObjectURL(new Blob([sources[name]], {type:"application/octet-stream"}));
+        save.href = URL.createObjectURL(new Blob([files[name]], {type:"application/octet-stream"}));
         save.download = name;
         document.body.append(save);
         save.click();
@@ -79,7 +81,7 @@
     }
   }
   for (const pre of document.querySelectorAll(".guide pre:not(.result)")) {
-    if (pre.closest(".sample")) continue;
+    if (pre.closest(".sample, [data-inactive]")) continue;
     const code = pre.querySelector("code");
     const button = document.createElement("button");
     button.className = "copy";

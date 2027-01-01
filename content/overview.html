@@ -1,0 +1,39 @@
+<section id="bench" class="chapter mac-overview">
+  <div class="wrap score">
+    <div class="section-intro">
+      <div><div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div><h2>Superdeep <em>vs</em> Blood</h2></div>
+      <a class="inline" href="benchmarks/index.html">All 41 workloads <span>→</span></a>
+    </div>
+    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters. No Linux timings.</p>
+    <div class="tradeoffs">
+      <a href="benchmarks/index.html#superdeep"><strong>Superdeep led on @sd_count@ workloads ↗</strong><span>Including cold and warm compiler checks, gzip, the ray tracer and SQL.</span></a>
+      <a href="benchmarks/index.html#blood"><strong>Blood led on @blood_count@ workloads ↗</strong><span>Nested directories, inference, fresh and persistent HTTPS with eight clients, and particles on Bun.</span></a>
+    </div>
+    <div class="showcase">
+      <div class="chartnav" role="group" aria-label="Featured benchmark">
+        <button data-pick="broad/warm" aria-pressed="true">Warm check</button>
+        <button data-pick="broad/cold" aria-pressed="false">Cold check</button>
+        <button data-pick="broad/signature" aria-pressed="false">Signature error</button>
+        <button data-pick="broad/build" aria-pressed="false">Native build</button>
+        <button data-pick="focus/million" aria-pressed="false">1M lines</button>
+        <button data-pick="focus/mcp-4096" aria-pressed="false">Web MCP</button>
+        <button data-pick="clients/fresh" aria-pressed="false">Fresh HTTPS · 8</button>
+        <button data-pick="clients/keep" aria-pressed="false">Persistent HTTPS · 8</button>
+        <button data-pick="broad/nested" aria-pressed="false">Nested directory</button>
+        <button data-pick="history/particles-bun" aria-pressed="false">Particles · Bun</button>
+        <button data-pick="broad/infer" aria-pressed="false">Inference</button>
+        <button data-pick="broad/test" aria-pressed="false">Native test</button>
+      </div>
+      <div class="bgraph" aria-live="polite">
+        <div class="bheadline"><div id="who"></div><strong id="bigRatio"></strong><p id="ratioNote"></p></div>
+        <div class="bars">
+          <div class="timehead"><b id="jobname"></b><span id="jobmeta"></span></div>
+          <div class="dual"><div>Superdeep <strong id="sdtime"></strong></div><div class="track"><i id="sdfill"></i></div></div>
+          <div class="dual"><div>Blood <strong id="bltime"></strong></div><div class="track"><i id="blfill"></i></div></div>
+          <div class="chartbase"><span>Median time · Lower is better</span><div class="toggles" role="group" aria-label="Timing run"><button aria-pressed="true" data-run="0">Run 1</button><button aria-pressed="false" data-run="1">Run 2</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="summaryline"><span>@sd_count@ favor Superdeep</span><span>@blood_count@ favor Blood</span><span>@open_count@ inconclusive</span><span>@noise_count@ noisy</span><a href="reproduce/index.html">Reproduce the results ↗</a></div>
+  </div>
+</section>

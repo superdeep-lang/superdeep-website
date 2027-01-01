@@ -1,0 +1,1 @@
+window.superdeepKits={"Apple Silicon":{name:"superdeep-0.1.0-alpha.1-macos-arm64.zip",url:"https://github.com/superdeep-lang/superdeep/releases/download/v0.1.0-alpha.1/superdeep-0.1.0-alpha.1-macos-arm64.zip",sha:"1b32f3395a6d577d29d250d861a56d1308dc3bf6c336e7aeaf31c3bf1f712c40"},};

@@ -1,0 +1,158 @@
+WEBVTT
+
+00:00:00.100 --> 00:00:03.625
+[Mechanical keys clack faster. Return clicks.]
+We used to write every line.
+
+00:00:03.625 --> 00:00:07.750
+[Code fills a wall of terminals.]
+Now agents build entire applications.
+
+00:00:07.750 --> 00:00:11.750
+[Glowing emblems fill the horizon.]
+But most programming languages were designed before them.
+
+00:00:11.750 --> 00:00:15.625
+We still have to teach agents how to build for agents.
+[CLI, MCP, schema and verification prompts.]
+
+00:00:15.625 --> 00:00:17.875
+What if the language understood?
+
+00:00:17.875 --> 00:00:20.000
+[A flash of gold. The score swells.]
+Introducing Superdeep.
+
+00:00:20.000 --> 00:00:23.000
+A furiously fast programming language
+for building agent-native software.
+
+00:00:23.000 --> 00:00:24.625
+[Three clicks.] Faster. Safer. Smarter.
+
+00:00:24.625 --> 00:00:26.458 line:4%
+[Speed, type and memory safety, RAM and threads.]
+That used to be enough.
+
+00:00:26.458 --> 00:00:29.000
+[An arrow shatters the words.]
+Now make it agent-native.
+
+00:00:29.000 --> 00:00:32.000
+System One. Think fast. For you and your agents.
+Write. Build. Iterate.
+
+00:00:32.000 --> 00:00:34.250
+System Two. Think deep. For machine code.
+Analyse. Verify. Validate.
+
+00:00:34.250 --> 00:00:35.875
+[Corner credit. Inspired by Daniel Kahneman’s
+Thinking, Fast and Slow.]
+
+00:00:36.000 --> 00:00:37.375
+The draft returns zero.
+Range proved. 0 ≤ result ≤ 100.
+
+00:00:37.375 --> 00:00:40.000
+[Error tone.] Test failed.
+quota(30) returned 0. Expected 30.
+
+00:00:40.000 --> 00:00:42.500
+[Chime.] Repair verified. quota(30) returns 30.
+Proof and test passed.
+
+00:00:42.500 --> 00:00:44.250
+Write at agent speed.
+Compile fast. Verify deeply.
+
+00:00:44.250 --> 00:00:46.000
+Verification. Testing. Evals.
+Built into the language.
+
+00:00:46.000 --> 00:00:48.375
+Build what you’ve always built.
+Websites. Web apps.
+
+00:00:48.375 --> 00:00:50.000
+APIs. Databases. Infrastructure.
+
+00:00:50.000 --> 00:00:51.875
+[Three whooshes as a glider flies through gates.]
+Games. 3D worlds.
+
+00:00:51.875 --> 00:00:53.750
+Audio. Video.
+Even this film takes its timing from Superdeep.
+
+00:00:53.750 --> 00:00:56.750
+Build the agents.
+Coding agents. Browser agents. Agent teams.
+
+00:00:56.750 --> 00:00:58.650
+Build the tools they use.
+One function. CLI. MCP. A2A. And beyond.
+
+00:00:58.650 --> 00:01:00.500
+[Three chimes.] CLI commands, MCP servers
+and A2A operations each return 100 for quota(125).
+
+00:01:00.500 --> 00:01:03.000
+Verify what they build.
+Prove contracts. Replay failures. Run evals.
+
+00:01:03.000 --> 00:01:04.460 line:4%
+[Three glowing robots.] Agent teams.
+
+00:01:04.460 --> 00:01:05.920 line:4%
+[A page is scanned.] Web crawlers.
+
+00:01:05.920 --> 00:01:07.380 line:4%
+[A cube turns over a stack of lights.] Sandbox managers.
+
+00:01:07.380 --> 00:01:08.840 line:4%
+[A music player pulses.] Creative apps.
+
+00:01:08.840 --> 00:01:10.480 line:4%
+[A glider races toward the sun.] 3D games.
+
+00:01:10.480 --> 00:01:13.000 line:4%
+[Fifty screens come into view.]
+Yes, you can build these too.
+
+00:01:13.000 --> 00:01:15.650
+Warm compiler check. About 50,000 lines on Apple silicon.
+About 60% less median time for this check.
+
+00:01:15.650 --> 00:01:18.000 line:3%
+6.31 and 8.32 ms versus 15.74 and 20.64 ms.
+Workload 02 of 41. superdeep-lang.org/benchmarks/
+
+00:01:18.000 --> 00:01:21.780
+[The music falls away. A bowstring draws tight.]
+At agent speed.
+
+00:01:21.790 --> 00:01:23.830
+[A glowing arrow hangs in the drawn bow.]
+
+00:01:23.840 --> 00:01:29.240
+[The string snaps. Drums surge as the arrow
+shatters a series of luminous emblems.]
+
+00:01:29.250 --> 00:01:31.740
+[The arrow closes in on a suspended red drop.]
+
+00:01:31.750 --> 00:01:33.990
+[Impact. The drop bursts into a spray of red ink.]
+
+00:01:34.000 --> 00:01:36.310
+[The opening note returns.]
+Superdeep. Compiling Fast and Deep at agent speed.
+
+00:01:36.320 --> 00:01:38.160 line:3%
+[Return key. The word “fun” dances.]
+Have fun building agent-native software.
+
+00:01:38.160 --> 00:01:39.950 line:3%
+Experimental alpha. Do not use in production.
+superdeep-lang.org · X and YouTube @superdeep_lang

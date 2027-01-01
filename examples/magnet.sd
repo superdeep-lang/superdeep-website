@@ -1,0 +1,14 @@
+// One rescue per complete or partial run. A perfect run stays perfect.
+pub verified fn assisted(caught: int, crossings: int) -> int
+requires(0 <= caught and caught <= crossings and crossings <= 8)
+ensures(result >= caught and result <= crossings and result <= caught + 1) {
+    if caught < crossings { return caught + 1 }
+    return caught
+}
+fn test_assist() {
+    assert(assisted(0, 0) == 0)
+    assert(assisted(4, 8) == 5)
+    assert(assisted(0, 8) == 1)
+    assert(assisted(8, 8) == 8)
+}
+fn main() { test_assist() }

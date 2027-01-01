@@ -1,0 +1,33 @@
+// Audit observations emitted by the real Superdeep agent loop.
+import std.io
+import std.toolkit
+
+fn check(record: str, id: str, expected: str) -> str {
+    assert(toolkit.string(record, "id") == id)
+    let reply = toolkit.get(record, "result")
+    assert(toolkit.get(reply, "ok") == "true")
+    let value = toolkit.get(toolkit.get(reply, "output"), "value")
+    let report = toolkit.string(value, "report")
+    assert(toolkit.string(report, "kind") == "verify")
+    assert(toolkit.get(value, "passed") == expected)
+    assert(toolkit.get(report, "ok") == expected)
+    let scope = toolkit.get(report, "scope")
+    assert(toolkit.get(scope, "minimum") == "1")
+    assert(parse_int(toolkit.get(scope, "project")) > 0)
+    return toolkit.string(value, "candidate")
+}
+
+fn main() {
+    var input = io.buffered(0, 1048576)
+    let heading = as_Ok(io.read_line(inout input))
+    assert(toolkit.string(heading, "goal") == "Repair cap")
+    let task = as_Ok(io.read_line(inout input))
+    assert(toolkit.string(task, "id") == "1")
+    let first = check(as_Ok(io.read_line(inout input)), "2", "false")
+    println("Rejected first proposal. The contract is unproven.")
+    let second = check(as_Ok(io.read_line(inout input)), "3", "true")
+    assert(first != second and len(second) > 0 and len(first) > 0)
+    let end = as_Ok(io.read_line(inout input))
+    assert(toolkit.get(end, "turns") == "4")
+    println("Verified the repaired function against the original contract.")
+}

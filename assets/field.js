@@ -112,7 +112,7 @@
     ctx.globalCompositeOperation='source-over';
   }
   function frame(now){
-    if(!play||!visible||document.hidden){anim=0;return;}
+    if(!play||!visible||document.hidden||document.querySelector("#cinema[open]")){anim=0;return;}
     if(now-prev>32){t+=Math.min(.065,(now-prev)*.001);prev=now;dx+=(tx-dx)*.09;dy+=(ty-dy)*.09;paint()}
     anim=requestAnimationFrame(frame);
   }
@@ -129,5 +129,6 @@
   new ResizeObserver(screen).observe(canvas);
   new IntersectionObserver(e=>{visible=e[0].isIntersecting;update()}).observe(canvas);
   document.addEventListener('visibilitychange',update);
+  document.querySelector('#cinema')?.addEventListener('close',update);
   screen();update();
 })();

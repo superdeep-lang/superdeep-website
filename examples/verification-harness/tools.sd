@@ -1,0 +1,59 @@
+// Keep the requested property separate from the body the model proposes.
+// This host never executes the proposal or writes to the caller's source file.
+import std.env
+import std.fs
+import std.process
+import std.jobs
+import std.toolkit
+
+pub struct Review { passed: bool, candidate: str, report: str }
+
+/// Read the local task and the required postcondition.
+pub fn inspect() -> str {
+    return "Implement cap for signed integers. Return the input clamped to 0..100. Preserve values inside that range. Submit a function body to propose."
+}
+
+fn wrapper(body: str) -> str {
+    return "verified fn cap(n: int) -> int ensures(result >= 0 and result <= 100 and (n < 0 or n > 100 or result == n) and (n >= 0 or result == 0) and (n <= 100 or result == 100)) {\n" + body + "\n}\nfn main() {}\n"
+}
+
+/// Review a small proposed function body and return the compiler's evidence.
+pub fn propose(body: str) -> Result[Review, str] {
+    let compiler = env.get("SDEEP_COMPILER")
+    if is_None(compiler) or not starts_with(as_Some(compiler), "/") { return Result.Err("set SDEEP_COMPILER to an absolute path") }
+    if len(body) == 0 or len(body) > 8192 { return Result.Err("proposal size outside limits") }
+    // Only the exercise's expression and control-flow vocabulary is allowed.
+    var word = ""
+    let tokens = body + " "
+    for i in 0..len(tokens) {
+        let c = tokens[i]
+        if c >= 'a' and c <= 'z' {
+            word += tokens[i..i + 1]
+            continue
+        }
+        if word != "" and word != "n" and word != "if" and word != "else" and word != "return" {
+            return Result.Err("unsupported word in proposed body")
+        }
+        word = ""
+        if not is_digit(c) and not is_space(c) and c != '{' and c != '}' and c != '>' and c != '<' and c != '=' and c != '-' {
+            return Result.Err("unsupported character in proposed body")
+        }
+    }
+    let source = wrapper(body)
+    let cwd = env.cwd()?
+    let file = "proposal_" + jobs.fresh() + ".sd"
+    let created = fs.create_sync(file, source)?
+    var args = Vec[str]()
+    push(inout args, "verify")
+    push(inout args, file)
+    push(inout args, "--json")
+    push(inout args, "--min-proofs")
+    push(inout args, "1")
+    let ran = process.run_clean(as_Some(compiler), args, 10000, cwd)
+    let removed = fs.remove(file)?
+    if is_Err(ran) { return Result.Err(as_Err(ran)) }
+    let result = as_Ok(ran)
+    if result.timed_out or not toolkit.obj(result.stdout) { return Result.Err("incomplete compiler evidence") }
+    let passed = result.code == 0 and toolkit.get(result.stdout, "ok") == "true" and toolkit.string(result.stdout, "kind") == "verify"
+    return Result.Ok(Review(passed, jobs.key(source), result.stdout))
+}

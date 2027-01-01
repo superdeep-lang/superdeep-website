@@ -1,0 +1,28 @@
+// Only use this example in a disposable, single-writer task directory.
+// There is no shell or test execution tool. The evaluator stays external.
+import std.fs
+import std.env
+
+fn target(path: str) -> Result[str, str] {
+    let cwd = env.cwd()?
+    let file = "solution.py"
+    if path != file and path != cwd + "/" + file { return Result.Err("expected solution.py") }
+    let stat = fs.lstat(file)?
+    if not stat.is_file or stat.is_symlink or stat.size > 16384 { return Result.Err("expected a small regular file") }
+    return Result.Ok(file)
+}
+
+/// Read the current contents of solution.py.
+pub fn read(path: str) -> Result[str, str] {
+    let file = target(path)?
+    return Result.Ok(read_file(file))
+}
+
+/// Replace the entire contents of solution.py.
+pub fn write(path: str, content: str) -> Result[str, str] {
+    let file = target(path)?
+    if len(content) > 16384 { return Result.Err("file too large") }
+    let saved = fs.create_sync("staged.txt", content)?
+    let replaced = fs.rename("staged.txt", file)?
+    return Result.Ok("Saved solution.py")
+}
