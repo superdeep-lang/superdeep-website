@@ -8,6 +8,8 @@ import std.crypto
 
 [Related guide](https://superdeep-lang.org/docs/system/#tls-http-and-sql) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/crypto.sd)
 
+[Run a working example](#working-example)
+
 ## sha256
 
 Compute the SHA-256 digest of the supplied bytes in binary form.
@@ -55,3 +57,21 @@ Request up to 16 MiB from the system random source. Check the result before usin
 ```sd
 pub fn random_bytes(count: int) -> Result[str, str]
 ```
+
+## Working example
+
+Format a sample digest as lowercase hexadecimal. Each of the 32 bytes produces two characters. The alpha implementation remains unaudited.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-crypto/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/system/)
+
+```sd
+import std.crypto
+
+fn main() {
+    let label = crypto.sha256_hex("demo")
+    assert(len(label) == 2 * len(crypto.sha256("demo")))
+    println(len(label))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `64`.

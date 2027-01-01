@@ -8,6 +8,8 @@ import std.io
 
 [Related guide](https://superdeep-lang.org/docs/threads-and-streams/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/io.sd)
 
+[Run a working example](#working-example)
+
 ## open
 
 Open a path for reading. Release the returned descriptor with finish.
@@ -63,3 +65,24 @@ Read through the next newline using the reader’s configured size limit.
 ```sd
 pub fn read_line(inout r: BufReader) -> Result[str, str]
 ```
+
+## Working example
+
+Open the downloaded example itself. The reader borrows the file descriptor and keeps the newline. Close the descriptor even when reading fails.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-io/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/threads-and-streams/)
+
+```sd
+import std.io
+
+fn main() {
+    let fd = as_Ok(io.open("example.sd"))
+    var reader = io.buffered(fd, 1024)
+    let first = io.read_line(inout reader)
+    io.finish(fd)
+    assert(as_Ok(first) == "import std.io\n")
+    println("first line")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `first line`.

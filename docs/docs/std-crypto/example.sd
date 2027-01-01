@@ -1,0 +1,7 @@
+import std.crypto
+
+fn main() {
+    let label = crypto.sha256_hex("demo")
+    assert(len(label) == 2 * len(crypto.sha256("demo")))
+    println(len(label))
+}

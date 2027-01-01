@@ -1,0 +1,8 @@
+import std.jobs
+
+fn main() {
+    let id = jobs.key("batch-7")
+    assert(jobs.valid(id))
+    assert(not jobs.valid("batch-7"))
+    println("valid")
+}

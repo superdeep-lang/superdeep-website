@@ -1,0 +1,8 @@
+import std.simd
+
+fn main() {
+    let length = 19
+    let blocks = simd.blocks8(length)
+    assert(blocks == 2)
+    println(length - blocks * 8)
+}

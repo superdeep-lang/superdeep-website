@@ -21,10 +21,11 @@ This path is for contributors using an existing x86-64 Linux source build. The p
 ```sh
 uname -sm
 deep --version
+deep guide skill
 deep doctor --json
 ```
 
-Use this mode only if the workspace already contains the matching source-built compiler and dependencies. If a command fails, keep the output, stop the build and switch to planning. Never install the Mac archive in a Linux workspace.
+Expect `Linux x86_64` and `deep 0.1.0-alpha.1`. Select **Linux · Experimental** only for an existing source build. For WebAssembly, run `deep doctor --game --json` and confirm both native and wasm32 checks pass. If a command fails, keep the output, stop the build and switch to planning. Never install the Mac archive in a Linux workspace.
 
 ## Browser only
 
@@ -49,6 +50,12 @@ Paste the selected brief into a workspace with access to the project files. Ask 
 ## VS Code
 
 Open the folder that contains the entry file. Use the integrated terminal for `deep check main.sd --json`, then open the reported filename at the first line and column. Use `deep fmt main.sd` on a working copy and review the diff. For generated agent projects edit `tools.sd` and run `deep tools` first. These steps work without an editor extension.
+
+## Language server
+
+In an editor with a configurable Language Server Protocol client, associate `.sd` files with the command `deep` and the single argument `lsp`. Choose standard input and output for transport. If your editor cannot find the compiler, use the absolute path printed by `command -v deep` in the workspace.
+
+Open [the greeting example](/docs/first-program/), change the reference to `name` to `naem` and check for a diagnostic. Undo the change and try hover or go to definition. See [editor integration](/docs/language/#editor-integration) for the supported requests.
 
 ## Troubleshooting
 

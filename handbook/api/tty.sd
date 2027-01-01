@@ -1,0 +1,8 @@
+import std.tty
+
+fn main() {
+    let interactive = tty.isatty(0) and tty.isatty(1)
+    let mode = if interactive { "interactive" } else { "snapshot" }
+    if mode == "interactive" { assert(tty.isatty(0)) }
+    println("terminal checked")
+}

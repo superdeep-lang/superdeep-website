@@ -1,0 +1,14 @@
+import std.service
+import std.contract
+
+fn main() {
+    let c = contract.Example("ready", "GET", "/status", "", 200, "{}")
+    var server = service.stub()
+    let expected = contract.request(c)
+    server.expect(move expected, 200, "{}")
+    let request = contract.request(c)
+    let response = server.handle(request)
+    assert(response.status == 200)
+    server.finish()
+    println(request.path)
+}

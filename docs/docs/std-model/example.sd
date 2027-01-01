@@ -1,0 +1,26 @@
+import std.model
+
+pub struct Basket { count: int }
+
+impl model.Machine for Basket {
+    pub fn reset(inout self) { self.count = 0 }
+    pub fn enabled(self, action: int) -> bool {
+        if action == 0 { return self.count < 3 }
+        return self.count > 0
+    }
+    pub fn step(inout self, action: int) -> str {
+        if action == 0 { self.count += 1 }
+        else { self.count -= 1 }
+        return ""
+    }
+    pub fn invariant(self) -> str {
+        if self.count < 0 or self.count > 3 { return "capacity" }
+        return ""
+    }
+}
+
+fn main() {
+    var basket = Basket(0)
+    model.check(inout basket, 2, 42, 10, 8)
+    println("passed")
+}

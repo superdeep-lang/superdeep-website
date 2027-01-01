@@ -1,0 +1,6 @@
+import std.mutation
+
+fn main() {
+    let site = mutation.Site("limit", 1, 3, "comparison", 2, 3, "<", "<=")
+    println(mutation.apply("n < 3", site))
+}

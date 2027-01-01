@@ -6,11 +6,11 @@ Edit the flight rules in Orbit Shift and replay all eight decisions.
 
 ## 1. Prepare the project
 
-Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Choose the [supported Mac setup](https://superdeep-lang.org/start/) or an existing [experimental Linux workspace](https://superdeep-lang.org/docs/workspaces/#prepared-linux-environment). Use local sample data.
 
 ```sh
 deep --version
-deep doctor --json
+deep doctor --game --json
 ```
 
 ## 2. Run the example
@@ -18,7 +18,6 @@ deep doctor --json
 [Play Orbit Shift in the browser](https://superdeep-lang.org/build/#game) first. Use the toggle to change lanes. Select the level editor to design a new eight-digit course with no installation. The ZIP contains the game page and the Superdeep rules.
 
 ```sh
-deep doctor --game --json
 deep test orbit.sd --release
 deep game
 ```
@@ -36,7 +35,7 @@ Check a perfect route, an invalid route and restart. Return play.html and the te
 ```prompt
 Use Superdeep 0.1.0-alpha.1. Edit the flight rules in Orbit Shift and replay all eight decisions.
 Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-orbit/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/webassembly/index.md and https://superdeep-lang.org/docs/commands/index.md.
-Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check uname -sm, deep --version and deep doctor --game --json in the workspace. Follow https://superdeep-lang.org/docs/workspaces/index.md for the selected host. Use the supported Apple Silicon kit only on Darwin arm64. Linux x86_64 requires an explicitly selected experimental source build already in the workspace. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
 Check a perfect route, an invalid route and restart. Return play.html and the test output. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
 ```
 

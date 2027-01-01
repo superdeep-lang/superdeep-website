@@ -8,6 +8,8 @@ import std.sim
 
 [Related guide](https://superdeep-lang.org/docs/model-checking/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/sim.sd)
 
+[Run a working example](#working-example)
+
 ## Clock
 
 Provide a simulated time source that a test can advance explicitly.
@@ -238,3 +240,21 @@ Simulate loss of volatile state and recover the persisted data.
 ```sd
 pub fn crash(inout self)
 ```
+
+## Working example
+
+Move a simulated clock forward without sleeping. The seed also makes random draws reproducible.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-sim/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/model-checking/)
+
+```sd
+import std.sim
+
+fn main() {
+    var world = sim.world(100, 7)
+    world.advance(20)
+    println(world.now_ms())
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `120`.

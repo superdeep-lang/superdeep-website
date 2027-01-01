@@ -1,7 +1,6 @@
 [Play Orbit Shift in the browser](/build/#game) first. Use the toggle to change lanes. Select the level editor to design a new eight-digit course with no installation. The ZIP contains the game page and the Superdeep rules.
 
 ```sh
-deep doctor --game --json
 deep test orbit.sd --release
 deep game
 ```

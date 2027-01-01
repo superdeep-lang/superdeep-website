@@ -8,6 +8,8 @@ import std.explore
 
 [Related guide](https://superdeep-lang.org/docs/model-checking/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/explore.sd)
 
+[Run a working example](#working-example)
+
 ## Graph
 
 Define the initial state, transitions, targets and violations of a finite model.
@@ -115,3 +117,39 @@ Check recorded observations against the reference specification. Empty traces fa
 ```sd
 pub fn refinement[M: Spec](spec: M, trace: Vec[Observation]) -> bool
 ```
+
+## Working example
+
+Enumerate both states of a switch and check that the on state is reachable. The verdict applies to this finite graph and its stated policy.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-explore/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/model-checking/)
+
+```sd
+import std.explore
+
+pub struct Switch { start: str }
+
+impl explore.Graph for Switch {
+    pub fn initial(self) -> str { return self.start }
+    pub fn edge(self, state: str, action: int) -> Option[str] {
+        if state == "off" { return Option.Some("on") }
+        return Option.Some("off")
+    }
+    pub fn violation(self, state: str) -> str {
+        if state != "off" and state != "on" { return "invalid" }
+        return ""
+    }
+    pub fn target(self, state: str) -> bool { return state == "on" }
+    pub fn pending(self, state: str) -> bool { return false }
+}
+
+fn main() {
+    let policy = explore.Policy("switch", 1, true, false, -1)
+    let limits = explore.Limits(4, 8, 100000, 5000)
+    let report = explore.exhaust(Switch("off"), policy, limits)
+    assert(report.reached and report.states == 2)
+    println(report.status)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `proved`.

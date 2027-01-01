@@ -4,15 +4,32 @@ Use a fresh, writable folder. Preserve existing work. This is an experimental
 alpha. Work locally, use sample data and ask before installing anything.
 Do not publish the project or make global changes as part of setup.
 
-1. Check the host and the exact compiler. Run deep --version and deep guide
-   skill if available. Use deep doctor --game --json for a game or deep doctor
-   --json for a tool. A release with the same number but missing these
-   commands needs the matching kit. Prefer a verified local kit if supplied.
+1. Choose the workspace where the agent will run commands.
+   https://superdeep-lang.org/docs/workspaces/
+   For browser-only requests, plan the project without installing, compiling
+   or writing files. Provide sample inputs, expected outputs and tests.
+   Try the published demos at https://superdeep-lang.org/build/#level or
+   https://superdeep-lang.org/tools/ and label all unrun checks. Stop here.
 
-2. Use a native Apple Silicon Mac. Confirm Darwin arm64 with uname -sm.
-   Other hosts, including Linux cloud sessions, can design a level at
-   https://superdeep-lang.org/build/#level without installing. Ask for
-   a Mac workspace before compiling. Never run the Mac kit on Linux.
+   Otherwise run uname -sm in the coding workspace.
+   - Darwin arm64 is the supported Apple Silicon Mac. For a new installation
+     follow the Mac instructions below.
+   - Linux x86_64 is experimental. Only proceed if the user chose a prepared
+     Linux source build. Never run the Mac kit or installer on Linux.
+     There is no supported Linux kit. Do not install or change host settings.
+     https://superdeep-lang.org/docs/workspaces/#prepared-linux-environment
+   - For other hosts, or if a prepared Linux build is missing, return a plan
+     with the missing prerequisite and the checks you could not run.
+
+2. Check the compiler on either build host. Require deep --version to print
+   deep 0.1.0-alpha.1 and read deep guide skill. Run deep doctor --json
+   for native apps or deep doctor --game --json for WebAssembly. Confirm
+   the checks pass before creating a project. If a check fails, report its
+   output and stop the build. On Linux, skip Mac setup entirely. Continue
+   to step 3 if the checks passed, otherwise return a plan.
+
+   Mac setup only, if needed. Use https://superdeep-lang.org/start/ or
+   a verified kit. Repeat the compiler checks after setup.
 @platforms@
    The kit is ad hoc signed and has no Apple notarization. If blocked,
    stop and ask about building from source. Keep macOS protections in place.
@@ -21,15 +38,16 @@ Do not publish the project or make global changes as part of setup.
    Do not guess a download URL or change the package manager configuration.
    Native builds need Apple command line tools. The kit supplies wasm-ld.
 
-3. From the extracted kit read START.txt and skills/superdeep/SKILL.md.
+3. With an existing compiler, run deep init flight --game or
+   deep init toolkit --agent or deep init my-app in an empty parent.
+   For a supplied source starter, use its existing project files directly.
+
+   For a new Mac kit, read START.txt and skills/superdeep/SKILL.md.
    The starter script checks its files and only creates a fresh folder.
    Choose sh start.sh game flight, sh start.sh tool toolkit or
    sh start.sh app my-app for a new idea.
    Select a client as the final argument when needed. To edit afterwards,
    set export PATH="$PWD/bin:$PATH" from the kit root for this session.
-   With an existing compiler, run deep init flight --game or
-   deep init toolkit --agent or deep init my-app in an empty parent instead. For a supplied
-   source starter, use its existing project files directly.
 
 4. Open the project and read AGENTS.md. Implement the actual request in .sd.
    A generated template is only the starting point. Keep original tests.
@@ -46,7 +64,7 @@ Do not publish the project or make global changes as part of setup.
 For a coding agent harness or verification harness use the corresponding
 source ZIP from the project picker. The prompt includes its SHA-256.
 Check it before extracting. These two projects replace the generic starter
-in step 3. With the kit on PATH, enter the project and read README.md.
+in step 3. With deep on PATH, enter the project and read README.md.
 Run sh run.sh in a new copy. Keep the checker and its original cases intact.
 The coding editor uses Python 3.11+ and loopback ports. Its default model
 is scripted. Only use live Ollama on explicit request. The verification

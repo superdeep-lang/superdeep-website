@@ -1,0 +1,8 @@
+import std.gpu
+
+fn main() {
+    let device = as_Ok(gpu.open("cpu"))
+    assert(not gpu.is_hardware_gpu(device))
+    gpu.close(move device)
+    println("cpu")
+}

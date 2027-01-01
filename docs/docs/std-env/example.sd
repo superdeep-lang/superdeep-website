@@ -1,0 +1,8 @@
+import std.env
+
+fn main() {
+    let dir = as_Ok(env.cwd())
+    assert(starts_with(dir, "/"))
+    assert(is_None(env.get("bad=name")))
+    println("absolute")
+}

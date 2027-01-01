@@ -10,7 +10,7 @@ nav a[aria-current=page]{color:var(--warm);text-decoration:none}
 nav a:hover,.inline:hover,.guide a:hover,footer a:hover,.next a:hover,.links a:hover{color:#ffb184;text-decoration:none}
 .git{border-left:1px solid var(--rule);padding:2px 0 2px 28px;display:flex;align-items:center;gap:7px;color:white}
 .git span{font-size:16px;color:#c2c0ca}
-.menu{display:none}
+.menu,.mobile-docs{display:none}
 .launch{overflow:hidden;position:relative;border-bottom:1px solid var(--rule)}
 .runway{position:relative;min-height:clamp(550px,45vw,720px);display:flex;align-items:center}
 .launchtext{position:relative;width:53%;padding:clamp(55px,5.3vw,94px) 0 clamp(60px,5.4vw,96px);pointer-events:none}
@@ -150,6 +150,8 @@ footer b{display:block;color:var(--text);margin-bottom:6px}
  .orbital{right:-15%}
 }
 @media(max-width:850px){
+ .mobile-docs{display:inline-flex;align-items:center;margin-left:auto;font-size:14px;min-height:44px}
+ header .wordmark{max-width:42vw}
  .menu{display:flex;align-items:center;gap:9px;min-height:44px;font-size:14px}.menu span{font-size:21px}
  header nav{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);padding:14px 5%;box-shadow:0 24px 48px #0006;border-bottom:1px solid #35333e}
  .menu[aria-expanded=true]+nav{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}

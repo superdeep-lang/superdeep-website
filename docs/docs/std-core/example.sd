@@ -1,0 +1,5 @@
+fn main() {
+    let quantity = "42"
+    for c in quantity { assert(is_digit(c)) }
+    println(parse_int(quantity))
+}

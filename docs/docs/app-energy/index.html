@@ -42,6 +42,7 @@
   <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
   <header><div class="wrap">
     <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <a class="mobile-docs" href="../../docs/index.html">Docs</a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
     <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../apps/index.html'>Projects</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
@@ -61,7 +62,7 @@
   <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
   <div class="doc-body"><p><a href='../../docs/app-energy/energy.sd'>Download source</a> · <a href='#source-code'>View code</a> · <a href='#agent-prompt'>Agent prompt</a> · <a href='../../apps/index.html'>All projects</a></p>
 <h2 id='1-prepare-the-project'>1. Prepare the project<a href='#1-prepare-the-project' aria-label='Link to section'>#</a></h2>
-<p>Use an empty folder. Save the download as <code>energy.sd</code>. Use the <a href='../../start/index.html'>Apple Silicon alpha</a>. For local experiments only.</p>
+<p>Use an empty folder. Save the download as <code>energy.sd</code>. Choose the <a href='../../start/index.html'>supported Mac setup</a> or an existing <a href='../../docs/workspaces/index.html#prepared-linux-environment'>experimental Linux workspace</a>. Use local sample data.</p>
 <div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>deep --version
 deep doctor --json
 </code></pre></div>
@@ -79,7 +80,7 @@ python3 -c &#39;from array import array; import energy; print(energy.energy(arra
 <h2 id='agent-prompt'>Agent prompt<a href='#agent-prompt' aria-label='Link to section'>#</a></h2>
 <div class='snippet'><div><span>Agent prompt</span><button type='button' data-snippet>Copy prompt</button></div><pre tabindex='0'><code>Use Superdeep 0.1.0-alpha.1. Build a native library and generate a Python binding for borrowed samples.
 Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-energy/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/native/index.md and https://superdeep-lang.org/docs/commands/index.md.
-Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check uname -sm, deep --version and deep doctor --json in the workspace. Follow https://superdeep-lang.org/docs/workspaces/index.md for the selected host. Use the supported Apple Silicon kit only on Darwin arm64. Linux x86_64 requires an explicitly selected experimental source build already in the workspace. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
 Compute the energy of 1, -2 and 3 as 14.0 in Python and check the same result in Superdeep. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
 </code></pre></div>
 <h2 id='source-code'>Source code<a href='#source-code' aria-label='Link to section'>#</a></h2>

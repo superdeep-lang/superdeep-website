@@ -6,10 +6,10 @@
   <p>This alpha supports Apple Silicon macOS. Run a program and read its proof. The source installer downloads the pinned source archive, checks its SHA-256 and builds both commands offline. You need curl, tar, Rust 1.89 or newer, Cargo and Clang.</p>
   <div class="platforms">
     <details open><summary>Apple Silicon macOS</summary><p>Use a native arm64 terminal with the Apple command line tools installed. Run <code>uname -m</code> to check for <code>arm64</code>.</p></details>
-    <details><summary>Linux x86-64 · Pending</summary><p>Source experiments only. Node, Bun and OpenSSL sanitizer findings remain open. This alpha provides no Linux kit or supported Linux installer. You can <a href="../build/index.html#level">design a game level in your browser</a>.</p></details>
+    <details><summary>Linux x86-64 · Experimental</summary><p>Source experiments only. Node, Bun and OpenSSL sanitizer findings remain open. This alpha provides no Linux kit or supported Linux installer. If you already have a source build, <a href="../docs/workspaces/index.html#prepared-linux-environment">check your Linux workspace</a> and skip the Mac installer. Otherwise <a href="../docs/workspaces/index.html#browser-only">try the browser examples</a>.</p></details>
   </div>
   <div class="caution" id="safety"><strong>For local experiments only</strong><p>Do not deploy this alpha to production or use it for sensitive data. Superdeep’s TLS wrapper uses OpenSSL 3. Its integration and our cryptographic code have no independent security audit on record. Use trusted examples and keep test services on loopback. <a href="../docs/security/index.html">Security guidance ↗</a></p></div>
-  <h2 id="install">1. Install the compiler</h2>
+  <h2 id="install">1. Install the compiler on Apple Silicon</h2>
   <p>We recommend building from the pinned source with the command below. The optional <a href="../build/index.html">prebuilt Mac kit</a> contains ad hoc signed binaries and has no Apple notarization. If macOS blocks the kit, use the source build.</p>
   <p>Install into <code>$HOME/.local/bin</code> without changing your shell profile. An existing Superdeep installation there will be updated. The installer refuses unrelated binaries and symlinks.</p>
   <div class="install-line" @install_block@>@install_status@<pre><code>@install_command@</code></pre></div>

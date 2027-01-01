@@ -1,0 +1,8 @@
+import std.replay
+
+fn main() {
+    let input = replay.Input(1, "int", 1, 7, 10, 0, 0, 100, 1, "70", "30", "bounds")
+    let decoded = as_Ok(replay.decode(input.to_json()))
+    assert(is_Err(replay.decode("{}")))
+    println(decoded.rule)
+}

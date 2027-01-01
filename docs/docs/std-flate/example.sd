@@ -1,0 +1,9 @@
+import std.flate
+
+fn main() {
+    let encoded = flate.gzip("hello")
+    let compressed = as_Ok(move encoded)
+    let decoded = flate.gunzip(byte_string(compressed))
+    let data = as_Ok(move decoded)
+    println(byte_string(data))
+}

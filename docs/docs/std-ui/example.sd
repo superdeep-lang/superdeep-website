@@ -1,0 +1,8 @@
+import std.ui
+import std.adapter
+
+fn main() {
+    let item = adapter.Item("checkout", "passed", "{}")
+    assert(not ui.valid_diagnostic(item))
+    println("rejected")
+}

@@ -4,7 +4,7 @@ Superdeep programs are text files with the `.sd` extension. The compiler is call
 
 ## Choose how to start
 
-On an Apple Silicon Mac, follow the [installation steps](https://superdeep-lang.org/start/#install). Use a new folder for this lesson. If you do not have a supported Mac, try [Orbit Shift in your browser](https://superdeep-lang.org/build/#game) or [experiment with the quota function](https://superdeep-lang.org/tools/). Linux source builds are experimental in this release.
+On an Apple Silicon Mac, follow the [installation steps](https://superdeep-lang.org/start/#install). Use a new folder for this lesson. If you do not have a supported Mac, try [Orbit Shift in your browser](https://superdeep-lang.org/build/#game) or [experiment with the quota function](https://superdeep-lang.org/tools/). For an existing Linux x86-64 source build, follow the [experimental workspace checks](https://superdeep-lang.org/docs/workspaces/#prepared-linux-environment).
 
 Open a terminal and check the compiler.
 

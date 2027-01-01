@@ -1,0 +1,7 @@
+import std.ws
+
+fn main() {
+    let frame = as_Ok(ws.encode(1, "hey", false))
+    assert(frame[2..len(frame)] == "hey")
+    println(len(frame))
+}

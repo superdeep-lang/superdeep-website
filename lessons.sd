@@ -130,7 +130,7 @@ fn api_examples() {
         let source = read_file(example)
         assert(find(chapter("std-" + name), "```sd\n" + source + "```") >= 0)
         store("build/lessons/example.sd", source)
-        let actual = run("cd build/lessons && deep run example.sd --release")
+        let actual = run("cd build/lessons && " + manual.example_command(name))
         if actual != item[1] + "\n" { fail(name + " unexpected output " + actual) }
     }
     println("PASS " + to_str(len(list)) + " standard library examples")
@@ -204,7 +204,39 @@ fn projects() {
     }
 }
 
+fn check_workspaces() {
+    let guide = read_file("docs/start/0.1.0-alpha.1/agent.txt")
+    assert(find(guide, "Linux x86_64 is experimental") >= 0)
+    assert(find(guide, "Never run the Mac kit or installer on Linux") >= 0)
+    assert(find(guide, "Mac workspace before compiling") < 0)
+    assert(find(guide, "deep doctor --game --json") >= 0)
+    assert(find(guide, "@platforms@") < 0)
+    let manifest = as_Ok(json.parse(read_file("docs/docs/index.json")))
+    let hosts = as_Some(json.get(manifest, 0, "hosts"))
+    assert(is_Some(json.get(manifest, hosts, "Linux x86_64")))
+    let pages = as_Some(json.get(manifest, 0, "pages"))
+    var count = 0
+    for i in 0..as_Some(json.size(manifest, pages)) {
+        let page = as_Some(json.at(manifest, pages, i))
+        let group = as_Some(json.string(manifest, as_Some(json.get(manifest, page, "group"))))
+        if group == "Build an app" or group == "Standard library" {
+            let sample = as_Some(json.get(manifest, page, "example"))
+            let source = as_Some(json.string(manifest, as_Some(json.get(manifest, sample, "source"))))
+            let prefix = "https://superdeep-lang.org/"
+            assert(len(source) > len(prefix) and starts_with(source, prefix))
+            assert(fs.is_file("docs/" + source[len(prefix)..len(source)]))
+            let commands = as_Some(json.get(manifest, sample, "commands"))
+            assert(as_Some(json.size(manifest, commands)) > 0)
+            assert(is_Some(json.get(manifest, sample, "expected")))
+            count += 1
+        }
+    }
+    assert(count == len(manual.split(read_file("handbook/api-examples.txt"), 10)) + len(manual.split(read_file("handbook/apps.txt"), 10)))
+    println("PASS workspace guide and " + to_str(count) + " manifest examples")
+}
+
 fn main() {
+    check_workspaces()
     assert(is_Ok(fs.mkdir_all("build/lessons")))
     lesson("first-program", "Hello, Superdeep!")
     lesson("values", "600")

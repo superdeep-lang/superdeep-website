@@ -1,0 +1,6 @@
+import std.webdriver
+
+fn main() {
+    assert(is_Err(webdriver.string("7")))
+    println(as_Ok(webdriver.string("\"ready\"")))
+}

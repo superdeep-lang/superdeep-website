@@ -6,7 +6,7 @@ Bind a text value to a query over a local PostgreSQL socket.
 
 ## 1. Prepare the project
 
-Use an empty folder. Save the download as `ledger.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+Use an empty folder. Save the download as `ledger.sd`. Choose the [supported Mac setup](https://superdeep-lang.org/start/) or an existing [experimental Linux workspace](https://superdeep-lang.org/docs/workspaces/#prepared-linux-environment). Use local sample data.
 
 ```sh
 deep --version
@@ -39,7 +39,7 @@ Look up pen for 7 and an unknown product for no match. Use a local test database
 ```prompt
 Use Superdeep 0.1.0-alpha.1. Bind a text value to a query over a local PostgreSQL socket.
 Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-ledger/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-postgres/index.md and https://superdeep-lang.org/docs/commands/index.md.
-Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check uname -sm, deep --version and deep doctor --json in the workspace. Follow https://superdeep-lang.org/docs/workspaces/index.md for the selected host. Use the supported Apple Silicon kit only on Darwin arm64. Linux x86_64 requires an explicitly selected experimental source build already in the workspace. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
 Look up pen for 7 and an unknown product for no match. Use a local test database only. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
 ```
 

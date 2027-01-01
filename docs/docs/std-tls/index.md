@@ -8,6 +8,8 @@ import std.tls
 
 [Related guide](https://superdeep-lang.org/docs/threat-model/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/tls.sd)
 
+[Run a working example](#working-example)
+
 ## Conn
 
 Explicit close, single operation at a time per handle. Empty ca_file uses OpenSSL's default trust store. Plain TCP is an explicit HTTP-only choice.
@@ -223,3 +225,21 @@ Await a write and inspect the completed byte count.
 ```sd
 pub async fn async_write(conn: Conn, data: bytes, ms: int) -> Result[int, str]
 ```
+
+## Working example
+
+Handle a version query with no live connection. The deliberately invalid handle must yield an error. This local example makes no connection and does not test certificate validation.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-tls/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/threat-model/)
+
+```sd
+import std.tls
+
+fn main() {
+    let result = tls.version(tls.Conn(-1))
+    assert(is_Err(result))
+    println("closed")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `closed`.

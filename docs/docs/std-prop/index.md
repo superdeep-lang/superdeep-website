@@ -8,6 +8,8 @@ import std.prop
 
 [Related guide](https://superdeep-lang.org/docs/qa/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/prop.sd)
 
+[Run a working example](#working-example)
+
 ## Rng
 
 One explicit seed per run. Trial numbers are zero based. Bounds on integer values and generated lengths are inclusive.
@@ -135,3 +137,26 @@ Test generated integer vectors with explicit length and value limits.
 ```sd
 pub fn check_vec[P: Property[Vec[int]]](p: P, initial: int, trials: int, limit: int, low: int, high: int)
 ```
+
+## Working example
+
+Recreate two generators with the same seed to reproduce a sequence. Check the inclusive bounds on every draw.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-prop/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/qa/)
+
+```sd
+import std.prop
+
+fn main() {
+    var a = prop.seed(7)
+    var b = prop.seed(7)
+    for i in 0..8 {
+        let n = prop.int_range(inout a, 1, 6)
+        assert(n >= 1 and n <= 6)
+        assert(n == prop.int_range(inout b, 1, 6))
+    }
+    println("repeatable")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `repeatable`.

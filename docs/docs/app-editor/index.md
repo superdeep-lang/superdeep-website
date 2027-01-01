@@ -6,7 +6,7 @@ Replay a rejected edit and a successful repair with an independent test.
 
 ## 1. Prepare the project
 
-Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Choose the [supported Mac setup](https://superdeep-lang.org/start/) or an existing [experimental Linux workspace](https://superdeep-lang.org/docs/workspaces/#prepared-linux-environment). Use local sample data.
 
 ```sh
 deep --version
@@ -35,7 +35,7 @@ Keep the original test intact. Reject the first proposal without writing, then s
 ```prompt
 Use Superdeep 0.1.0-alpha.1. Replay a rejected edit and a successful repair with an independent test.
 Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-editor/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-agent/index.md and https://superdeep-lang.org/docs/commands/index.md.
-Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check uname -sm, deep --version and deep doctor --json in the workspace. Follow https://superdeep-lang.org/docs/workspaces/index.md for the selected host. Use the supported Apple Silicon kit only on Darwin arm64. Linux x86_64 requires an explicitly selected experimental source build already in the workspace. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
 Keep the original test intact. Reject the first proposal without writing, then show the accepted diff. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
 ```
 

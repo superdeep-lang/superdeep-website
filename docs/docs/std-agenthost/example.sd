@@ -1,0 +1,20 @@
+import std.agenthost
+import std.toolkit
+import std.json
+
+pub struct Local { value: int }
+
+impl toolkit.Runner for Local {
+    pub fn invoke(self, name: str, doc: json.Doc) -> Result[str, str] {
+        if name != "count" { return Result.Err("unknown tool") }
+        return Result.Ok("{\"value\":" + to_str(self.value) + "}")
+    }
+}
+
+fn main() -> int {
+    let input = "{\"type\":\"object\",\"properties\":{},\"required\":[],\"additionalProperties\":false}"
+    let output = "{\"type\":\"object\",\"properties\":{\"value\":{\"type\":\"integer\"}},\"required\":[\"value\"],\"additionalProperties\":false}"
+    let catalog = "[{\"name\":\"count\",\"description\":\"Item count\",\"inputSchema\":" + input + ",\"outputSchema\":" + output + "}]"
+    let kit = toolkit.Kit(catalog, "", "", "1")
+    return agenthost.run(Local(7), kit)
+}

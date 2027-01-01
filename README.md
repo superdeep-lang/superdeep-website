@@ -124,6 +124,14 @@ index. Add projects to [apps.txt](handbook/apps.txt) and task searches to
 [api-notes.txt](handbook/api-notes.txt) and runnable examples with their
 expected output in [api-examples.txt](handbook/api-examples.txt).
 
+[The page manifest](docs/docs/index.json) describes the available hosts. Project
+guides and modules with runnable examples include an `example` object. Save
+`source` as `saveAs` in a new folder. For an archive, extract it and enter the
+project directory. Review `prerequisites`, the chapter and the `commands`
+blocks before running anything. Some examples use a second terminal, require
+a local service or intentionally show a rejected input. Compare results with
+`expected` and follow `reference` for the related Markdown.
+
 Run `make check` to rebuild and test the site. To repeat the tutorial checks
 against an existing build, run `make check-lessons`. [lessons.sd](lessons.sd)
 extracts code from the published Markdown and checks its results against

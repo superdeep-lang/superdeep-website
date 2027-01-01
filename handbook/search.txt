@@ -1,7 +1,9 @@
 app-status|rest api|http server|http api|web server|build an api|create a rest api|http routing|serve json|json api|build a rest api|rest server
 app-inventory|mcp server|make an mcp server|build an mcp server|tools list|mcp example|model context protocol|tool discovery
 app-routing|a2a agent|multi agent|multi agent application|agent orchestration|agent to agent|two agents|a2a example
-app-tasks|task manager|todo|to do list|build a cli|command line app|task list|file persistence
+app-inventory#build-a-local-web-app|build a web app|build a web application|web app|local web app|make a web app|create a web app
+workspaces#language-server|language server|lsp|editor setup
+app-tasks|how to build a cli|task manager|todo|to do list|build a cli|command line app|task list|file persistence
 app-orbit|game|make a game|build a game|browser game|game development|orbit shift
 app-ledger|sql|postgresql|sql parameters|binding parameters|database app|database application|postgres
 app-dashboard|terminal app|keyboard input|terminal ui|tui

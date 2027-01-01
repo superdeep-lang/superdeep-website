@@ -1,0 +1,9 @@
+import std.load
+
+fn main() {
+    var times = Vec[int]()
+    for n in 1..4 { push(inout times, n * 10) }
+    let r = load.summarize("demo", 1, 0, 3, 60, 0, move times)
+    assert(r.p50_ns == 20)
+    println(r.p95_ns)
+}

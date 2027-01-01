@@ -1,0 +1,7 @@
+import std.visual
+
+fn main() {
+    let a = visual.Image(1, 1, "abcd")
+    let b = visual.Image(1, 1, "abce")
+    println(as_Ok(visual.diff(a, b)).pixels)
+}

@@ -4,6 +4,8 @@ Core types, file input and primitive string helpers.
 
 [Related guide](https://superdeep-lang.org/docs/language/#built-ins-and-library-functions) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/core.sd)
 
+[Run a working example](#working-example)
+
 ## Option
 
 Represent a present value with Some or absence with None. Match both cases before using the payload.
@@ -83,3 +85,19 @@ Find the first byte offset of a substring, returning -1 when absent.
 ```sd
 pub fn find(s: str, needle: str) -> int
 ```
+
+## Working example
+
+Check each byte before parsing a short decimal string. Core helpers are available without an import.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-core/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/language/)
+
+```sd
+fn main() {
+    let quantity = "42"
+    for c in quantity { assert(is_digit(c)) }
+    println(parse_int(quantity))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `42`.

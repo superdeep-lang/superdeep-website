@@ -8,6 +8,8 @@ import std.ui
 
 [Related guide](https://superdeep-lang.org/docs/browser-testing/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/ui.sd)
 
+[Run a working example](#working-example)
+
 ## Diagnostic
 
 Capture the details needed to explain a failed browser check.
@@ -172,3 +174,22 @@ The coordinator embeds only a canonical, typed diagnostic whose identity and ver
 ```sd
 pub fn valid_diagnostic(item: adapter.Item) -> bool
 ```
+
+## Working example
+
+Check a malformed browser test report offline. A passing label alone cannot establish that the recorded steps completed.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-ui/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/browser-testing/)
+
+```sd
+import std.ui
+import std.adapter
+
+fn main() {
+    let item = adapter.Item("checkout", "passed", "{}")
+    assert(not ui.valid_diagnostic(item))
+    println("rejected")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `rejected`.

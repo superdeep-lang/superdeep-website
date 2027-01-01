@@ -8,6 +8,8 @@ import std.ws
 
 [Related guide](https://superdeep-lang.org/docs/system/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/ws.sd)
 
+[Run a working example](#working-example)
+
 ## Frame
 
 Describe one received WebSocket frame, including its operation type and payload.
@@ -66,3 +68,21 @@ Receive the next frame subject to the stream’s configured size limit.
 ```sd
 pub fn recv(inout s: Stream) -> Result[Frame, str]
 ```
+
+## Working example
+
+Encode a short server text frame. A two-byte header precedes the three payload bytes. Client frames also need masking.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-ws/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/system/)
+
+```sd
+import std.ws
+
+fn main() {
+    let frame = as_Ok(ws.encode(1, "hey", false))
+    assert(frame[2..len(frame)] == "hey")
+    println(len(frame))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `5`.

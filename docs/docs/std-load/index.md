@@ -8,6 +8,8 @@ import std.load
 
 [Related guide](https://superdeep-lang.org/docs/service-verification/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/load.sd)
 
+[Run a working example](#working-example)
+
 ## Report
 
 Hold the sample counts, latency statistics and error measurements for a workload.
@@ -52,3 +54,23 @@ Fail the check when the error rate or 95th percentile latency exceeds its limit.
 ```sd
 pub fn require(r: Report, max_error_ppm: int, max_p95_ns: int)
 ```
+
+## Working example
+
+Summarize three synthetic latency samples in nanoseconds. The nearest-rank 95th percentile is the largest observation here.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-load/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/service-verification/)
+
+```sd
+import std.load
+
+fn main() {
+    var times = Vec[int]()
+    for n in 1..4 { push(inout times, n * 10) }
+    let r = load.summarize("demo", 1, 0, 3, 60, 0, move times)
+    assert(r.p50_ns == 20)
+    println(r.p95_ns)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `30`.

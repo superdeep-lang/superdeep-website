@@ -1,0 +1,4 @@
+fn main() {
+    let optional: Ptr = null_ptr()
+    if is_null(optional) { println("absent") }
+}

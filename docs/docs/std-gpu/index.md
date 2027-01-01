@@ -8,6 +8,8 @@ import std.gpu
 
 [Related guide](https://superdeep-lang.org/docs/gpu/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/gpu.sd)
 
+[Run a working example](#working-example)
+
 ## Device
 
 Own a compute device. Keep the handle local to its owner and inspect the backend before reporting results.
@@ -199,3 +201,22 @@ Apply the same bit mask with exclusive OR to each input element and store the re
 ```sd
 pub fn xor_mask(k: Kernel, a: U32Buffer, inout c: U32Buffer, n: int, mask: u32) -> bool
 ```
+
+## Working example
+
+Use the CPU backend for a repeatable device check without a hardware GPU. Closing consumes the device handle.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-gpu/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/gpu/)
+
+```sd
+import std.gpu
+
+fn main() {
+    let device = as_Ok(gpu.open("cpu"))
+    assert(not gpu.is_hardware_gpu(device))
+    gpu.close(move device)
+    println("cpu")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `cpu`.

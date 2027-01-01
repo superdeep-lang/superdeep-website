@@ -1,0 +1,9 @@
+import std.net
+
+fn main() {
+    let listener = as_Ok(net.listen("127.0.0.1", 0))
+    let port = net.port(listener)
+    assert(is_Ok(net.close(listener)))
+    assert(as_Ok(port) > 0)
+    println("listening")
+}

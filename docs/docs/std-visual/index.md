@@ -8,6 +8,8 @@ import std.visual
 
 [Related guide](https://superdeep-lang.org/docs/browser-testing/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/visual.sd)
 
+[Run a working example](#working-example)
+
 ## Image
 
 Represent decoded image dimensions and pixel data.
@@ -47,3 +49,21 @@ Count a pixel once even if several channels differ. The rectangle is zero-based,
 ```sd
 pub fn diff(a: Image, b: Image) -> Result[Diff, str]
 ```
+
+## Working example
+
+Compare two one-pixel RGBA images. The count measures changed pixels even when just one channel differs.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-visual/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/browser-testing/)
+
+```sd
+import std.visual
+
+fn main() {
+    let a = visual.Image(1, 1, "abcd")
+    let b = visual.Image(1, 1, "abce")
+    println(as_Ok(visual.diff(a, b)).pixels)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `1`.

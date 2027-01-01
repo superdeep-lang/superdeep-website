@@ -1,0 +1,8 @@
+import std.adapter
+
+fn main() {
+    let item = adapter.Item("checkout", "passed", "")
+    let copy = as_Ok(adapter.Item.from_json(item.to_json()))
+    assert(copy.status == "passed")
+    println(copy.id)
+}

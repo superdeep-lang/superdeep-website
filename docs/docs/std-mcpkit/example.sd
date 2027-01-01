@@ -1,0 +1,8 @@
+import std.mcpkit
+
+fn main() {
+    let wire = "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"
+    let reply = mcpkit.decode(wire, 1)
+    assert(reply.delivery == mcpkit.Delivery.Unknown)
+    println(reply.data)
+}

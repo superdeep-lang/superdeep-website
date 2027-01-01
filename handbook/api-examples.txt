@@ -1,18 +1,51 @@
-cli|3|app-tasks|Build a schema before parsing. The parser borrows both vectors. An absent value or an invalid integer produces an error. Read a number only for a declared integer option.
-fs|5|app-tasks|Create a file exclusively in a new directory. A second create must fail rather than replace existing data. Release the temporary entry after the check.
-json|7|app-rollup|The root token is zero. Field lookup returns a token ID, then integer checks its kind. Missing fields yield None. Validate both steps before unwrapping external input.
-http|7|app-status|Route a request without opening a port. Mutate the table only during registration. Check parsing before dispatching untrusted input.
-mcp|2026-07-28|app-inventory|Format a discovery request with an explicit ID. Keep the ID when checking the response. Building the message does not start a server.
-agent|32|app-editor|A name policy limits the available tools. The caller must still validate arguments. The turn budget is separate from model token limits.
 a2a|ready|app-routing|Construct a message locally using JSON arguments. The caller assigns a fresh message ID and handles validation before transport.
+adapter|checkout|agent-tools|Serialize a single check result and read it back. Keep the case identifier stable so a runner can match the reply.
+agenthost|{"value":7}|app-inventory|Run a local command with an empty input schema and a typed integer result. The argument after the double dash selects the operation. For larger catalogues use deep tools to generate the runner.
+agent|32|app-editor|A name policy limits the available tools. The caller must still validate arguments. The turn budget is separate from model token limits.
 bytes|hello|app-meter|Append a half-open slice. Keep the builder if you need another append. Calling finish transfers ownership.
+cli|3|app-tasks|Build a schema before parsing. The parser borrows both vectors. An absent value or an invalid integer produces an error. Read a number only for a declared integer option.
+contract|unique|application-testing|Check object keys before reading a request. A syntactically valid document can repeat a key.
+core|42|language|Check each byte before parsing a short decimal string. Core helpers are available without an import.
+crypto|64|system|Format a sample digest as lowercase hexadecimal. Each of the 32 bytes produces two characters. The alpha implementation remains unaudited.
+dbtest|pen|application-testing|Create a private in-memory table, add a row and inspect the selected label. Use a fresh fixture for each test.
+env|absolute|system|Check the working directory without printing its contents. Handle a missing or invalid variable name before reading its value.
+explore|proved|model-checking|Enumerate both states of a switch and check that the on state is reachable. The verdict applies to this finite graph and its stated policy.
+flate|hello|language|Compress five bytes into a gzip stream and recover the input. Move each owned vector out of its result before converting it to a byte string.
+fs|5|app-tasks|Create a file exclusively in a new directory. A second create must fail rather than replace existing data. Release the temporary entry after the check.
+gpu|cpu|gpu|Use the CPU backend for a repeatable device check without a hardware GPU. Closing consumes the device handle.
+http|7|app-status|Route a request without opening a port. Mutate the table only during registration. Check parsing before dispatching untrusted input.
+io|first line|threads-and-streams|Open the downloaded example itself. The reader borrows the file descriptor and keeps the newline. Close the descriptor even when reading fails.
+jobs|valid|gateway|Derive a stable identifier for a sample job and check the format before using it in a lookup. This example creates no job files.
+json|7|app-rollup|The root token is zero. Field lookup returns a token ID, then integer checks its kind. Missing fields yield None. Validate both steps before unwrapping external input.
+load|30|service-verification|Summarize three synthetic latency samples in nanoseconds. The nearest-rank 95th percentile is the largest observation here.
 map|9|collections-and-callbacks|Move values into the map and check for an absent key before unwrapping. Replacing a value preserves the key count.
-set|1|collections-and-callbacks|Insert the same value twice and check the number of distinct keys. Use contains to test membership without mutation.
-sync|done|threads-and-streams|The sender gives up its payload. Closing ends new sends and the receiver can still consume a queued value.
-thread|42|app-rollup|Move inputs into a native worker. Joining consumes the handle and waits for its result. Use a native host with threads.
-qa|passed|app-review|A labelled comparison stops a failing test at the first mismatch. Change the expected value to exercise the failure path.
+math|90|simd-and-c|Round-trip an angle through radians. Use a tolerance for the floating-point comparison.
+mcpkit|uncorrelated reply|app-inventory|Match the reply ID to the request before consuming a result. An unrelated reply leaves the original outcome unknown.
+mcp|2026-07-28|app-inventory|Format a discovery request with an explicit ID. Keep the ID when checking the response. Building the message does not start a server.
+model|passed|model-checking|Exercise add and remove operations over ten seeded trials. Disable removal from an empty basket. A passing sample covers only the generated paths.
+mutation|n <= 3|qa|Change a single comparison at a known byte span. A test with n equal to 3 distinguishes the two expressions.
+native|absent|simd-and-c|Guard a missing C pointer before passing it to native code. The pointer helpers are built in. This check needs no external library.
+net|listening|app-status|Ask the OS for a temporary port on loopback. Read back the assigned port and close the listener without waiting for a client.
+ollama|incomplete|verified-edits|Reject an unfinished model response before interpreting any requested action. The sample uses a fixed response without a model server.
 path|data.json|app-tasks|Derive a filename without opening the file. Handle empty paths before using the result in a file operation.
+postgres|rejected|app-ledger|Check argument validation without a database. This empty statement must be rejected before I/O. For a successful call use the linked Unix socket exercise with its text parameters.
+process|two words|system|Pass one argument containing a space directly to echo. Check both the timeout flag and process status before using standard output.
+prop|repeatable|qa|Recreate two generators with the same seed to reproduce a sequence. Check the inclusive bounds on every draw.
+qa|passed|app-review|A labelled comparison stops a failing test at the first mismatch. Change the expected value to exercise the failure path.
 regex|match|language|Compile a byte pattern once and reuse it across strings. Handle an invalid pattern before accessing the matcher.
 reliability|3|qa|Use three trials with two passes and a sample size of two. A sample larger than the trial count is invalid.
-postgres|rejected|app-ledger|Check argument validation without a database. This empty statement must be rejected before I/O. For a successful call use the linked Unix socket exercise with its text parameters.
+replay|bounds|replay|Round-trip a canonical counterexample. A replay token must include a valid trial index, positive ordinal and rule name.
+service|/status|services|Build a request for a local fixture and queue a matching response without opening sockets. Calling finish checks that all expectations were consumed.
+set|1|collections-and-callbacks|Insert the same value twice and check the number of distinct keys. Use contains to test membership without mutation.
+simd|3|simd-and-c|Count complete groups of eight. Process the remaining elements separately to avoid reading beyond the buffer.
+sim|120|model-checking|Move a simulated clock forward without sleeping. The seed also makes random draws reproducible.
+sync|done|threads-and-streams|The sender gives up its payload. Closing ends new sends and the receiver can still consume a queued value.
+thread|42|app-rollup|Move inputs into a native worker. Joining consumes the handle and waits for its result. Use a native host with threads.
+time|ordered|system|Use a monotonic clock to measure elapsed time. Resolution varies by host, so consecutive readings can be equal.
+tls|closed|threat-model|Handle a version query with no live connection. The deliberately invalid handle must yield an error. This local example makes no connection and does not test certificate validation.
 toolkit|7|app-inventory|Read a raw member and reject invalid object input before attempting a tool call. Return strings preserve JSON encoding.
+tty|terminal checked|app-dashboard|Choose a mode according to the input and output descriptors. A script can still render a snapshot without acquiring raw mode.
+ui|rejected|browser-testing|Check a malformed browser test report offline. A passing label alone cannot establish that the recorded steps completed.
+visual|1|browser-testing|Compare two one-pixel RGBA images. The count measures changed pixels even when just one channel differs.
+webdriver|ready|browser-testing|Decode a JSON string from a driver response. Reject a number where a string is required. No browser driver is started.
+ws|5|system|Encode a short server text frame. A two-byte header precedes the three payload bytes. Client frames also need masking.

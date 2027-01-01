@@ -8,6 +8,8 @@ import std.service
 
 [Related guide](https://superdeep-lang.org/docs/services/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/service.sd)
 
+[Run a working example](#working-example)
+
 ## Handler
 
 Implement the request handler used by the application or by a test substitute.
@@ -153,3 +155,28 @@ A pinned, optional curl provider for authenticated HTTP/2 GET. Require the negot
 ```sd
 pub fn get_h2(binary: str, digest: str, ca: str, url: str, cwd: str) -> Result[http.Response, str]
 ```
+
+## Working example
+
+Build a request for a local fixture and queue a matching response without opening sockets. Calling finish checks that all expectations were consumed.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-service/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/services/)
+
+```sd
+import std.service
+import std.contract
+
+fn main() {
+    let c = contract.Example("ready", "GET", "/status", "", 200, "{}")
+    var server = service.stub()
+    let expected = contract.request(c)
+    server.expect(move expected, 200, "{}")
+    let request = contract.request(c)
+    let response = server.handle(request)
+    assert(response.status == 200)
+    server.finish()
+    println(request.path)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `/status`.

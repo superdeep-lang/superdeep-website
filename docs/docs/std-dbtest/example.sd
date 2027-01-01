@@ -1,0 +1,9 @@
+import std.dbtest
+
+fn main() {
+    var db = dbtest.fresh(":memory:", "CREATE TABLE items (id INT PRIMARY KEY, label TEXT);")
+    dbtest.run(inout db, "INSERT INTO items VALUES (1, 'pen');")
+    let result = dbtest.run(inout db, "SELECT label FROM items;")
+    assert(find(result, "pen") >= 0)
+    println("pen")
+}

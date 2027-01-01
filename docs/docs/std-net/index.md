@@ -8,6 +8,8 @@ import std.net
 
 [Related guide](https://superdeep-lang.org/docs/system/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/net.sd)
 
+[Run a working example](#working-example)
+
 ## listen
 
 Open a blocking TCP listener. Use a loopback address for a local demo and close the returned descriptor.
@@ -159,3 +161,23 @@ Accept one local connection and return a descriptor separate from the listener.
 ```sd
 pub fn unix_accept(fd: int) -> Result[int, str]
 ```
+
+## Working example
+
+Ask the OS for a temporary port on loopback. Read back the assigned port and close the listener without waiting for a client.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-net/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-status/)
+
+```sd
+import std.net
+
+fn main() {
+    let listener = as_Ok(net.listen("127.0.0.1", 0))
+    let port = net.port(listener)
+    assert(is_Ok(net.close(listener)))
+    assert(as_Ok(port) > 0)
+    println("listening")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `listening`.

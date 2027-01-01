@@ -1,0 +1,12 @@
+import std.prop
+
+fn main() {
+    var a = prop.seed(7)
+    var b = prop.seed(7)
+    for i in 0..8 {
+        let n = prop.int_range(inout a, 1, 6)
+        assert(n >= 1 and n <= 6)
+        assert(n == prop.int_range(inout b, 1, 6))
+    }
+    println("repeatable")
+}

@@ -1,0 +1,7 @@
+import std.math
+
+fn main() {
+    let angle = math.degrees(math.radians(90.0))
+    assert(math.abs(angle - 90.0) < 0.000001)
+    println(int(math.round(angle)))
+}

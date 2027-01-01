@@ -1,0 +1,7 @@
+import std.ollama
+
+fn main() {
+    let body = "{\"done\":false}"
+    assert(is_Err(ollama.action(body, 1)))
+    println("incomplete")
+}

@@ -1,0 +1,8 @@
+import std.time
+
+fn main() {
+    let start = time.monotonic_ns()
+    let elapsed = time.monotonic_ns() - start
+    assert(elapsed >= 0)
+    println("ordered")
+}

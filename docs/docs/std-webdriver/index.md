@@ -8,6 +8,8 @@ import std.webdriver
 
 [Related guide](https://superdeep-lang.org/docs/browser-testing/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/webdriver.sd)
 
+[Run a working example](#working-example)
+
 ## Session
 
 Keep the browser endpoint, session identifier and timing information together.
@@ -95,3 +97,20 @@ An already supervised geckodriver on loopback. Firefox owns its profile and the 
 ```sd
 pub fn firefox(binary: str, port: int, end: int) -> Result[Session, str]
 ```
+
+## Working example
+
+Decode a JSON string from a driver response. Reject a number where a string is required. No browser driver is started.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-webdriver/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/browser-testing/)
+
+```sd
+import std.webdriver
+
+fn main() {
+    assert(is_Err(webdriver.string("7")))
+    println(as_Ok(webdriver.string("\"ready\"")))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `ready`.

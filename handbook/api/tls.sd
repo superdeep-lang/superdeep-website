@@ -1,0 +1,7 @@
+import std.tls
+
+fn main() {
+    let result = tls.version(tls.Conn(-1))
+    assert(is_Err(result))
+    println("closed")
+}

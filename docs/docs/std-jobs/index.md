@@ -8,6 +8,8 @@ import std.jobs
 
 [Related guide](https://superdeep-lang.org/docs/gateway/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/jobs.sd)
 
+[Run a working example](#working-example)
+
 ## key
 
 Derive a stable hexadecimal job key from the supplied data.
@@ -127,3 +129,22 @@ Read the next available job events from the supplied polling parameters.
 ```sd
 pub fn poll(kit: toolkit.Kit, params: str) -> Result[str, str]
 ```
+
+## Working example
+
+Derive a stable identifier for a sample job and check the format before using it in a lookup. This example creates no job files.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-jobs/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/gateway/)
+
+```sd
+import std.jobs
+
+fn main() {
+    let id = jobs.key("batch-7")
+    assert(jobs.valid(id))
+    assert(not jobs.valid("batch-7"))
+    println("valid")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `valid`.

@@ -8,6 +8,8 @@ import std.tty
 
 [Related guide](https://superdeep-lang.org/docs/threads-and-streams/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/tty.sd)
 
+[Run a working example](#working-example)
+
 ## Raw
 
 Raw owns the terminal until scope exit. A second concurrent owner is refused.
@@ -71,3 +73,22 @@ Read at most limit bytes with a millisecond timeout so other events can still be
 ```sd
 pub fn read_timeout(ms: int, limit: int) -> Result[bytes, str]
 ```
+
+## Working example
+
+Choose a mode according to the input and output descriptors. A script can still render a snapshot without acquiring raw mode.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-tty/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-dashboard/)
+
+```sd
+import std.tty
+
+fn main() {
+    let interactive = tty.isatty(0) and tty.isatty(1)
+    let mode = if interactive { "interactive" } else { "snapshot" }
+    if mode == "interactive" { assert(tty.isatty(0)) }
+    println("terminal checked")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `terminal checked`.

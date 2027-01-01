@@ -8,6 +8,8 @@ import std.mcpkit
 
 [Related guide](https://superdeep-lang.org/docs/mcp-events/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/mcpkit.sd)
 
+[Run a working example](#working-example)
+
 ## dispatch
 
 Route one JSON-RPC message through the generated runner and catalogue for the selected protocol mode.
@@ -127,3 +129,22 @@ Poll a named event source from a saved cursor.
 ```sd
 pub fn poll_events(url: str, id: int, name: str, cursor: str, ca: str, timeout: int) -> Reply
 ```
+
+## Working example
+
+Match the reply ID to the request before consuming a result. An unrelated reply leaves the original outcome unknown.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-mcpkit/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-inventory/)
+
+```sd
+import std.mcpkit
+
+fn main() {
+    let wire = "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{}}"
+    let reply = mcpkit.decode(wire, 1)
+    assert(reply.delivery == mcpkit.Delivery.Unknown)
+    println(reply.data)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `uncorrelated reply`.

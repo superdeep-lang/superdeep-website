@@ -1,0 +1,9 @@
+import std.process
+
+fn main() {
+    var args = Vec[str]()
+    push(inout args, "two words")
+    let output = as_Ok(process.run_timeout("/bin/echo", args, 2000))
+    assert(not output.timed_out and output.code == 0)
+    print(output.stdout)
+}
