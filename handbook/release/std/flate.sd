@@ -1,0 +1,969 @@
+import std.math
+
+// RFC 1951. Unconsumed bits occupy the low end of a 64-bit word. Refill
+// below 28 bits, so even a full 32-bit load leaves the sign bit clear.
+struct Reader { bits: int, avail: int, next: int }
+
+verified fn refill(data: bytes, inout r: Reader) {
+    let high = r.next + 3
+    if high >= 3 and high < len(data) {
+        let word = data[high - 3] | (data[high - 2] << 8) | (data[high - 1] << 16) | (data[high] << 24)
+        r.bits |= word << r.avail
+        r.avail += 32
+        r.next += 4
+        return
+    }
+    while r.avail < 28 {
+        let i = r.next
+        if i < 0 or i >= len(data) { return }
+        r.bits |= data[i] << r.avail
+        r.avail += 8
+        r.next += 1
+    }
+}
+
+// Drop partial-byte padding and return any prefetched whole bytes. Stored
+// blocks, optional header fields and member trailers start on byte boundaries.
+verified fn align(inout r: Reader) {
+    r.next -= r.avail >> 3
+    r.bits = 0
+    r.avail = 0
+}
+
+verified fn take(data: bytes, inout r: Reader, n: int) -> int {
+    if n < 0 or n > 16 { return -1 }
+    if r.avail < n {
+        refill(data, inout r)
+        if r.avail < n { return -1 }
+    }
+    let value = r.bits & ((1 << n) - 1)
+    r.bits = r.bits >> n
+    r.avail -= n
+    return value
+}
+
+// Expand the RFC length and distance alphabets once per tree. Leaves
+// store the base in the high bits, then extra width (4 bits), code
+// width (4 bits) and total width (5 bits). Bias lengths by 256 past EOB.
+// The meta alphabet retains its small symbol/width representation.
+verified fn leaf(i: int, width: int, alphabet: int) -> int {
+    if alphabet == 0 { return (i << 4) | width }
+    var base = i
+    var extra = 0
+    if alphabet == 1 {
+        if i > 285 { return 0 }
+        if i == 285 { base = 514 }
+        else if i >= 265 {
+            extra = ((i - 265) >> 2) + 1
+            base = 259 + ((4 + ((i - 265) & 3)) << extra)
+        } else if i >= 257 { base = i + 2 }
+    } else {
+        if i > 29 { return 0 }
+        base = i + 1
+        if i >= 4 {
+            extra = (i >> 1) - 1
+            base = 1 + ((2 + (i & 1)) << extra)
+        }
+    }
+    return (base << 13) | (extra << 9) | (width << 5) | (width + extra)
+}
+
+// Bit 31 marks a subtable with a 12-bit offset and 3-bit suffix width.
+// Missing high bits may select a replicated leaf but cannot be consumed.
+verified fn symbol(bits: int, table: [u32], mask: int) -> int
+requires(len(table) == 4096 and 0 <= mask and mask < len(table)) {
+    let slot = int(table[bits & mask])
+    if slot < 2147483648 { return slot }
+    let base = (slot >> 3) & 4095
+    let offset = (bits >> 10) & ((1 << (slot & 7)) - 1)
+    // The builder checks each subtable fits before publishing its link.
+    return int(table[(base + offset) & 4095])
+}
+
+// Canonical MSB-first code assignment followed by bit reversal for the
+// little-endian stream. Reject oversubscription and incomplete prefix trees.
+// An empty distance alphabet is legal until a match actually uses it.
+verified fn build(inout table: [u32], lengths: [int], first: int, count: int, alphabet: int) -> int requires(len(table) == 4096) {
+    if count < 0 or count > 288 { return -1 }
+    var freq = buffer(16, 0)
+    var next = buffer(16, 0)
+    var width = 0
+    for i in 0..count {
+        let index = first + i
+        if index < 0 or index >= len(lengths) { return -1 }
+        let n = lengths[index]
+        if n < 0 or n > 15 { return -1 }
+        if n != 0 { freq[n] += 1 }
+        if n > width { width = n }
+    }
+    if width == 0 {
+        table[0] = u32(0)
+        if alphabet == 2 { return 0 }
+        return -1
+    }
+    var free = 1
+    for n in 1..width + 1 {
+        free = (free << 1) - freq[n]
+        if free < 0 { return -1 }
+        next[n] = (next[n - 1] + freq[n - 1]) << 1
+    }
+    if free != 0 and (alphabet == 0 or width != 1) { return -1 }
+
+    let size = if width > 10 { 1024 } else { 1 << width }
+    if size < 0 or size > len(table) { return -1 }
+    if width > 10 or free != 0 {
+        for i in 0..size { table[i] = u32(0) }
+    }
+    var codes = buffer(288, 0)
+    for i in 0..count {
+        let index = first + i
+        if index < 0 or index >= len(lengths) { return -1 }
+        let n = lengths[index]
+        if n <= 0 or n > 15 { continue }
+        var bits = next[n]
+        next[n] += 1
+        var j = 0
+        for k in 0..n {
+            j = (j << 1) | (bits & 1)
+            bits = bits >> 1
+        }
+        if n > 10 {
+            codes[i] = j
+            let root = j & 1023
+            // Prefix freedom leaves this slot unused by short codes.
+            if n > int(table[root]) { table[root] = u32(n) }
+        } else {
+            while j < size {
+                if j < 0 { return -1 }
+                table[j] = u32(leaf(i, n, alphabet))
+                j += 1 << n
+            }
+        }
+    }
+    if width <= 10 { return size - 1 }
+
+    // A complete subtree of height h needs at least h+1 leaves. For
+    // h <= 5 even 288 leaves need at most 288 * 32/6 subtable entries.
+    var base = 1024
+    for root in 0..size {
+        let n = int(table[root])
+        if n >= 11 and n <= 15 {
+            let extra = n - 10
+            let end = base + (1 << extra)
+            if end > len(table) { return -1 }
+            table[root] = u32(2147483648 | (base << 3) | extra)
+            base = end
+        }
+    }
+    for i in 0..count {
+        let index = first + i
+        if index < 0 or index >= len(lengths) { return -1 }
+        let n = lengths[index]
+        if n <= 10 or n > 15 { continue }
+        let code = codes[i]
+        let root = code & 1023
+        let link = int(table[root])
+        let offset = (link >> 3) & 4095
+        let end = offset + (1 << (link & 7))
+        if end > len(table) { return -1 }
+        var at = offset + (code >> 10)
+        while at < end {
+            if at < 0 { return -1 }
+            table[at] = u32(leaf(i, n, alphabet))
+            at += 1 << (n - 10)
+        }
+    }
+    return 1023
+}
+
+verified fn dynamic(data: bytes, inout r: Reader, inout lengths: [int], inout table: [u32], nl: int, nd: int) -> bool
+requires(len(lengths) > 256 and len(table) == 4096) {
+    let k = take(data, inout r, 4)
+    if k < 0 or k > 15 { return false }
+    let order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+    var meta = buffer(19, 0)
+    for i in 0..k + 4 {
+        let index = order[i]
+        if index < 0 or index >= len(meta) { return false }
+        meta[index] = take(data, inout r, 3)
+    }
+    let mask = build(inout table, meta, 0, 19, 0)
+    if mask < 0 or mask >= len(table) { return false }
+    var at = 0
+    while at < nl + nd {
+        if r.avail < 7 { refill(data, inout r) }
+        let slot = symbol(r.bits, table, mask)
+        let width = slot & 15
+        if width == 0 or width > r.avail { return false }
+        r.bits = r.bits >> width
+        r.avail -= width
+        let code = slot >> 4
+        var repeat = 1
+        var value = code
+        if code >= 16 {
+            value = 0
+            var extra = 3
+            var base = 3
+            if code == 16 {
+                if at <= 0 or at > len(lengths) { return false }
+                value = lengths[at - 1]
+                extra = 2
+            }
+            if code == 18 { extra = 7 base = 11 }
+            let additional = take(data, inout r, extra)
+            if additional < 0 { return false }
+            repeat = base + additional
+        }
+        if at + repeat > nl + nd { return false }
+        for i in 0..repeat {
+            if at < 0 or at >= len(lengths) { return false }
+            lengths[at] = value
+            at += 1
+        }
+    }
+    return lengths[256] != 0
+}
+
+// Match history is local to the current member. The compiler checks the
+// full source and destination range before expanding the repeating bytes.
+verified fn copy(inout output: [u8], inout used: int, first: int, length: int, distance: int)
+requires(distance > 0 and distance <= used and first == used)
+requires(used <= used + length and used + length <= len(output))
+ensures(used == old(used) + length)
+ensures(preserved(old(output), output, first)) {
+    let end = used + length
+    copy_match(inout output, used, end, distance)
+    used = end
+}
+
+// The shared decoder has three output modes. 0 writes directly, 1 grows
+// the owned vector, and 2 only counts for the explicit length_hint API.
+// Grow on demand. The logical end is tracked independently from capacity.
+// Direct decoding borrows the supplied slice and never grows a vector.
+verified fn grow(inout out: Vec[u8], needed: int)
+requires(0 <= needed and needed <= 268435456)
+ensures(needed <= len(out)) {
+    if needed <= len(out) { return }
+    var capacity = len(out) * 2
+    if capacity < 1024 { capacity = 1024 }
+    if capacity > 268435456 { capacity = 268435456 }
+    if capacity < needed { capacity = needed }
+    resize(inout out, capacity)
+}
+
+// Fold common length + distance pairs into a single lookup. The low
+// five bits hold total width. The next four hold distance extra width,
+// then the literal or length minus three, then a 15-bit distance base.
+// A base of zero denotes a literal. Never pack through a subtable.
+// A zero entry always falls back to the full checked two-tree decoder.
+verified fn pairs(inout table: [u32], lit: [u32], lm: int, dist: [u32], dm: int)
+requires(len(lit) == 4096 and 0 <= lm and lm < len(lit))
+requires(len(dist) == 4096 and 0 <= dm and dm < len(dist)) {
+    for key in 0..len(table) {
+        let a = int(lit[key & lm])
+        let base = a >> 13
+        let width = a & 31
+        var entry = 0
+        if a < 2147483648 and width != 0 and width <= 11 {
+            if base < 256 { entry = (base << 9) | width }
+            else if base > 256 {
+                let b = int(dist[(key >> width) & dm])
+                let total = width + (b & 31)
+                let extra = (b >> 9) & 15
+                if b != 0 and b < 2147483648 and total - extra <= 11 {
+                    let more = (key >> ((a >> 5) & 15)) & ((1 << ((a >> 9) & 15)) - 1)
+                    let count = base + more - 259
+                    entry = ((b >> 13) << 17) | (count << 9) | (extra << 5) | total
+                }
+            }
+        }
+        table[key] = u32(entry)
+    }
+}
+
+verified fn compressed(data: bytes, inout r: Reader, inout output: [u8], inout owned: Vec[u8], inout used: int, start: int, mode: int,
+    lit: [u32], lm: int, dist: [u32], dm: int, table: [u32], packed: bool) -> str
+requires(len(table) == 2048)
+requires(len(lit) == 4096 and 0 <= lm and lm < len(lit))
+requires(len(dist) == 4096 and 0 <= dm and dm < len(dist)) {
+    var cursor = used
+    var stream = r
+    while true {
+        // A full word supplies at least 56 bits. A pair entry takes
+        // at most 11 code bits plus 13 extra bits. Drain consecutive
+        // literals and matches while every possible entry still fits.
+        if packed {
+            // Uncounted high bits overlap the next load. Clear at EOB.
+            while stream.next >= 0 and stream.next <= len(data) - 8 {
+                let word = load_le64(data, stream.next)
+                let bits_before = stream.avail
+                stream.bits = (stream.bits | (word << (bits_before & 63))) & 9223372036854775807
+                stream.avail |= 56
+                stream.next += (63 - bits_before) >> 3
+                var next = int(table[stream.bits & 2047])
+                while stream.avail >= 24 {
+                    let bits = stream.bits
+                    let item = next
+                    if item == 0 { break }
+                    let advance = item & 31
+                    stream.bits = bits >> advance
+                    stream.avail -= advance
+                    // Issue the next lookup before expanding this match.
+                    // Discard speculative results when fewer than 24 bits remain.
+                    next = int(table[stream.bits & 2047])
+                    if item < 131072 {
+                        if cursor < 0 or cursor >= len(output) { return "output limit exceeded" }
+                        output[cursor] = u8(item >> 9)
+                        cursor += 1
+                        continue
+                    }
+                    let extra = (item >> 5) & 15
+                    let low = (bits >> ((advance - extra) & 31)) & ((1 << extra) - 1)
+                    let back = (item >> 17) + low
+                    let n = ((item >> 9) & 255) + 3
+                    if back <= 0 or back > cursor or back > cursor - start { return "distance exceeds history" }
+                    let stop = cursor + n
+                    if stop < cursor or stop > len(output) { return "output limit exceeded" }
+                    copy_match(inout output, cursor, stop, back)
+                    cursor = stop
+                }
+                if stream.avail >= 24 { break }
+            }
+        }
+        // Long codes, EOB and the last bytes still check actual widths.
+        if stream.avail < 20 {
+            if stream.next >= 0 and stream.next <= len(data) - 8 {
+                let more = (63 - stream.avail) >> 3
+                let word = load_le64(data, stream.next)
+                stream.bits = (stream.bits | (word << (stream.avail & 63))) & 9223372036854775807
+                stream.avail |= 56
+                stream.next += more
+            } else { refill(data, inout stream) }
+        }
+        let leaf = symbol(stream.bits, lit, lm)
+        let width = leaf & 31
+        if width == 0 or width > stream.avail { return "invalid literal or truncated code" }
+        let bits = stream.bits
+        stream.bits = bits >> width
+        stream.avail -= width
+        let code = leaf >> 13
+        // Only the prefix before cursor is legal history. Handle literals
+        // before the rarer reserved-code and length/extra-bit cases.
+        if code < 256 {
+            if cursor < 0 { return "output limit exceeded" }
+            if mode == 0 {
+                if cursor >= len(output) { return "output limit exceeded" }
+                output[cursor] = u8(code)
+            } else {
+                if cursor >= 268435456 { return "output limit exceeded" }
+                if mode == 1 {
+                    if cursor >= len(owned) { grow(inout owned, cursor + 1) }
+                    owned[cursor] = u8(code)
+                }
+            }
+            cursor += 1
+            continue
+        }
+        if code == 256 {
+            stream.bits &= (1 << (stream.avail & 63)) - 1
+            r = stream
+            used = cursor
+            return ""
+        }
+        let prefix = (leaf >> 5) & 15
+        let count = (code - 256) + ((bits >> prefix) & ((1 << ((leaf >> 9) & 15)) - 1))
+        if stream.avail < 28 { refill(data, inout stream) }
+        let link = symbol(stream.bits, dist, dm)
+        let span = link & 31
+        if span == 0 or span > stream.avail { return "invalid distance code" }
+        let head = (link >> 5) & 15
+        let distance = (link >> 13) + ((stream.bits >> head) & ((1 << ((link >> 9) & 15)) - 1))
+        stream.bits = stream.bits >> span
+        stream.avail -= span
+        if distance <= 0 or distance > cursor or distance > cursor - start {
+            return "distance exceeds history"
+        }
+        let end = cursor + count
+        if end < cursor { return "output limit exceeded" }
+        let first = cursor
+        if mode == 0 {
+            if end > len(output) { return "output limit exceeded" }
+            copy(inout output, inout cursor, first, count, distance)
+        } else {
+            if end > 268435456 { return "output limit exceeded" }
+            if mode == 1 {
+                if end > len(owned) { grow(inout owned, end) }
+                copy(inout owned, inout cursor, first, count, distance)
+            } else {
+                cursor = end
+            }
+        }
+    }
+    return "missing end code"
+}
+
+// A gzip member starts a new history window, even with a shared destination.
+verified fn blocks(data: bytes, inout r: Reader, inout output: [u8], inout owned: Vec[u8], inout used: int, mode: int) -> str {
+    let start = used
+    var lengths = buffer(320, 0)
+    var table = buffer(2048, u32(0))
+    var lit = buffer(4096, u32(0))
+    var dist = buffer(4096, u32(0))
+    var last = 0
+    var fixed = false
+    var lm = 0
+    var dm = 0
+    while last == 0 {
+        last = take(data, inout r, 1)
+        let kind = take(data, inout r, 2)
+        if kind < 0 or kind == 3 { return "truncated or reserved block" }
+        if kind == 0 {
+            align(inout r)
+            let n = take(data, inout r, 16)
+            let complement = take(data, inout r, 16)
+            if n < 0 or n + complement != 65535 { return "bad stored length" }
+            align(inout r)
+            let first = r.next
+            let end = first + n
+            if first < 0 or end > len(data) { return "truncated stored data" }
+            let stop = used + n
+            if used < 0 or stop < used or stop > 268435456 { return "output limit exceeded" }
+            if mode == 2 { used = stop r.next = end continue }
+            if mode == 1 {
+                grow(inout owned, stop)
+                var k = first
+                while k < end and used < stop {
+                    invariant(0 <= k and 0 <= used)
+                    owned[used] = u8(data[k])
+                    k += 1
+                    used += 1
+                }
+                r.next = end
+                continue
+            }
+            if stop > len(output) { return "output limit exceeded" }
+            var i = first
+            while i < end and used < stop {
+                invariant(0 <= i and 0 <= used)
+                output[used] = u8(data[i])
+                i += 1
+                used += 1
+            }
+            r.next = end
+            continue
+        }
+        // Stored blocks leave the tables intact. A dynamic tree replaces both.
+        if kind != 1 or not fixed {
+            var nl = 288
+            var nd = 32
+            if kind == 1 {
+                for i in 0..144 { lengths[i] = 8 }
+                for i in 144..256 { lengths[i] = 9 }
+                for i in 256..280 { lengths[i] = 7 }
+                for i in 280..288 { lengths[i] = 8 }
+                for i in 288..320 { lengths[i] = 5 }
+            } else {
+                nl = take(data, inout r, 5) + 257
+                nd = take(data, inout r, 5) + 1
+                if nl < 257 or nl > 286 or nd < 1 or nd > 30 { return "invalid code counts" }
+                if not dynamic(data, inout r, inout lengths, inout dist, nl, nd) { return "invalid code lengths" }
+            }
+            lm = build(inout lit, lengths, 0, nl, 1)
+            dm = build(inout dist, lengths, nl, nd, 2)
+            fixed = kind == 1
+        }
+        if lm < 0 or lm >= len(lit) or dm < 0 or dm >= len(dist) { return "invalid Huffman tree" }
+        // Fixed codes need at least 7 + 5 bits for a match.
+        let packed = mode == 0 and len(data) >= 4096 and not fixed
+        if packed { pairs(inout table, lit, lm, dist, dm) }
+        let error = compressed(data, inout r, inout output, inout owned, inout used, start, mode, lit, lm, dist, dm, table, packed)
+        if len(error) > 0 { return error }
+    }
+    align(inout r)
+    return ""
+}
+
+verified fn raw(data: bytes, inout output: [u8], inout owned: Vec[u8], mode: int) -> Result[int, str] {
+    if len(data) > 1152921504606846975 { return Result.Err("input too large") }
+    var used = 0
+    var r = Reader(0, 0, 0)
+    let error = blocks(data, inout r, inout output, inout owned, inout used, mode)
+    if len(error) > 0 { return Result.Err(error) }
+    if r.next != len(data) { return Result.Err("trailing compressed data") }
+    return Result.Ok(used)
+}
+
+verified fn checksum(output: [u8], first: int, end: int) -> int
+requires(0 <= first and first <= end and end <= len(output)) {
+    return crc32_slice(0, output, first, end)
+}
+
+verified fn header(data: bytes, inout r: Reader) -> bool {
+    let start = r.next
+    if take(data, inout r, 16) != 35615 or take(data, inout r, 8) != 8 { return false }
+    let flags = take(data, inout r, 8)
+    if flags < 0 or (flags & 224) != 0 { return false }
+    align(inout r)
+    r.next += 6
+    if r.next > len(data) { return false }
+    if (flags & 4) != 0 {
+        let n = take(data, inout r, 16)
+        align(inout r)
+        if n < 0 or r.next > len(data) - n { return false }
+        r.next += n
+    }
+    for bit in 3..5 {
+        if (flags & (1 << bit)) != 0 {
+            while true {
+                let ch = take(data, inout r, 8)
+                if ch < 0 { return false }
+                if ch == 0 { break }
+            }
+        }
+    }
+    if (flags & 2) != 0 {
+        align(inout r)
+        let high = r.next
+        if start < 0 or high < start or high > len(data) { return false }
+        let crc = crc32_slice(0, data, start, high)
+        if take(data, inout r, 16) != (crc & 65535) { return false }
+    }
+    align(inout r)
+    return true
+}
+
+verified fn gzip_stream(data: bytes, inout output: [u8], inout owned: Vec[u8], mode: int) -> Result[int, str] {
+    if len(data) == 0 or len(data) > 1152921504606846975 { return Result.Err("invalid gzip size") }
+    var used = 0
+    var r = Reader(0, 0, 0)
+    while r.next < len(data) {
+        if not header(data, inout r) { return Result.Err("invalid gzip header") }
+        let first = used
+        let error = blocks(data, inout r, inout output, inout owned, inout used, mode)
+        if len(error) != 0 { return Result.Err(error) }
+        let low = take(data, inout r, 16)
+        let high = take(data, inout r, 16)
+        if low < 0 or high < 0 { return Result.Err("gzip CRC mismatch") }
+        if mode != 2 {
+            if first < 0 or used < first { return Result.Err("output limit exceeded") }
+            var crc = 0
+            if mode == 1 {
+                if used > len(owned) { return Result.Err("output limit exceeded") }
+                crc = crc32_slice(0, owned, first, used)
+            } else {
+                if used > len(output) { return Result.Err("output limit exceeded") }
+                crc = checksum(output, first, used)
+            }
+            if crc != (low | (high << 16)) { return Result.Err("gzip CRC mismatch") }
+        }
+        let size = used - first
+        if take(data, inout r, 16) != (size & 65535) or take(data, inout r, 16) != (size >> 16) {
+            return Result.Err("gzip size mismatch")
+        }
+        align(inout r)
+    }
+    return Result.Ok(used)
+}
+
+// The length pass never materializes output. It cannot establish a payload
+// CRC, so never use a successful hint as evidence of valid gzip data.
+pub verified fn length_hint(data: bytes, gzip: bool) -> Result[int, str] {
+    var none = buffer(0, u8(0))
+    var empty = Vec[u8]()
+    if gzip { return gzip_stream(data, inout none, inout empty, 2) }
+    return raw(data, inout none, inout empty, 2)
+}
+
+// On error an already written prefix may remain in dst.
+pub verified fn inflate_into(data: bytes, inout dst: [u8]) -> Result[int, str] {
+    if len(dst) > 268435456 { return Result.Err("output limit exceeded") }
+    var empty = Vec[u8]()
+    return raw(data, inout dst, inout empty, 0)
+}
+
+pub verified fn gunzip_into(data: bytes, inout dst: [u8]) -> Result[int, str] {
+    if len(dst) > 268435456 { return Result.Err("output limit exceeded") }
+    var empty = Vec[u8]()
+    return gzip_stream(data, inout dst, inout empty, 0)
+}
+
+// A retryable caller may already know a likely size. Reserve at most
+// 8 MiB speculatively. Neither history nor the final size trusts the hint.
+pub verified fn owned(data: bytes, gzip: bool, hint: int) -> Result[Vec[u8], str] {
+    var none = buffer(0, u8(0))
+    var output = Vec[u8]()
+    if hint > 0 {
+        let initial = if hint > 8388608 { 8388608 } else { hint }
+        // Reserve heap storage once for this short-lived scratch buffer.
+        // Resize exposes its initialized bytes for checked match copies.
+        reserve(inout output, initial)
+        resize(inout output, initial)
+    }
+    let decoded = if gzip { gzip_stream(data, inout none, inout output, 1) } else { raw(data, inout none, inout output, 1) }
+    let size = decoded?
+    resize(inout output, size)
+    return Result.Ok(move(output))
+}
+
+pub verified fn inflate(data: bytes) -> Result[Vec[u8], str] {
+    return owned(data, false, 0)
+}
+
+pub verified fn gunzip(data: bytes) -> Result[Vec[u8], str] {
+    return owned(data, true, 0)
+}
+
+// @on-demand
+// RFC 1951 encoder. Bits are packed low first, except the canonical codes,
+// which are transmitted most significant bit first.
+// @on-demand
+struct Writer { bits: int, used: int }
+
+verified fn put(inout out: Vec[u8], inout w: Writer, v: int, n: int) {
+    w.bits = w.bits | (v << w.used)
+    w.used += n
+    while w.used >= 8 {
+        push(inout out, u8(w.bits & 255))
+        w.bits = w.bits >> 8
+        w.used -= 8
+    }
+}
+
+verified fn reversed(x: int, n: int) -> int {
+    var v = ((x & 21845) << 1) | ((x >> 1) & 21845)
+    v = ((v & 13107) << 2) | ((v >> 2) & 13107)
+    v = ((v & 3855) << 4) | ((v >> 4) & 3855)
+    return (((v & 255) << 8) | (v >> 8)) >> (16 - n)
+}
+
+verified fn fixed_code(inout out: Vec[u8], inout w: Writer, sym: int) {
+    if sym < 144 { put(inout out, inout w, reversed(48 + sym, 8), 8) }
+    else if sym < 256 { put(inout out, inout w, reversed(256 + sym, 9), 9) }
+    else if sym < 280 { put(inout out, inout w, reversed(sym - 256, 7), 7) }
+    else { put(inout out, inout w, reversed(sym - 88, 8), 8) }
+}
+
+verified fn reference(inout out: Vec[u8], inout w: Writer, length: int, distance: int) {
+    if length == 258 { fixed_code(inout out, inout w, 285) }
+    else if length <= 10 { fixed_code(inout out, inout w, 254 + length) }
+    else {
+        var extra = 1
+        while length - 3 >= (8 << extra) { extra += 1 }
+        fixed_code(inout out, inout w, 257 + extra * 4 + ((length - 3) >> extra))
+        put(inout out, inout w, (length - 3) & ((1 << extra) - 1), extra)
+    }
+    var shift = 0
+    while distance - 1 >= (4 << shift) { shift += 1 }
+    let code = shift * 2 + ((distance - 1) >> shift)
+    put(inout out, inout w, reversed(code, 5), 5)
+    put(inout out, inout w, (distance - 1) & ((1 << shift) - 1), shift)
+}
+
+verified fn encode_block(inout out: Vec[u8], inout w: Writer, data: bytes) {
+    // BFINAL=1, BTYPE=01. Each bucket stores one position. Compare actual
+    // bytes even on a hash hit, and permit overlapping back references.
+    put(inout out, inout w, 3, 3)
+    var last = buffer(32768, -1)
+    var pos = 0
+    while pos >= 0 and pos < len(data) {
+        var count = 0
+        var distance = 0
+        let j = pos + 1
+        let k = pos + 2
+        if j >= 0 and j < len(data) and k >= 0 and k < len(data) {
+            let key = ((data[pos] * 251 + data[j]) * 251 + data[k]) & 32767
+            if key >= 0 and key < len(last) {
+                let prev = last[key]
+                last[key] = pos
+                distance = pos - prev
+                if prev >= 0 and distance > 0 and distance <= 32768 {
+                    while count < 258 {
+                        let a = prev + count
+                        let b = pos + count
+                        if a < 0 or b < 0 or a >= len(data) or b >= len(data) or data[a] != data[b] { break }
+                        count += 1
+                    }
+                }
+            }
+        }
+        if count >= 3 {
+            reference(inout out, inout w, count, distance)
+            pos += count
+        } else {
+            fixed_code(inout out, inout w, data[pos])
+            pos += 1
+        }
+    }
+    fixed_code(inout out, inout w, 256)
+    let pad = (8 - w.used) & 7
+    put(inout out, inout w, 0, pad)
+}
+
+// Build canonical codes. Nodes after the leaves represent merged pairs.
+// If a tree exceeds RFC 1951's limit, halve positive counts, rounding
+// up, until it fits. This terminates at the balanced all-ones tree.
+verified fn alphabet(inout freq: [int], inout codes: [int]) {
+    let n = len(freq)
+    var cost = buffer(572, 0)
+    var parent = buffer(572, 0)
+    var counts = buffer(16, 0)
+    while true {
+        var active = 0
+        for i in 0..len(freq) {
+            if freq[i] > 0 { active += 1 }
+        }
+        for i in 0..len(freq) {
+            if active < 2 and freq[i] == 0 { freq[i] = 1 active += 1 }
+            if i < len(cost) and i < len(parent) { cost[i] = freq[i] parent[i] = 0 }
+        }
+        var end = n
+        while active > 1 {
+            var a = -1
+            var b = -1
+            var x = 9223372036854775807
+            var y = x
+            for j in 0..end {
+                if j < len(cost) {
+                    let value = cost[j]
+                    if value > 0 and value < y {
+                        if value < x { y = x b = a x = value a = j }
+                        else { y = value b = j }
+                    }
+                }
+            }
+            if a >= 0 and a < len(cost) and a < len(parent) and b >= 0 and b < len(cost) and b < len(parent) and end >= 0 and end < len(cost) and end < len(parent) {
+                cost[a] = 0
+                cost[b] = 0
+                cost[end] = x + y
+                parent[a] = end
+                parent[b] = end
+                parent[end] = 0
+            }
+            end += 1
+            active -= 1
+        }
+        for i in 0..len(counts) { counts[i] = 0 }
+        var ok = true
+        for i in 0..len(codes) {
+            var j = i
+            var depth = 0
+            while j >= 0 and j < len(parent) and parent[j] != 0 { j = parent[j] depth += 1 }
+            codes[i] = depth
+            if depth > 15 { ok = false }
+            else if depth > 0 and depth < len(counts) { counts[depth] += 1 }
+        }
+        if ok { break }
+        for i in 0..len(freq) { freq[i] = (freq[i] + 1) >> 1 }
+    }
+    var next = 0
+    for i in 0..len(counts) {
+        let width = counts[i]
+        counts[i] = next
+        next = (next + width) << 1
+    }
+    for i in 0..len(codes) {
+        let d = codes[i]
+        if d > 0 and d < len(counts) {
+            codes[i] = (reversed(counts[d], d) << 4) | d
+            counts[d] += 1
+        }
+    }
+}
+
+verified fn common(data: bytes, a: int, b: int) -> int {
+    var count = 0
+    while count <= 250 {
+        let x = a + count
+        let y = b + count
+        if x < 0 or x > len(data) - 8 or y < 0 or y > len(data) - 8 { break }
+        let diff = load_le64(data, x) ^ load_le64(data, y)
+        if diff != 0 { return count + int(math.ctz64(u64(diff))) / 8 }
+        count += 8
+    }
+    while count < 258 {
+        let x = a + count
+        let y = b + count
+        if x < 0 or x >= len(data) or y < 0 or y >= len(data) or data[x] != data[y] { break }
+        count += 1
+    }
+    return count
+}
+
+// The second index samples both ends of a long prefix, avoiding a
+// long walk down a chain of nearly identical short prefixes.
+verified fn long_key(data: bytes, pos: int) -> int {
+    let tail = pos + 48
+    if pos >= 0 and pos <= len(data) - 8 and tail >= 0 and tail <= len(data) - 8 {
+        let word = load_le64(data, pos) ^ load_le64(data, tail)
+        return ((word * 242550978369) >> 49) & 32767
+    }
+    return -1
+}
+
+struct Match { length: int, distance: int, skip: int }
+
+verified fn longest(data: bytes, pos: int, last: [int], far: [int], link: [int]) -> Match {
+    var best = 2
+    var distance = 0
+    // A literal or two can expose a much longer match. Search the
+    // three starts before committing, discarding ties in favour of
+    // the nearest distance. Only index the leading part of a match.
+    var skip = 0
+    var ahead = 0
+    while ahead <= 2 and (ahead == 0 or distance != 0) and best < 56 {
+        let at = pos + ahead
+        let end = at + 2
+        if end < 2 or end >= len(data) { break }
+        let key = ((data[end - 2] * 251 + data[end - 1]) * 251 + data[end]) & 32767
+        if key < 0 or key >= len(last) { break }
+        let index = long_key(data, at)
+        if index >= 0 and index < len(far) {
+            let hint = far[index]
+            if hint >= 0 and hint < pos and at - hint <= 32768 {
+                let count = common(data, hint, at)
+                if count >= 56 and count > best + ahead {
+                    distance = at - hint
+                    best = count
+                    skip = ahead
+                    break
+                }
+            }
+        }
+        var prev = last[key]
+        var probes = 0
+        var threshold = best + ahead
+        while prev >= 0 and prev < pos and at - prev <= 32768 and probes < 3 {
+            let x = prev + threshold
+            let y = at + threshold
+            if x >= 0 and x < len(data) and y >= 0 and y < len(data) and data[x] == data[y] {
+                let count = common(data, prev, at)
+                if count > threshold {
+                    distance = at - prev
+                    best = count
+                    threshold = count
+                    skip = ahead
+                    if count >= 56 { break }
+                }
+            }
+            let j = prev & 32767
+            if j < 0 or j >= len(link) { break }
+            prev = link[j]
+            probes += 1
+        }
+        ahead += 1
+    }
+    return Match(best, distance, skip)
+}
+
+verified fn remember(data: bytes, pos: int, distance: int, skip: int, inout last: [int], inout far: [int], inout link: [int], inout freq: [int], inout tokens: Vec[int]) {
+    var inserted = 1
+    if distance != 0 { inserted = skip + 3 }
+    for t in 0..inserted {
+        let p = pos + t
+        let h = p + 2
+        if h >= 2 and h < len(data) {
+            let index = ((data[h - 2] * 251 + data[h - 1]) * 251 + data[h]) & 32767
+            let long = long_key(data, p)
+            if long >= 0 and long < len(far) { far[long] = p }
+            let tail = p & 32767
+            if index >= 0 and index < len(last) and tail >= 0 and tail < len(link) {
+                link[tail] = last[index]
+                last[index] = p
+            }
+        }
+        if t < skip and p >= 0 and p < len(data) {
+            let literal = data[p]
+            if literal >= 0 and literal < len(freq) { freq[literal] += 1 }
+            push(inout tokens, literal)
+        }
+    }
+}
+
+// Each token packs one symbol, followed for a match by a distance
+// symbol, two extra-bit widths and their raw low bits.
+verified fn dynamic_block(inout out: Vec[u8], inout w: Writer, data: bytes) {
+    var last = buffer(32768, -1)
+    var far = buffer(32768, -1)
+    var link = buffer(32768, -1)
+    var freq = buffer(286, 0)
+    var dist = buffer(30, 0)
+    var tokens = Vec[int]()
+    var pos = 0
+    while pos >= 0 and pos < len(data) {
+        let found = longest(data, pos, last, far, link)
+        let best = found.length
+        let distance = found.distance
+        let skip = found.skip
+        remember(data, pos, distance, skip, inout last, inout far, inout link, inout freq, inout tokens)
+        if pos < 0 or pos >= len(data) { break }
+        var sym = data[pos]
+        pos += skip
+        var rest = 0
+        if best >= 3 {
+            var l = 0
+            sym = 285
+            if best < 258 {
+                while best - 3 >= (8 << l) { l += 1 }
+                sym = 257 + l * 4 + ((best - 3) >> l)
+            }
+            var d = 0
+            while distance - 1 >= (4 << d) { d += 1 }
+            let ds = d * 2 + ((distance - 1) >> d)
+            if ds >= 0 and ds < len(dist) { dist[ds] += 1 }
+            rest = (ds << 9) | (l << 14) | (d << 17) | (((best - 3) & ((1 << l) - 1)) << 21) | (((distance - 1) & ((1 << d) - 1)) << 26)
+            pos += best
+        } else { pos += 1 }
+        if sym >= 0 and sym < len(freq) { freq[sym] += 1 }
+        push(inout tokens, rest | sym)
+    }
+    freq[256] = 1
+    push(inout tokens, 256)
+    var lc = buffer(286, 0)
+    var dc = buffer(30, 0)
+    alphabet(inout freq, inout lc)
+    alphabet(inout dist, inout dc)
+    // Final dynamic block. Code-length alphabet 0..15 has uniform
+    // 4-bit codes, with 16, 17 and 18 unused. No repeat ambiguity.
+    put(inout out, inout w, 5, 3)
+    put(inout out, inout w, 29, 5)
+    put(inout out, inout w, 29, 5)
+    put(inout out, inout w, 15, 4)
+    put(inout out, inout w, 0, 9)
+    for i in 0..16 { put(inout out, inout w, 4, 3) }
+    for v in lc { put(inout out, inout w, reversed(v & 15, 4), 4) }
+    for v in dc { put(inout out, inout w, reversed(v & 15, 4), 4) }
+    for t in tokens {
+        let s = t & 511
+        if s >= 0 and s < len(lc) {
+            let value = lc[s]
+            put(inout out, inout w, value >> 4, value & 15)
+        }
+        if s > 256 {
+            let j = (t >> 9) & 31
+            if j >= 0 and j < len(dc) {
+                let value = dc[j]
+                put(inout out, inout w, (t >> 21) & 31, (t >> 14) & 7)
+                put(inout out, inout w, value >> 4, value & 15)
+                put(inout out, inout w, t >> 26, (t >> 17) & 15)
+            }
+        }
+    }
+    let pad = (8 - w.used) & 7
+    put(inout out, inout w, 0, pad)
+}
+
+verified fn encode_stream(data: bytes, wrapped: bool) -> Result[Vec[u8], str] {
+    var out = Vec[u8]()
+    var w = Writer(0, 0)
+    if wrapped { extend_bytes(inout out, "\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff") }
+    if len(data) >= 4096 { dynamic_block(inout out, inout w, data) }
+    else { encode_block(inout out, inout w, data) }
+    if wrapped {
+        put(inout out, inout w, crc32_slice(0, data, 0, len(data)), 32)
+        put(inout out, inout w, len(data) & 4294967295, 32)
+    }
+    return Result.Ok(move out)
+}
+
+pub verified fn deflate(data: bytes) -> Result[Vec[u8], str] { return encode_stream(data, false) }
+pub verified fn gzip(data: bytes) -> Result[Vec[u8], str] { return encode_stream(data, true) }

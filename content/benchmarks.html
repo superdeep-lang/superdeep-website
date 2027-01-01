@@ -1,9 +1,13 @@
 <article class="wrap report mac-report">
+ <div class="study-switch" role="group" aria-label="Benchmark platform">
+  <a href="@root@benchmarks/index.html" aria-current="page">Apple Silicon</a>
+  <a href="@root@benchmarks/linux/index.html">Linux x86-64 <span>Diagnostic</span></a>
+ </div>
  <div class="summary-head">
   <div class="report-head">
     <div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div>
     <h1>Superdeep <em>vs</em> Blood</h1>
-    <p>We ran Superdeep <a href="../reproduce/index.html#fresh">5c3885c</a> and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a> on the same Mac. Explore 3,142 paired timings across two runs of each workload. This build predates the new starters. Linux timings are pending.</p>
+    <p>We ran Superdeep <a href="../reproduce/index.html#fresh">5c3885c</a> and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a> on the same Mac. Explore 3,142 paired timings across two runs of each workload. This build predates the new starters.</p>
     <div class="links">
      <a class="primary check-link" href="../reproduce/index.html">Reproduce results <span>→</span></a>
      <a href="#method">Method ↓</a><a href="files/results.csv" download>CSV ↓</a><a href="files/results.json" download>JSON ↓</a><a href="files/samples.csv" download>Raw pairs ↓</a>
@@ -58,7 +62,7 @@
    <div><div class="kicker">Method</div><h2>Read the <em>numbers.</em></h2></div>
    <div>
     <h3>What did we measure?</h3>
-    <p>On 1 January 2027 we ran 41 workloads twice on a 16-core Apple M4 Max with 128 GiB of RAM and macOS 27.0. The Mac was charging. Progress checks and some unrelated file preparation overlapped timing. This is one host. There are no Linux timings here.</p>
+    <p>On 1 January 2027 we ran 41 workloads twice on a 16-core Apple M4 Max with 128 GiB of RAM and macOS 27.0. The Mac was charging. Progress checks and some unrelated file preparation overlapped timing. This is one host. The <a href="linux/index.html">Linux study</a> used a different candidate and host.</p>
     <p>Compiler runs measure feedback on checks, edits, builds and tests. Application runs include process startup and exit. HTTPS measures verified loopback requests with servers already running. WebAssembly measures the fourth call with both data copies, excluding startup and hashing.</p>
     <p>The two 1,024-item MCP rows repeat a workload. Several HTTPS rows change only client count, connection lifetime or TLS settings. Counting wins across these variants cannot tell you how fast a different application will run.</p>
     <h3>How do we decide a lead?</h3>

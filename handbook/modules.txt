@@ -1,0 +1,51 @@
+a2a|Agent cards, messages and Agent2Agent request dispatch.|agent-tools
+adapter|Exchange structured requests and responses with a subprocess.|agent-tools
+agent|Models, policies, verification and bounded tool calls.|verified-edits
+agenthost|Run or serve generated agent tools.|agent-tools
+bytes|Build byte strings with a growable buffer.|language#building-byte-strings
+cli|Declare command options and parse arguments.|agent-tools
+contract|Describe operations, examples and expected responses.|application-testing
+core|Core types, file input and primitive string helpers.|language#built-ins-and-library-functions
+crypto|Digests, message authentication and random bytes. Unaudited in this alpha.|system#tls-http-and-sql
+dbtest|Database fixtures, interruption and recovery checks.|application-testing
+env|Read environment variables and the working directory.|system
+explore|Explore finite graphs, schedules and refinement checks.|model-checking
+flate|Compress and decode DEFLATE and gzip streams.|language#deflate-and-gzip
+fs|File operations and directory traversal.|system
+gpu|Compute devices, buffers and kernel dispatch.|gpu
+http|HTTP requests, response parsing and routing.|services
+io|Open files and read buffered streams.|threads-and-streams
+jobs|Create, record and retrieve task state.|gateway
+json|Parse JSON and navigate typed values.|json
+load|Measure repeated work and summarise latency samples.|service-verification
+map|Store and retrieve values by key.|collections-and-callbacks
+math|Numeric functions and angle conversion.|simd-and-c
+mcp|Model Context Protocol messages and sessions.|mcp
+mcpkit|MCP request handling, events and delivery.|mcp-events
+model|State machine checks and schedules.|model-checking
+mutation|Evaluate whether tests detect deliberate changes.|qa
+native|Native C imports and opaque pointers.|simd-and-c
+net|Network sockets and asynchronous communication.|system
+ollama|Use a local model for a coding loop.|verified-edits
+path|Join and inspect filesystem paths.|system
+postgres|PostgreSQL connections and parameter binding.|postgres
+process|Start processes and handle output and timeouts.|system
+prop|Property testing and generated cases.|qa
+qa|Run checks and record test outcomes.|qa
+regex|Compile byte patterns and find matches.|regex
+reliability|Estimate pass rates from repeated trials.|repair
+replay|Preserve failure evidence for later runs.|replay
+service|Instrument calls and test service behaviour.|services
+set|Set membership and updates.|collections-and-callbacks
+sim|Simulated clocks, worlds and event scheduling.|model-checking
+simd|Vector types, lane operations and block sizes.|simd-and-c
+sync|Channels, mutexes and atomic integers.|threads-and-streams
+thread|Spawn and join worker threads.|threads-and-streams
+time|Read clocks, measure durations and sleep.|system
+tls|Experimental transport connections and listeners. Unaudited in this alpha.|threat-model
+toolkit|Run tools and inspect structured results.|application-testing
+tty|Terminal mode, input and window size.|threads-and-streams
+ui|Drive browser interactions and inspect the page.|browser-testing
+visual|Decode screenshots and compare pixels.|browser-testing
+webdriver|Manage WebDriver sessions and commands.|browser-testing
+ws|WebSocket frames, streams and transport.|system

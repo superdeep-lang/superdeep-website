@@ -1,0 +1,78 @@
+<article class="wrap report mac-report linux-report">
+ <div class="study-switch" role="group" aria-label="Benchmark platform">
+  <a href="@root@benchmarks/index.html">Apple Silicon</a>
+  <a href="@root@benchmarks/linux/index.html" aria-current="page">Linux x86-64 <span>Diagnostic</span></a>
+ </div>
+ <div class="summary-head">
+  <div class="report-head">
+    <div class="kicker">Linux x86-64 <span>/</span> Diagnostic study</div>
+    <h1>Superdeep <em>vs</em> Blood</h1>
+    <p>We tested the Superdeep 0.1.0-alpha.1 candidate against Blood 0.0.29 on one shared Linux host. We recorded 3,142 pairs across two runs. <strong>Linux release validation remains on hold.</strong></p>
+    <div class="links">
+     <a class="primary check-link" href="#results">Explore all 41 <span>↓</span></a>
+     <a href="#method">Method ↓</a><a href="summary.csv" download>Summary CSV ↓</a><a href="summary.json" download>JSON ↓</a>
+    </div>
+  </div>
+  <div class="lens" aria-hidden="true">
+    <svg viewBox="-160 -160 320 320" fill="none">
+      <circle r="151" stroke="#443944" stroke-dasharray="1 5"/><circle r="128" stroke="#342e3d"/>
+      <circle r="84" stroke="#514853" stroke-dasharray="1 4"/>
+      <g id="spokes">@spokes@</g>
+    </svg>
+    <div><strong id="lens-total">41</strong><span id="lens-caption">workloads</span></div>
+  </div>
+ </div>
+ <div id="comparison" class="breakdown" role="group" aria-label="Filter by verdict">
+  <button id="superdeep" data-score="faster" aria-pressed="false"><strong>@sd_count@</strong>Superdeep leads</button>
+  <button id="blood" data-score="slower" aria-pressed="false"><strong>@blood_count@</strong>Blood leads</button>
+  <button data-score="inconclusive" aria-pressed="false"><strong>@open_count@</strong>Inconclusive</button>
+  <button data-score="noise" aria-pressed="false"><strong>@noise_count@</strong>Noisy</button>
+ </div>
+ <div class="tradeoffs">
+   <a href="#exceptions"><strong>Two compiler exceptions ↗</strong><span>The build and test workloads accepted extra Clang metadata queries. Excluding them leaves 10 Superdeep leads across 39 workloads.</span></a>
+   <a href="#latency"><strong>@tail_count@ tail-latency warnings ↗</strong><span>Superdeep’s p95 latency exceeded Blood’s by over 5% in at least one run. Five of these workloads also failed the repeat check.</span></a>
+ </div>
+ <p class="trade-note">No clear result on 29 workloads. The shared host and different builds limit comparisons with <a href="../index.html">Apple Silicon</a>.</p>
+ <section aria-label="Linux results" id="results">
+  <h2>Both runs, <em>side by side.</em></h2>
+  <p class="ratio-key">Each ratio divides Blood’s median time by Superdeep’s. Above 1 favours Superdeep. Below 1 favours Blood. Expand a row to inspect the intervals.</p>
+  <div class="filters">
+    <div class="chartnav" role="group" aria-label="Workload category">
+      <button aria-pressed="true" data-group="All">All</button>
+      <button data-group="Compiler" aria-pressed="false">Compiler</button>
+      <button data-group="Runtime" aria-pressed="false">Runtime</button>
+      <button data-group="MCP" aria-pressed="false">MCP</button>
+      <button data-group="HTTPS" aria-pressed="false">HTTPS</button>
+      <button data-group="WebAssembly" aria-pressed="false">WebAssembly</button>
+    </div>
+    <div class="pickers">
+      <label class="lookup"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input class="search" aria-label="Search workloads" placeholder="Search workloads" type="search"></label>
+      <label class="tail-check"><input type="checkbox" id="tails">p95 warnings (@tail_count@)</label>
+      <label class="tail-check"><input type="checkbox" id="probes">Compiler exceptions (2)</label>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+  <div class="resultcount"><span id="amount" aria-live="polite">41 of 41 workloads</span><span>Blood median ÷ Superdeep median</span></div>
+  <div class="tablehead"><b>Workload</b><b>Run 1 ratio</b><b>Run 2 ratio</b><b>Verdict</b></div>
+  <div id="rows">@timing_rows@</div>
+  <p class="empty" hidden>No matching workloads. Reset filters to see all 41.</p>
+  <p class="fine">Ratios and interval bounds are rounded to four decimal places. A failed repeat check takes priority over the apparent lead.</p>
+ </section>
+ <section class="notes" id="method">
+   <div><div class="kicker">Method</div><h2>How to read <em>this study.</em></h2></div>
+   <div>
+    <h3>What did we measure?</h3>
+    <p>On 1 January 2027 we ran the same 41 workload IDs on a shared Debian 13 host with an Intel Xeon Platinum 8573C, a four-CPU quota and 16 GiB of memory. We used a patched Superdeep alpha candidate (tree <code>510aa8a</code>) and <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29</a>.</p>
+    <p>All 73 functional checks passed before measurement. Each of the two randomised runs contained 31 or 61 pairs per workload, 1,571 pairs in total. Warm-ups, cache priming, additional controls and four pairs from a stopped attempt are excluded.</p>
+    <h3>How did we classify the results?</h3>
+    <p>We resampled whole pairs 16,000 times per workload and run. We used the tenth ratio from each end of the sorted draws as bounds. Superdeep leads if both lower bounds exceed 1.05. Blood leads if both upper bounds fall below 1/1.05. Other results are inconclusive unless a repeat check flags noise.</p>
+    <p>Where scheduled, the control ran Superdeep twice. A median ratio outside 1/1.05 to 1.05 or an interval excluding 1 in either run makes the result noisy. Five workloads triggered this check in the first run and 13 in the second, with one in both.</p>
+    <p id="latency">A p95 warning means that the 95th percentile for Superdeep exceeded Blood’s by more than 5% in at least one run. This is a separate measure of tail latency.</p>
+    <h3>What remains unresolved?</h3>
+    <p id="exceptions">The original harness rejected Blood’s Clang version and linker-location queries. The diagnostic study accepted only those metadata calls for <code>broad/build</code> and <code>broad/test</code>. It still rejected actual compilation or linking through Clang during the scored calls.</p>
+    <p>Sanitizer findings involving Node, Bun and OpenSSL remain open. No measurement in this study qualifies for Linux release claims. The supported alpha binary remains Apple Silicon only.</p>
+    <h3>Can I reproduce these numbers?</h3>
+    <p>The <a href="summary.csv" download>CSV</a> and <a href="summary.json" download>JSON</a> include both median ratios, intervals, pair counts and flags. You can check the reported classifications. Recalculating medians, p95s and repeat checks requires the raw observations, which are not included. The <a href="../../reproduce/index.html">Mac replay kit</a> covers Apple Silicon only.</p>
+   </div>
+ </section>
+</article>

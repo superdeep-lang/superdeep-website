@@ -1,0 +1,425 @@
+import std.bytes
+
+// RFC 8259. Tokens are in preorder. 'next' skips an entire subtree.
+// The document owns the only input reference and the flat tape.
+pub enum Kind { Object, Array, String, Number, True, False, Null }
+pub struct Token { kind: Kind, start: int, end: int, next: int, count: int }
+pub struct Doc { text: str, tape: Vec[Token] }
+
+fn space(s: str, pos: int, inout controls: int) -> int {
+    var i = pos
+    while i >= 0 and i < len(s) {
+        let c = s[i]
+        if c != 32 {
+            if c != 9 and c != 10 and c != 13 { break }
+            controls -= 1
+        }
+        i += 1
+    }
+    return i
+}
+
+fn hex4(s: str, pos: int) -> int {
+    let end = pos + 4
+    if pos < 0 or end < pos or end > len(s) { return -1 }
+    var n = 0
+    for j in pos..end {
+        let c = s[j]
+        n *= 16
+        if is_digit(c) { n += c - 48 }
+        else if c >= 'A' and c <= 'F' { n += c - 55 }
+        else if c >= 'a' and c <= 'f' { n += c - 87 }
+        else { return -1 }
+    }
+    return n
+}
+
+// pos points at the first hex digit. A supplementary scalar consumes two escapes.
+fn scalar(s: str, pos: int) -> int {
+    let a = hex4(s, pos)
+    if a < 55296 or a > 57343 { return a }
+    let slash = pos + 4
+    if a > 56319 or slash < 0 or slash >= len(s) or slash + 1 >= len(s) { return -1 }
+    if s[slash] != '\\' or s[slash + 1] != 'u' { return -1 }
+    let b = hex4(s, pos+6)
+    if b < 56320 or b > 57343 { return -1 }
+    return 65536 + (a - 55296) * 1024 + b - 56320
+}
+
+// Reject overlong encodings, encoded surrogates, isolated continuation
+// bytes and scalars beyond U+10FFFF.
+// Byte length of one UTF-8 scalar, or zero for invalid input.
+pub fn utf8_width(s: str, i: int) -> int {
+    if i < 0 or i >= len(s) { return 0 }
+    let a = s[i]
+    if a < 128 { return 1 }
+    if a < 194 or a > 244 or i + 1 >= len(s) { return 0 }
+    let b = s[i+1]
+    if b < 128 or b > 191 { return 0 }
+    if a < 224 { return 2 }
+    if (a == 224 and b < 160) or (a == 237 and b > 159) { return 0 }
+    if i+2 >= len(s) or (s[i+2] & 192) != 128 { return 0 }
+    if a < 240 { return 3 }
+    if (a == 240 and b < 144) or (a == 244 and b > 143) { return 0 }
+    let last = i + 3
+    if last < 0 or last >= len(s) or (s[last] & 192) != 128 { return 0 }
+    return 4
+}
+
+fn short_escape(c: int) -> int {
+    if c == '"' or c == '\\' or c == '/' { return c }
+    if c == 'b' { return 8 }
+    if c == 'f' { return 12 }
+    if c == 'n' { return 10 }
+    if c == 'r' { return 13 }
+    if c == 't' { return 9 }
+    return -1
+}
+
+fn string_end(s: str, start: int, plain: bool) -> int {
+    var i = start + 1
+    if plain {
+        let quote = find_byte(s, '"', i)
+        if quote < 0 { return -1 }
+        return quote + 1
+    }
+    while i >= 0 and i < len(s) {
+        let c = s[i]
+        if c == '"' { return i + 1 }
+        if c < 32 { return -1 }
+        if c == '\\' {
+            i += 1
+            if i < 0 or i >= len(s) { return -1 }
+            if s[i] == 'u' {
+                let cp = scalar(s, i+1)
+                if cp < 0 { return -1 }
+                if cp > 65535 { i += 6 }
+                i += 5
+            } else {
+                if short_escape(s[i]) < 0 { return -1 }
+                i += 1
+            }
+        } else if c >= 128 {
+            let width = utf8_width(s, i)
+            if width == 0 { return -1 }
+            i += width
+        } else { i += 1 }
+    }
+    return -1
+}
+
+fn digits(s: str, start: int) -> int {
+    var i = start
+    while i >= 0 and i < len(s) and is_digit(s[i]) { i += 1 }
+    if i == start { return -1 }
+    return i
+}
+
+fn number_end(s: str, start: int) -> int {
+    if start < 0 or start >= len(s) { return -1 }
+    var i = start
+    if s[i] == '-' { i += 1 }
+    if i < 0 or i >= len(s) { return -1 }
+    if s[i] == '0' { i += 1 }
+    else {
+        i = digits(s, i)
+        if i < 0 { return -1 }
+    }
+    if i < len(s) and s[i] == '.' {
+        i = digits(s, i+1)
+        if i < 0 { return -1 }
+    }
+    if i < len(s) and (s[i] == 'e' or s[i] == 'E') {
+        i += 1
+        if i < len(s) and (s[i] == '-' or s[i] == '+') { i += 1 }
+        return digits(s, i)
+    }
+    return i
+}
+
+fn leaf(inout tape: Vec[Token], kind: Kind, start: int, end: int) -> int {
+    if end < 0 { return -1 }
+    let next = len(tape) + 1
+    push(inout tape, Token(kind, start, end, next, 0))
+    return end
+}
+
+fn value(s: str, start: int, inout tape: Vec[Token], depth: int, plain: bool, inout controls: int, limit: int) -> int {
+    if len(tape) >= limit or start < 0 or start >= len(s) { return -1 }
+    let c = s[start]
+    if c == '"' { return leaf(inout tape, Kind.String, start, string_end(s, start, plain)) }
+    if c == '-' or is_digit(c) {
+        return leaf(inout tape, Kind.Number, start, number_end(s, start))
+    }
+    if c == 't' and start + 4 >= start and start + 4 <= len(s) and s[start..start+4] == "true" {
+        return leaf(inout tape, Kind.True, start, start+4)
+    }
+    if c == 'f' and start + 5 >= start and start + 5 <= len(s) and s[start..start+5] == "false" {
+        return leaf(inout tape, Kind.False, start, start+5)
+    }
+    if c == 'n' and start + 4 >= start and start + 4 <= len(s) and s[start..start+4] == "null" {
+        return leaf(inout tape, Kind.Null, start, start+4)
+    }
+    if (c != '{' and c != '[') or depth >= 128 { return -1 }
+
+    let object = c == '{'
+    var stop = ']'
+    var kind = Kind.Array
+    if object { stop = '}' ; kind = Kind.Object }
+    let slot = len(tape)
+    push(inout tape, Token(kind, start, 0, 0, 0))
+    var i = space(s, start + 1, inout controls)
+    var count = 0
+    if i >= 0 and i < len(s) and s[i] != stop {
+        while true {
+            if object {
+                if len(tape) >= limit or i < 0 or i >= len(s) or s[i] != '"' { return -1 }
+                let end = string_end(s, i, plain)
+                if end < 0 { return -1 }
+                leaf(inout tape, Kind.String, i, end)
+                i = space(s, end, inout controls)
+                if i < 0 or i >= len(s) or s[i] != ':' { return -1 }
+                i = space(s, i + 1, inout controls)
+            }
+            let end = value(s, i, inout tape, depth + 1, plain, inout controls, limit)
+            if end < 0 { return -1 }
+            count += 1
+            i = space(s, end, inout controls)
+            if i < 0 or i >= len(s) { return -1 }
+            if s[i] != ',' { break }
+            i = space(s, i+1, inout controls)
+        }
+    }
+    if i < 0 or i >= len(s) or s[i] != stop { return -1 }
+    let next = len(tape)
+    if slot >= next { return -1 }
+    tape[slot] = Token(kind, start, i+1, next, count)
+    return i + 1
+}
+
+pub fn parse(text: str) -> Result[Doc,str] {
+    return parse_limited(text, len(text), len(text))
+}
+
+// Object keys count as tokens. Reject a key or value before adding its
+// entry, and bound the speculative reservation even for invalid strings.
+pub fn parse_limited(text: str, max_bytes: int, max_tokens: int) -> Result[Doc,str] {
+    if len(text) > max_bytes or max_tokens <= 0 { return Result.Err("JSON budget exceeded") }
+    // Four independent reductions share a SIMD byte scan. Punctuation
+    // inside strings may increase the allocation hint but cannot affect grammar.
+    var structural = 0
+    var special = 0
+    var controls = 0
+    var forbidden = 0
+    for c in text {
+        if c == ',' or c == ':' or c == '[' or c == '{' { structural += 1 }
+        if c == '\\' or c >= 128 { special += 1 }
+        if c < 32 { controls += 1 }
+        if c < 32 and c != 9 and c != 10 and c != 13 { forbidden += 1 }
+    }
+    if forbidden != 0 { return Result.Err("illegal control byte") }
+    var tape = Vec[Token]()
+    var hint = structural
+    if hint > len(text) / 2 { hint = len(text) / 2 }
+    if hint >= max_tokens { hint = max_tokens - 1 }
+    if hint > 65535 { hint = 65535 }
+    reserve(inout tape, hint + 1)
+    // Without escapes or non-ASCII bytes, find_byte can skip whole strings.
+    // Every control must be consumed exactly once as grammar whitespace.
+    let start = space(text, 0, inout controls)
+    let end = value(text, start, inout tape, 0, special == 0, inout controls, max_tokens)
+    if end < 0 { return Result.Err("invalid JSON value, token limit or nesting exceeds 128") }
+    if space(text, end, inout controls) != len(text) { return Result.Err("trailing JSON data") }
+    if controls != 0 { return Result.Err("unescaped control in string") }
+    return Result.Ok(Doc(text, move(tape)))
+}
+
+// Slicing a literal gives a stable, allocation-free one-byte string.
+fn octet(b: int) -> str {
+    let byteset = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x41\x42\x43\x44\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x50\x51\x52\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f\x60\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x6c\x6d\x6e\x6f\x70\x71\x72\x73\x74\x75\x76\x77\x78\x79\x7a\x7b\x7c\x7d\x7e\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd0\xd1\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9\xda\xdb\xdc\xdd\xde\xdf\xe0\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe\xff"
+    assert(b >= 0 and b < len(byteset))
+    return byteset[b..b+1]
+}
+
+fn utf8(cp: int) -> str {
+    if cp < 128 { return octet(cp) }
+    let last = octet(128 | (cp & 63))
+    if cp < 2048 { return octet(192 | (cp >> 6)) + last }
+    let middle = octet(128 | ((cp >> 6) & 63))
+    if cp < 65536 { return octet(224 | (cp >> 12)) + middle + last }
+    return octet(240 | (cp >> 18)) + octet(128 | ((cp >> 12) & 63)) + middle + last
+}
+
+// Only called on validated token spans. The fast path returns a borrowed slice.
+fn decode(text: str, token: Token) -> str {
+    let first = token.start + 1
+    let last = token.end - 1
+    assert(first >= 0 and first <= last and last <= len(text))
+    let s = text[first..last]
+    var slash = find_byte(s, '\\', 0)
+    if slash < 0 { return s }
+    var start = 0
+    var result = ""
+    while slash >= 0 {
+        assert(start >= 0 and start <= slash and slash + 1 < len(s))
+        result += s[start..slash]
+        let c = s[slash+1]
+        start = slash + 2
+        if c == 'u' {
+            let cp = scalar(s, start)
+            result += utf8(cp)
+            start += 4
+            if cp > 65535 { start += 6 }
+        } else { result += octet(short_escape(c)) }
+        slash = find_byte(s, '\\', start)
+    }
+    assert(start >= 0 and start <= len(s))
+    result += s[start..len(s)]
+    return result
+}
+
+// The document type is public. Validate offsets supplied by callers
+// as well as indices into the parser-generated tape.
+fn token(doc: Doc, id: int) -> Option[Token] {
+    if id < 0 or id >= len(doc.tape) { return Option.None }
+    return Option.Some(doc.tape[id])
+}
+
+pub fn kind(doc: Doc, id: int) -> Option[Kind] {
+    let t = token(doc, id)?
+    return Option.Some(t.kind)
+}
+
+pub fn raw(doc: Doc, id: int) -> Option[str] {
+    let t = token(doc, id)?
+    let first = t.start
+    let end = t.end
+    if first < 0 or first > end or end > len(doc.text) { return Option.None }
+    return Option.Some(doc.text[first..end])
+}
+
+pub fn size(doc: Doc, id: int) -> Option[int] {
+    let t = token(doc, id)?
+    if t.kind != Kind.Array and t.kind != Kind.Object { return Option.None }
+    return Option.Some(t.count)
+}
+
+pub fn at(doc: Doc, id: int, index: int) -> Option[int] {
+    let t = token(doc, id)?
+    if index < 0 { return Option.None }
+    if t.kind != Kind.Array or index >= t.count { return Option.None }
+    var child = id + 1
+    for j in 0..index {
+        let item = token(doc, child)?
+        if item.next <= child { return Option.None }
+        child = item.next
+    }
+    if child >= len(doc.tape) or child >= t.next { return Option.None }
+    return Option.Some(child)
+}
+
+// Duplicate keys remain in source order. Lookup returns the first match.
+pub fn get(doc: Doc, id: int, key: str) -> Option[int] {
+    let container = token(doc, id)?
+    if container.kind != Kind.Object { return Option.None }
+    var i = id + 1
+    let end = container.next
+    if end > len(doc.tape) { return Option.None }
+    while i < end {
+        if i < 0 or i + 1 >= end { return Option.None }
+        let next = doc.tape[i+1].next
+        if next <= i + 1 or next > end { return Option.None }
+        if decode(doc.text, doc.tape[i]) == key { return Option.Some(i+1) }
+        i = next
+    }
+    return Option.None
+}
+
+pub fn string(doc: Doc, id: int) -> Option[str] {
+    let t = token(doc, id)?
+    if t.kind != Kind.String { return Option.None }
+    return Option.Some(decode(doc.text, t))
+}
+
+pub fn boolean(doc: Doc, id: int) -> Option[bool] {
+    let k = kind(doc, id)?
+    if k == Kind.True { return Option.Some(true) }
+    if k == Kind.False { return Option.Some(false) }
+    return Option.None
+}
+
+pub fn is_null(doc: Doc, id: int) -> bool {
+    let k = kind(doc, id)
+    return is_Some(k) and as_Some(k) == Kind.Null
+}
+
+// Keep the entire signed 64-bit range. Decline fractions and exponents.
+pub fn integer(doc: Doc, id: int) -> Option[int] {
+    let t = token(doc, id)?
+    let first = t.start
+    let end = t.end
+    if t.kind != Kind.Number or first < 0 or first >= end or end > len(doc.text) { return Option.None }
+    var i = first
+    let negative = doc.text[i] == '-'
+    var limit = 7
+    if negative {
+        i += 1
+        limit = 8
+    }
+    var n = 0
+    while i < end {
+        let c = doc.text[i]
+        if not is_digit(c) { return Option.None }
+        let d = c - '0'
+        if n < -922337203685477580 or (n == -922337203685477580 and d > limit) {
+            return Option.None
+        }
+        n = n * 10 - d
+        i += 1
+    }
+    if negative { return Option.Some(n) }
+    return Option.Some(-n)
+}
+
+pub fn number(doc: Doc, id: int) -> Option[float] {
+    let t = token(doc, id)?
+    let first = t.start
+    let end = t.end
+    if t.kind != Kind.Number or first < 0 or first >= end or end > len(doc.text) { return Option.None }
+    return try_float(doc.text[first..end])
+}
+
+// Quote a UTF-8 string, escaping every JSON control byte.
+pub fn quote(text: str) -> str {
+    let hex = "0123456789abcdef"
+    var out = bytes.new(len(text) + 2)
+    out.push_byte('"')
+    for i in 0..len(text) {
+        let c = text[i]
+        if c < 32 {
+            out.push_str("\\u00")
+            out.push_byte(if c < 16 { '0' } else { '1' })
+            out.push_byte(hex[c & 15])
+        } else {
+            if c == '"' or c == '\\' { out.push_byte('\\') }
+            out.push_byte(c)
+        }
+    }
+    out.push_byte('"')
+    return out.finish()
+}
+
+pub fn unsigned(doc: Doc, id: int) -> Option[u64] {
+    let t = token(doc, id)?
+    let first = t.start
+    let end = t.end
+    if t.kind != Kind.Number or first < 0 or first >= end or end > len(doc.text) { return Option.None }
+    let limit = u64(1844674407370955161)
+    var n = u64(0)
+    for i in first..end {
+        let c = doc.text[i]
+        if not is_digit(c) or n > limit or (n == limit and c > '5') { return Option.None }
+        n = n * u64(10) + u64(c - '0')
+    }
+    return Option.Some(n)
+}

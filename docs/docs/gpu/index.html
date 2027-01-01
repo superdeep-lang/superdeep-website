@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/gpu/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>GPU compute · Superdeep documentation</title>
+  <meta name="description" content="Identify the compute device and work with portable kernels and buffers.">
+  <meta property="og:title" content="GPU compute · Superdeep documentation">
+  <meta property="og:description" content="Identify the compute device and work with portable kernels and buffers.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/gpu/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GPU compute · Superdeep documentation">
+  <meta name="twitter:description" content="Identify the compute device and work with portable kernels and buffers.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/gpu/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"GPU compute · Superdeep documentation","url":"https://superdeep-lang.org/docs/gpu/","description":"Identify the compute device and work with portable kernels and buffers.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details open><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html' aria-current='page'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#select-a-device'>Select a device</a><a href='#run-the-apps'>Run the apps</a><a href='#other-changes'>Other changes</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Compilation</a><span>0.1.0-alpha.1</span></div>
+  <h1>GPU compute</h1>
+  <p class="doc-lede">Identify the compute device and work with portable kernels and buffers.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><h2 id='select-a-device'>Select a device<a href='#select-a-device' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.gpu
+
+<b>fn</b> main() {
+    <b>let</b> device = as_Ok(gpu.open(<i>&quot;auto&quot;</i>))
+    println(gpu.backend_name(device))
+    println(gpu.device_name(device))
+    println(gpu.is_hardware_gpu(device))
+    <b>let</b> kernels = as_Ok(gpu.kernel(device, <i>&quot;&quot;</i>))
+    <b>var</b> x = as_Ok(gpu.alloc_f32(device, 8))
+    <b>var</b> y = as_Ok(gpu.alloc_f32(device, 8))
+    <b>var</b> out = as_Ok(gpu.alloc_f32(device, 8))
+    <b>var</b> v = Vec[f32]()
+    <b>for</b> i <b>in</b> 0..8 { push(<b>inout</b> v, f32(i)) }
+    <b>assert</b>(x.upload(0, v) and y.upload(0, v))
+    <b>assert</b>(gpu.saxpy(kernels, x, y, <b>inout</b> out, 8, f32(2)))
+    <b>let</b> values = as_Ok(out.download(0, out.len()))
+    <b>for</b> i <b>in</b> 0..len(values) { <b>assert</b>(values[i] == f32(i * 3)) }
+    gpu.close(<b>move</b> out)
+}
+</code></pre></div>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Requested name</th><th>Result</th></tr></thead><tbody><tr><td><code>auto</code></td><td>A detected hardware device, otherwise the portable CPU. Check all three capability queries before reporting acceleration</td></tr><tr><td><code>cpu</code></td><td>Superdeep SIMD and threads, always reports false for hardware</td></tr><tr><td><code>vulkan</code></td><td>Linux Vulkan compute device, including a software ICD if available. Only integrated and discrete device types count as hardware</td></tr><tr><td><code>metal</code></td><td>System Metal device on macOS</td></tr></tbody></table></div><p>A missing explicit backend or an unknown name returns an error. Automatic selection happens at open. Allocation and dispatch errors remain visible. Linux loads <code>libvulkan.so.1</code> at runtime. No Vulkan SDK is needed to build or run the compiler. On Darwin the standard module links Metal. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/gpu/metal.h'>bridge</a> uses the Objective-C runtime, shared buffers and a synchronous compute encoder. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/gpu/vulkan.h'>Vulkan path</a> uses a compute queue, coherent mapped buffers, a shader-write barrier and a queue wait. Neither path lends native pointers to Superdeep callers.</p>
+<h3 id='ownership-and-limits'>Ownership and limits<a href='#ownership-and-limits' aria-label='Link to section'>#</a></h3>
+<ul><li>Devices, kernels and buffers are unique, non-transferable owners. Call <code>gpu.close(move owner)</code> to release early or let scope exit drop it. A kernel or buffer retains its creating device. Moving a closed value, accessing private storage and uploading the wrong element type fail during checking.</li>
+<li><code>alloc_f32</code> and <code>alloc_u32</code> return zero-initialized buffers of 1 through 33,554,432 four-byte elements, subject to available memory. Offsets and lengths count <strong>elements</strong>. A download creates an owned vector. Empty transfers at the one-past-end offset are legal. An out-of-range upload returns false and an invalid download returns an error.</li>
+<li>Use a separate destination from the inputs and a single device per dispatch. A zero count, a count beyond 4,194,240, a short buffer, a mismatched device or an invalid product shape fails before submission. The native validation and driver boundary require runtime checks. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/bench/check_step33.py'>proof gate</a> covers Superdeep code.</li>
+<li>An empty kernel source selects the built-ins. <code>saxpy</code> computes <code>scale*x + y</code>, <code>matmul_f32</code> multiplies row-major <code>rows × inner</code> and <code>inner × cols</code> matrices, and <code>raytrace_tile</code> returns <code>-half_dot - sqrt(discriminant)</code> for positive discriminants or -1. <code>polynomial</code> evaluates <code>(q*x + s)*x + bias</code>. <code>xor_mask</code> takes unsigned 32-bit inputs. CPU dispatch splits the float workload between a worker and its caller. It uses SIMD for contiguous full vectors, with scalar tails and row-major dot products. Transfers and thread setup can dominate small jobs.</li>
+</ul><h3 id='supply-a-kernel'>Supply a kernel<a href='#supply-a-kernel' aria-label='Link to section'>#</a></h3>
+<p>Use <code>gpu.kernel(device, code)</code> and <code>gpu.custom(kernel, a, b, inout out, n, reference)</code>. On the CPU supply empty code and an ordinary Superdeep <code>fn(f32, f32) -&gt; f32</code> reference. On native devices supply <strong>trusted</strong> shader bytes, at most 4 MiB. A native custom program must implement its own bounds guard. Driver code is outside the static proof and isolation guarantees. The source fixtures implement the same operation as <code>add_square</code> in <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step33.sd'>the test</a>.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Interface</th><th>Vulkan</th><th>Metal</th></tr></thead><tbody><tr><td>Code</td><td>SPIR-V 1.0, entry <code>main</code>, local width 64</td><td>MSL text, entry <code>compute</code>, width 64</td></tr><tr><td>Input A, input B, output</td><td>Set 0 storage bindings 0, 1, 2</td><td>Buffer indices 0, 1, 2</td></tr><tr><td>Parameters</td><td>32 bytes of push constants</td><td>Buffer index 3</td></tr></tbody></table></div><p>The little-endian words are count, operation, columns, inner dimension, scale, bias, quadratic coefficient and mask. The three coefficients are f32 and all other words are u32. Custom operation 5 receives count with the remaining application parameters zeroed. The Vulkan grid rounds up to a multiple of 64. The device name and hardware flag should accompany each result. Floating-point roundoff can differ across drivers.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>cargo build --release --locked --offline
+export PATH=&quot;$PWD/target/release:$PATH&quot;
+mkdir -p build/compute
+deep build tests/step33.sd --release -o build/compute/check
+build/compute/check cpu
+build/compute/check auto
+# Linux, with glslang, SPIR-V Tools and an ICD installed
+glslangValidator -V bench/step33/custom.comp -o build/compute/custom.spv
+spirv-val --target-env vulkan1.0 build/compute/custom.spv
+build/compute/check vulkan build/compute/custom.spv
+# Darwin, with an available Metal device
+build/compute/check metal bench/step33/custom.metal
+</code></pre></div>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/gpu/embed.py'>Shader regeneration</a> is a maintainer operation. It compiles <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/gpu/compute.comp'>the GLSL source</a>, validates the SPIR-V and quotes <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/gpu/compute.metal'>the MSL source</a>. Review both generated includes. Normal Cargo builds consume the checked-in files.</p>
+<h2 id='run-the-apps'>Run the apps<a href='#run-the-apps' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>for app in raytracer infer web_mcp tui sdu
+do
+    deep build &quot;examples/flagship/$app.sd&quot; --release -o &quot;build/compute/$app&quot;
+done
+build/compute/raytracer build/compute/scene.png
+python3 -B bench/step33/weights.py build/compute/weights.sdq
+build/compute/infer build/compute/weights.sdq
+build/compute/sdu examples --json
+build/compute/tui
+</code></pre></div>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flagship/raytracer.sd'>Raytracer</a> renders four tiles of a 384 × 240 scene. Primary intersections with the first sphere are batched. Shading uses a second sphere, a checker plane, directional and point lights, shadow rays, a reflected ray and square-root gamma correction. RGB scanlines use PNG filter 0, a zlib wrapper over <code>std.flate.deflate</code>, Adler-32 and per-chunk CRC32. File equality is judged on the decoded RGB bytes.</p>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flagship/infer.sd'>Inference</a> maps an SDQ1 file. Keep it immutable while mapped. After the four magic bytes and a little-endian u32 width, each row has a little-endian f32 scale and one signed byte per column. The width must be a multiple of eight between 8 and 1,024. The deterministic demo has a 256-token vocabulary and a single shared square projection. RMSNorm and rotary pairs precede a quantized-weight projection and SiLU activation. Softmax selects the next token over 24 steps. Two persistent channel workers each dequantize their own rows and compute half the matrix with f32x8 FMA. Each line prints the token and the winning probability's IEEE-754 bits. This small numerical fixture has no learned language or accuracy claim.</p>
+<p>Both accept <code>--gpu</code> after their file argument, followed by an optional backend name. The optional path offloads the primary intersections or the matrix product. The rest remains Superdeep. The ordinary benchmarks use the threaded CPU paths.</p>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flagship/web_mcp.sd'>Web MCP</a> reads one JSON-RPC 2.0 message per line and flushes each reply. It supports <code>initialize</code>, <code>tools/list</code> and <code>tools/call</code>. A failed parse preserves the previous page. Try these messages with <code>build/compute/web_mcp</code>.</p>
+<div class='snippet'><div><span>jsonl</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;initialize&quot;,&quot;params&quot;:{}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/list&quot;}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;parse_html&quot;,&quot;arguments&quot;:{&quot;html&quot;:&quot;&lt;main&gt;&lt;p class=&#39;price&#39;&gt;12&lt;/p&gt;&lt;/main&gt;&quot;}}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:4,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;query_selector&quot;,&quot;arguments&quot;:{&quot;selector&quot;:&quot;main &gt; .price&quot;}}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:5,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;extract_text&quot;,&quot;arguments&quot;:{}}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:6,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;dom_stats&quot;,&quot;arguments&quot;:{}}}
+</code></pre></div>
+<p>The parser builds a recursive boxed tree from balanced markup with text, comments, attributes and common void tags. It preserves literal text, uses case-sensitive names and limits lines to 4 MiB, nesting to 96 and nodes to 100,000. Selectors allow up to 32 tag, class or ID components joined by whitespace or <code>&gt;</code>. Matching tracks parent and ancestor prefixes. Results are matching text in document order. Browser error recovery, JavaScript, entity expansion, compound selectors and MCP features outside the listed calls are outside this example.</p>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flagship/tui.sd'>TUI</a> owns raw mode until scope exit. Use <code>j</code>/<code>k</code> or Down/Up to move and <code>q</code> to quit. A boxed widget tree builds ASCII rows, skips unchanged rows and emits changed cell runs. Resize invalidates the old frame. <code>--snapshot</code> replays 300 frames without a terminal. The PTY check masks only macOS <code>PENDIN</code> when comparing restored flags.</p>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flagship/sdu.sd'>Disk usage</a> uses four consumers for top-level paths. It sums regular-file lengths and file counts and ignores symlinks. It counts each path to a hard-linked file. The table and <code>--json</code> report logical bytes. The benchmark tree has no links.</p>
+<h2 id='other-changes'>Other changes<a href='#other-changes' aria-label='Link to section'>#</a></h2>
+<ul><li>Small payloads retain fixed codes. At 4 KiB the encoder switches to a dynamic block with bounded hash chains, a second long-prefix index and two-byte lazy matching. The encoder counts symbols before emitting canonical codes. Raising small frequencies by repeated rounded halving bounds the tree depth at 15. Token storage grows with input size.</li>
+<li><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/bench/step33/https.sd'>Concurrent HTTPS</a> creates a single immutable <code>tls.server</code> configuration and runs <code>serve_on</code> with a shared listener. Each worker owns its async I/O. <code>tls.async_server</code> consumes an accepted descriptor and creates separate peer state. Close the configuration with <code>tls.close_server</code> after worker completion. The benchmark expects <code>chain.pem</code> and <code>leaf.key</code> in its working directory and accepts worker and request counts. Server defaults retain OpenSSL's hybrid group.</li>
+<li><code>deep check</code> hashes source contents and the complete imported interface graph, including a cycle fallback. Large digests can use system SHA-256 with a portable fallback. A checked direct-call summary may reject a mismatched argument count early. After graph validation, compact callers unreachable from any live checked body can omit signature lowering. The entry point, types, dependencies of changed modules and extension cases retain validation. The optimization is restricted to checking. Release, verify, object and editor paths keep their own gates.</li>
+</ul></div>
+  <div class="turn"><a href='../simd-and-c/index.html'><small>← Previous</small>Math, SIMD and C imports</a><a href='../webassembly/index.html'><small>Next →</small>WebAssembly</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

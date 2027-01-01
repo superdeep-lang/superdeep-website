@@ -1,0 +1,643 @@
+// Byte-oriented regular expressions. Postorder Thompson fragments let the
+// matcher propagate epsilon transitions without recursion or a backtrack stack.
+pub struct Span { start: int, end: int }
+pub enum Op { Byte, Set, Dot, Begin, End, Empty, Join, Split, Star, Plus, Maybe }
+pub struct State { op: Op, left: int, right: int }
+pub struct Regex { code: Vec[State], forward: Vec[State], start: int, masks: Vec[int], required: str, literal: bool,
+    needles: Vec[str], first: int, count: int, exact: bool, a: int, b: int, c: int, d: int }
+
+struct Cursor { pattern: str, pos: int }
+
+// A mandatory literal and the source range of a trailing literal run.
+// Runs never bridge syntax, e.g. the bar or parentheses of a group.
+struct Fragment { id: int, required: str, lo: int, hi: int, first: int, count: int, exact: bool }
+
+fn emit(inout p: Regex, op: Op, left: int, right: int) -> int {
+    let id = len(p.code)
+    push(inout p.code, State(op, left, right))
+    return id
+}
+
+fn peek(p: Cursor) -> int {
+    if p.pos >= len(p.pattern) { return -1 }
+    return p.pattern[p.pos]
+}
+
+fn word(c: int) -> bool {
+    return is_digit(c) or (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') or c == '_'
+}
+
+// A negative value denotes a predefined class, never a range endpoint.
+fn character(inout p: Cursor) -> Result[int, str] {
+    let c = peek(p)
+    if c < 0 { return Result.Err("expected character") }
+    p.pos += 1
+    if c != '\\' { return Result.Ok(c) }
+    let e = peek(p)
+    if e < 0 { return Result.Err("trailing backslash") }
+    p.pos += 1
+    if e == 'n' { return Result.Ok(10) }
+    if e == 'r' { return Result.Ok(13) }
+    if e == 't' { return Result.Ok(9) }
+    if find_byte("dDsSwW", e, 0) >= 0 { return Result.Ok(-e) }
+    if word(e) and e != '_' { return Result.Err("unsupported escape") }
+    return Result.Ok(e)
+}
+
+fn add_range(inout p: Regex, offset: int, lo: int, hi: int) {
+    if lo >= 0 {
+        for x in lo..hi + 1 { p.masks[offset + (x >> 6)] |= 1 << (x & 63) }
+        return
+    }
+    let name = (-lo) | 32
+    for x in 0..256 {
+        let member = (name == 'd' and is_digit(x)) or (name == 'w' and word(x)) or (name == 's' and is_space(x))
+        if member == (name == -lo) { p.masks[offset + (x >> 6)] |= 1 << (x & 63) }
+    }
+}
+
+fn charset(inout p: Cursor, inout program: Regex, shorthand: int) -> Result[int, str] {
+    let offset = len(program.masks)
+    for i in 0..4 { push(inout program.masks, 0) }
+    if shorthand < 0 {
+        add_range(inout program, offset, shorthand, shorthand)
+        return Result.Ok(offset)
+    }
+    p.pos += 1
+    let invert = peek(p) == '^'
+    if invert { p.pos += 1 }
+    var first = true
+    while first or peek(p) != ']' {
+        if peek(p) < 0 { return Result.Err("unclosed character class") }
+        let lo = character(inout p)?
+        var hi = lo
+        if peek(p) == '-' and p.pos + 1 < len(p.pattern) and p.pattern[p.pos + 1] != ']' {
+            p.pos += 1
+            let last = character(inout p)?
+            hi = last
+            if lo < 0 or hi < lo { return Result.Err("invalid character range") }
+        }
+        add_range(inout program, offset, lo, hi)
+        first = false
+    }
+    p.pos += 1
+    if invert {
+        for i in offset..offset + 4 { program.masks[i] = ~program.masks[i] }
+    }
+    return Result.Ok(offset)
+}
+
+fn repeat(c: int) -> bool { return c == '*' or c == '+' or c == '?' }
+
+fn atom(inout p: Cursor, inout program: Regex, depth: int) -> Result[Fragment, str] {
+    let c = peek(p)
+    if c == '(' {
+        if depth == 128 { return Result.Err("group nesting exceeds 128") }
+        p.pos += 1
+        let body = expression(inout p, inout program, depth + 1)?
+        if peek(p) != ')' { return Result.Err("unclosed group") }
+        p.pos += 1
+        return Result.Ok(Fragment(body.id, body.required, -1, -1, body.first, body.count, body.exact))
+    }
+    if repeat(c) { return Result.Err("nothing to repeat") }
+    var op = Op.Byte
+    var arg = 0
+    if c == '.' or c == '^' or c == '$' {
+        p.pos += 1
+        op = if c == '.' { Op.Dot } else if c == '^' { Op.Begin } else { Op.End }
+    } else if c == '[' {
+        let offset = charset(inout p, inout program, 0)?
+        arg = offset
+        op = Op.Set
+    } else {
+        let ch = character(inout p)?
+        arg = ch
+        if arg < 0 {
+            let offset = charset(inout p, inout program, arg)?
+            arg = offset
+            op = Op.Set
+        }
+    }
+    let id = emit(inout program, op, arg, 0)
+    if op == Op.Byte and (c != '\\' or arg == p.pattern[p.pos - 1]) {
+        return Result.Ok(Fragment(id, p.pattern[p.pos - 1..p.pos], p.pos - 1, p.pos, 0, 0, true))
+    }
+    return Result.Ok(Fragment(id, "", -1, -1, 0, 0, false))
+}
+
+fn sequence(inout p: Cursor, inout program: Regex, depth: int) -> Result[Fragment, str] {
+    var left = Fragment(-1, "", -1, -1, 0, 0, false)
+    while p.pos < len(p.pattern) and peek(p) != ')' and peek(p) != '|' {
+        let c = peek(p)
+        var term = atom(inout p, inout program, depth)?
+        let q = peek(p)
+        if repeat(q) {
+            if c == '^' or c == '$' { return Result.Err("cannot repeat an anchor") }
+            p.pos += 1
+            if repeat(peek(p)) { return Result.Err("multiple repeat operators") }
+            let op = if q == '*' { Op.Star } else if q == '+' { Op.Plus } else { Op.Maybe }
+            let id = emit(inout program, op, term.id, 0)
+            let required = if q == '+' { term.required } else { "" }
+            let count = if q == '+' { term.count } else { 0 }
+            term = Fragment(id, required, -1, -1, term.first, count, false)
+        }
+        if left.id < 0 {
+            left = term
+        } else {
+            let id = emit(inout program, Op.Join, left.id, term.id)
+            var lo = term.lo
+            var needle = term.required
+            if lo >= 0 and left.hi == lo {
+                lo = left.lo
+                needle = p.pattern[lo..term.hi]
+            }
+            if len(left.required) > len(needle) { needle = left.required }
+            let whole = left.exact and term.exact and left.count == 0 and term.count == 0 and len(needle) == len(left.required) + len(term.required)
+            let prior = left.count > 0
+            let first = if prior { left.first } else { term.first }
+            var count = if prior { left.count } else { term.count }
+            if len(needle) > 0 { count = 0 }
+            left = Fragment(id, needle, lo, term.hi, first, count, whole)
+        }
+    }
+    if left.id < 0 { left.id = emit(inout program, Op.Empty, 0, 0) }
+    return Result.Ok(left)
+}
+
+// A disjunction of mandatory literals is useful only when every branch
+// contributes. Limit the sum to eight and fall back to the start set.
+fn alternatives(f: Fragment) -> int {
+    if len(f.required) > 0 { return 1 }
+    return f.count
+}
+
+fn append_hints(inout program: Regex, f: Fragment) {
+    if len(f.required) > 0 { push(inout program.needles, f.required) }
+    else {
+        for i in 0..f.count {
+            let hint = program.needles[f.first + i]
+            push(inout program.needles, hint)
+        }
+    }
+}
+
+fn expression(inout p: Cursor, inout program: Regex, depth: int) -> Result[Fragment, str] {
+    var left = sequence(inout p, inout program, depth)?
+    while peek(p) == '|' {
+        p.pos += 1
+        let right = sequence(inout p, inout program, depth)?
+        let id = emit(inout program, Op.Split, left.id, right.id)
+        let needle = if left.required == right.required { left.required } else { "" }
+        let first = len(program.needles)
+        let a = alternatives(left)
+        let b = alternatives(right)
+        if len(needle) == 0 and a > 0 and b > 0 and a + b <= 8 {
+            append_hints(inout program, left)
+            append_hints(inout program, right)
+        }
+        let count = len(program.needles) - first
+        let whole = left.exact and right.exact and (count > 0 or len(needle) > 0)
+        left = Fragment(id, needle, -1, -1, first, count, whole)
+    }
+    return Result.Ok(left)
+}
+
+pub fn compile(pattern: str) -> Result[Regex, str] {
+    return compile_limited(pattern, len(pattern))
+}
+
+pub fn compile_limited(pattern: str, max_bytes: int) -> Result[Regex, str] {
+    if len(pattern) > max_bytes { return Result.Err("regex pattern too large") }
+    var p = Cursor(pattern, 0)
+    var program = Regex(Vec[State](), Vec[State](), 0, Vec[int](), "", false, Vec[str](), 0, 0, false, -1, -1, -1, -1)
+    let root = expression(inout p, inout program, 0)?
+    if p.pos != len(pattern) { return Result.Err("unmatched closing parenthesis") }
+    program.literal = len(root.required) == len(pattern)
+    program.required = root.required
+    program.first = root.first
+    program.count = root.count
+    program.exact = root.exact
+    if not program.literal {
+        link(inout program)
+        if len(root.required) == 0 { starts(inout program) }
+    }
+    return Result.Ok(move(program))
+}
+
+// A boolean query need not retain priorities or the successful end offset.
+// Link the same fragments into a forward Thompson machine. A Join enters
+// its first child directly. A Plus enters the body before its first split.
+fn link(inout r: Regex) {
+    let n = len(r.code)
+    var entry = buffer(n, 0)
+    var exit = buffer(n, n)
+    reserve(inout r.forward, n)
+    for i in 0..n {
+        let s = r.code[i]
+        entry[i] = if s.op == Op.Join or s.op == Op.Plus { entry[s.left] } else { i }
+        push(inout r.forward, s)
+    }
+    var i = n - 1
+    while i >= 0 {
+        let s = r.code[i]
+        let after = exit[i]
+        if s.op == Op.Join {
+            exit[s.left] = entry[s.right]
+            exit[s.right] = after
+        } else if s.op == Op.Split {
+            exit[s.left] = after
+            exit[s.right] = after
+            r.forward[i] = State(Op.Split, entry[s.left], entry[s.right])
+        } else if s.op == Op.Maybe or s.op == Op.Star or s.op == Op.Plus {
+            exit[s.left] = if s.op == Op.Maybe { after } else { i }
+            r.forward[i] = State(Op.Split, entry[s.left], after)
+        } else {
+            r.forward[i] = State(s.op, s.left, after)
+        }
+        i -= 1
+    }
+    r.start = entry[n - 1]
+}
+
+fn accepts(r: Regex, op: Op, a: int, byte: int) -> bool {
+    return (op == Op.Byte and a == byte) or (op == Op.Dot and byte != 10) or (op == Op.Set and (r.masks[a + (byte >> 6)] & (1 << (byte & 63))) != 0)
+}
+
+// Explore just the epsilon closure of the initial state. Treat anchors as
+// traversable and abandon filtering if acceptance needs no input. Compress
+// the possible bytes into two ranges, widening the second across extra gaps.
+fn starts(inout r: Regex) {
+    var present = buffer(256, false)
+    if r.count > 0 {
+        for i in 0..r.count {
+            let needle = r.needles[r.first + i]
+            present[needle[0]] = true
+        }
+    } else {
+        let n = len(r.forward)
+        var seen = buffer(n, false)
+        var stack = buffer(n + 1, 0)
+        stack[0] = r.start
+        var top = 1
+        while top > 0 {
+            top -= 1
+            let pc = stack[top]
+            if pc == n { return }
+            if seen[pc] { continue }
+            seen[pc] = true
+            let s = r.forward[pc]
+            if s.op == Op.Byte { present[s.left] = true }
+            else if s.op == Op.Dot { return }
+            else if s.op == Op.Set {
+                for j in 0..256 { if accepts(r, s.op, s.left, j) { present[j] = true } }
+            } else {
+                stack[top] = s.right
+                top += 1
+                if s.op == Op.Split {
+                    stack[top] = s.left
+                    top += 1
+                }
+            }
+        }
+    }
+    for byte in 0..256 {
+        if not present[byte] { continue }
+        if r.a < 0 { r.a = byte r.b = byte }
+        else if byte == r.b + 1 { r.b = byte }
+        else {
+            if r.c < 0 { r.c = byte }
+            r.d = byte
+        }
+    }
+    if r.c < 0 { r.c = r.a r.d = r.b }
+}
+
+fn active_match(r: Regex, text: str, start: int, limit: int) -> bool {
+    let n = len(r.forward)
+    var seen = buffer(n, -1)
+    // At most n consuming edges, one restart and n extra split targets
+    // before the next byte. The program counter n denotes acceptance.
+    var todo = buffer(2 * n + 1, 0)
+    var next = buffer(n, 0)
+    var count = 0
+    for pos in start..limit + 1 {
+        let byte = if pos < limit { text[pos] } else { -1 }
+        todo[count] = r.start
+        count += 1
+        var used = 0
+        while count > 0 {
+            count -= 1
+            let pc = todo[count]
+            if pc == n { return true }
+            if seen[pc] == pos { continue }
+            seen[pc] = pos
+            let s = r.forward[pc]
+            if s.op == Op.Split {
+                todo[count] = s.left
+                todo[count + 1] = s.right
+                count += 2
+            } else if s.op == Op.Empty or (s.op == Op.Begin and pos == start) or (s.op == Op.End and (byte < 0 or (byte == 10 and pos + 1 == limit))) {
+                todo[count] = s.right
+                count += 1
+            } else if byte >= 0 and accepts(r, s.op, s.left, byte) {
+                next[used] = s.right
+                used += 1
+            }
+        }
+        for i in 0..used { todo[i] = next[i] }
+        count = used
+    }
+    return false
+}
+
+// Work backwards from the accepting state. At each byte boundary a fragment
+// has just two possible outcomes as a function of its continuation. Its
+// preferred path either consumed a byte (end >= 0), failed (-1), or passed
+// through without consuming (-2). In the latter case 'more' is the best
+// consuming alternative if the empty path cannot be taken.
+struct Choice { first: int, more: int }
+fn apply(c: Choice, tail: int) -> int {
+    if c.first == -2 and tail != -1 { return tail }
+    return c.more
+}
+
+fn either(a: int, b: int) -> int {
+    if a == -1 { return b }
+    return a
+}
+
+fn step(r: Regex, text: str, pos: int, inout choices: [Choice], inout tail: [int]) -> Choice {
+    let byte = if pos < len(text) { text[pos] } else { -1 }
+    let at_end = pos == len(text) or (byte == 10 and pos + 1 == len(text))
+    // First pass resolves the ordered epsilon paths. A byte transition
+    // reads the continuation stored for the next position in the text.
+    for i in 0..len(r.code) {
+        let state = r.code[i]
+        let op = state.op
+        let a = state.left
+        let b = state.right
+        var value = Choice(-1, -1)
+        if op == Op.Join {
+            value = Choice(apply(choices[a], choices[b].first), apply(choices[a], choices[b].more))
+        } else if op == Op.Split {
+            value = Choice(either(choices[a].first, choices[b].first), either(choices[a].more, choices[b].more))
+        } else if op == Op.Plus {
+            value = choices[a]
+        } else if op == Op.Maybe or op == Op.Star {
+            value = Choice(either(choices[a].first, -2), choices[a].more)
+        } else if op == Op.Empty or (op == Op.Begin and pos == 0) or (op == Op.End and at_end) {
+            value = Choice(-2, -1)
+        } else if byte >= 0 and tail[i] >= 0 {
+            if accepts(r, op, a, byte) {
+                value = Choice(tail[i], tail[i])
+            }
+        }
+        choices[i] = value
+    }
+
+    // Wire concatenations, ordered forks and greedy loop backedges for
+    // the next row. Only a consuming edge can re-enter a loop. An empty
+    // iteration goes directly to its exit, even inside another repetition.
+    let root = len(r.code) - 1
+    tail[root] = pos
+    var i = root
+    while i >= 0 {
+        let state = r.code[i]
+        let t = tail[i]
+        if state.op == Op.Join {
+            tail[state.right] = t
+            tail[state.left] = apply(choices[state.right], t)
+        } else if state.op == Op.Split {
+            tail[state.left] = t
+            tail[state.right] = t
+        } else if state.op == Op.Maybe {
+            tail[state.left] = t
+        } else if state.op == Op.Plus or state.op == Op.Star {
+            tail[state.left] = either(apply(choices[state.left], t), t)
+        }
+        i -= 1
+    }
+    return Choice(apply(choices[root], pos), choices[root].more)
+}
+
+// Only complete alternatives confined to one record can bypass the NFA.
+pub fn exact_line(r: Regex) -> bool {
+    if not r.exact or find_byte(r.required, 10, 0) >= 0 { return false }
+    for i in 0..r.count {
+        if find_byte(r.needles[r.first + i], 10, 0) >= 0 { return false }
+    }
+    return true
+}
+
+// A miss rules out all matches in the remaining bytes, even across a batch.
+pub fn candidate(r: Regex, text: str, start: int) -> int {
+    if start < 0 or start > len(text) { return -1 }
+    if r.a >= 0 {
+        var pos = start
+        let pairs = r.count == 2 and len(r.needles[r.first]) >= 2 and len(r.needles[r.first + 1]) >= 2
+        while pos < len(text) {
+            var hit = -1
+            if pairs {
+                let x = r.needles[r.first]
+                let y = r.needles[r.first + 1]
+                hit = find_pairs(text, pos, x[0], x[1], y[0], y[1])
+            } else { hit = find_ranges(text, pos, r.a, r.b, r.c, r.d) }
+            if hit < 0 or r.count == 0 { return hit }
+            for i in 0..r.count {
+                let hint = r.needles[r.first + i]
+                if len(hint) > len(text) - hit { continue }
+                var j = 0
+                while j < len(hint) and text[hit + j] == hint[j] { j += 1 }
+                if j == len(hint) { return hit }
+            }
+            pos = hit + 1
+        }
+        return -1
+    }
+    if len(r.required) == 1 { return find_byte(text, r.required[0], start) }
+    return find_from(text, r.required, start)
+}
+
+struct Hit { start: int, choice: Choice }
+
+fn search(r: Regex, text: str, all: bool, inout hits: Vec[Hit]) -> Option[Span] {
+    let initial = candidate(r, text, 0)
+    if initial < 0 { return Option.None }
+    if r.literal {
+        let n = len(r.required)
+        return Option.Some(Span(initial, initial + n))
+    }
+    var choices = buffer(len(r.code), Choice(-1, -1))
+    var tail = buffer(len(r.code), -1)
+    var found = Span(-1, -1)
+    var pos = len(text)
+    while pos >= 0 {
+        let best = step(r, text, pos, inout choices, inout tail)
+        if best.first >= 0 {
+            found = Span(pos, best.first)
+            if all { push(inout hits, Hit(pos, best)) }
+        }
+        pos -= 1
+    }
+    if found.start < 0 { return Option.None }
+    return Option.Some(found)
+}
+
+impl Regex {
+    // Check a candidate line in place, preserving line-relative anchors.
+    pub fn matches_line(self, text: str, start: int, end: int) -> bool {
+        if start < 0 or end < start or end > len(text) { return false }
+        if self.literal {
+            if len(self.required) == 0 { return true }
+            return find_from(text[start..end], self.required, 0) >= 0
+        }
+        return active_match(self, text, start, end)
+    }
+
+    // Bound the state-by-position grid without overflowing a product.
+    pub fn is_match_limited(self, text: str, max_cells: int) -> Result[bool, str] {
+        if max_cells < 1 or len(self.code) == 0 or len(text) >= max_cells / len(self.code) {
+            return Result.Err("regex match budget exceeded")
+        }
+        return Result.Ok(self.is_match(text))
+    }
+
+    pub fn is_match(self, text: str) -> bool {
+        if candidate(self, text, 0) < 0 { return false }
+        return self.literal or self.exact or active_match(self, text, 0, len(text))
+    }
+
+    pub fn find(self, text: str) -> Option[Span] {
+        var unused = Vec[Hit]()
+        return search(self, text, false, inout unused)
+    }
+
+    pub fn find_all(self, text: str) -> Vec[Span] {
+        var hits = Vec[Hit]()
+        var spans = Vec[Span]()
+        if self.literal {
+            let n = len(self.required)
+            var start = candidate(self, text, 0)
+            while start >= 0 {
+                push(inout spans, Span(start, start + n))
+                start = candidate(self, text, start + n + int(n == 0))
+            }
+            return move(spans)
+        }
+        search(self, text, true, inout hits)
+        var offset = 0
+        for i in 0..len(hits) {
+            let hit = hits[len(hits) - 1 - i]
+            if hit.start < offset { continue }
+            offset = hit.choice.first
+            push(inout spans, Span(hit.start, offset))
+            // After an empty match allow a nonempty alternative at the
+            // same position, then resume at the first unconsumed byte.
+            if offset == hit.start and hit.choice.more > offset {
+                offset = hit.choice.more
+                push(inout spans, Span(hit.start, offset))
+            }
+        }
+        return move(spans)
+    }
+}
+
+// One lazy subset cache per query and text partition. PC n is acceptance.
+// State numbers start at one. Zero means unseen and 65 means a match.
+struct Cache { sets: Vec[int], edges: Vec[u16], enabled: bool }
+
+fn closure(r: Regex, initial: int) -> int {
+    var pending = initial
+    var visited = 0
+    var ready = 0
+    let n = len(r.forward)
+    while pending != 0 {
+        for pc in 0..n + 1 {
+            let bit = 1 << pc
+            if (pending & bit) == 0 { continue }
+            visited |= bit
+            pending -= bit
+            if pc == n { return bit }
+            let s = r.forward[pc]
+            if s.op == Op.Empty or s.op == Op.Split {
+                pending |= 1 << s.right
+                if s.op == Op.Split { pending |= 1 << s.left }
+                pending &= ~visited
+            } else { ready |= bit }
+        }
+    }
+    return ready
+}
+
+fn transition(r: Regex, inout cache: Cache, state: int, byte: int) -> int {
+    let set = cache.sets[state - 1]
+    let n = len(r.forward)
+    var next = 1 << r.start
+    for pc in 0..n {
+        if (set & (1 << pc)) == 0 { continue }
+        let s = r.forward[pc]
+        if accepts(r, s.op, s.left, byte) { next |= 1 << s.right }
+    }
+    let bits = closure(r, next)
+    if (bits & (1 << n)) != 0 { return 65 }
+    for i in 0..len(cache.sets) {
+        if cache.sets[i] == bits { return i + 1 }
+    }
+    if len(cache.sets) == 64 { return 0 }
+    push(inout cache.sets, bits)
+    let size = len(cache.sets) * 256
+    resize(inout cache.edges, size)
+    return len(cache.sets)
+}
+
+fn cached(r: Regex, text: str, lo: int, hi: int, inout cache: Cache) -> bool {
+    if cache.enabled {
+        if len(cache.sets) == 0 {
+            push(inout cache.sets, closure(r, 1 << r.start))
+            resize(inout cache.edges, 256)
+        }
+        if (cache.sets[0] & (1 << len(r.forward))) != 0 { return true }
+        var state = 1
+        for pos in lo..hi {
+            let byte = text[pos]
+            let index = (state - 1) * 256 + byte
+            var dest = int(cache.edges[index])
+            if dest == 0 {
+                dest = transition(r, inout cache, state, byte)
+                // Saturation is sticky. Replay at most one partial line.
+                if dest == 0 { cache.enabled = false break }
+                cache.edges[index] = u16(dest)
+            }
+            if dest == 65 { return true }
+            state = dest
+        }
+        if cache.enabled { return false }
+    }
+    return r.matches_line(text, lo, hi)
+}
+
+pub fn count_lines(r: Regex, text: str) -> int {
+    let exact = exact_line(r)
+    var enabled = not exact and not r.literal and len(r.forward) <= 62
+    if enabled {
+        for s in r.forward {
+            if s.op == Op.Begin or s.op == Op.End { enabled = false break }
+        }
+    }
+    var cache = Cache(Vec[int](), Vec[u16](), enabled)
+    var count = 0
+    var start = 0
+    while start < len(text) {
+        let hit = candidate(r, text, start)
+        if hit < 0 { break }
+        var end = find_byte(text, 10, hit)
+        if end < 0 { end = len(text) }
+        var left = hit
+        if not exact {
+            while left > start and text[left - 1] != 10 { left -= 1 }
+        }
+        if exact or cached(r, text, left, end, inout cache) { count += 1 }
+        start = end + 1
+    }
+    return count
+}

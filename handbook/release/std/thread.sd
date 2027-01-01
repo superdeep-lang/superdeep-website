@@ -1,0 +1,11 @@
+// The last owner joins automatically, even on an early return.
+pub struct JoinHandle[T] { raw: MutPtr }
+extern "C" fn sd31_join(raw: MutPtr) -> MutPtr;
+
+pub fn spawn[T](move job: fn() -> T) -> JoinHandle[T] {
+    return JoinHandle[T](os_start(move || -> MutPtr { return os_cell(job()) }))
+}
+
+pub fn join[T](move handle: JoinHandle[T]) -> T {
+    return os_pull[T](sd31_join(handle.raw))
+}

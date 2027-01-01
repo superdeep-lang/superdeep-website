@@ -1,0 +1,182 @@
+// Shared schema gate. Every adapter must enter through call.
+import std.json
+import std.contract
+
+pub struct Verdict { ok: bool, feedback: str }
+pub struct Kit { catalog: str, view: str, host: str, revision: str }
+pub trait Runner {
+    fn invoke(self, name: str, doc: json.Doc) -> Result[str, str]
+}
+
+pub fn field(d: json.Doc, key: str) -> int {
+    let id = json.get(d, 0, key)
+    if is_None(id) { return -1 }
+    return as_Some(id)
+}
+pub fn raw(d: json.Doc, key: str) -> str {
+    let v = json.raw(d, field(d, key))
+    if is_None(v) { return "" }
+    return as_Some(v)
+}
+pub fn text(d: json.Doc, key: str) -> str {
+    let v = json.string(d, field(d, key))
+    if is_None(v) { return "" }
+    return as_Some(v)
+}
+pub fn obj(data: str) -> bool {
+    let parsed = json.parse_limited(data, 1048576, 16384)
+    if is_Err(parsed) { return false }
+    let d = as_Ok(move(parsed))
+    let k = json.kind(d, 0)
+    return is_Some(k) and as_Some(k) == json.Kind.Object and contract.unique(d)
+}
+pub fn get(data: str, key: str) -> str {
+    let parsed = json.parse_limited(data, 1048576, 16384)
+    if is_Err(parsed) { return "" }
+    return raw(as_Ok(move(parsed)), key)
+}
+pub fn string(data: str, key: str) -> str {
+    let parsed = json.parse_limited(data, 1048576, 16384)
+    if is_Err(parsed) { return "" }
+    return text(as_Ok(move(parsed)), key)
+}
+pub fn first(data: str) -> str {
+    let parsed = json.parse_limited(data, 1048576, 16384)
+    if is_Err(parsed) { return "" }
+    let d = as_Ok(move(parsed))
+    let id = json.at(d, 0, 0)
+    if is_None(id) { return "" }
+    return as_Some(json.raw(d, as_Some(id)))
+}
+pub fn next(d: json.Doc, i: int) -> int {
+    if i < 0 or i >= len(d.tape) { return -1 }
+    return d.tape[i].next
+}
+pub fn tool(kit: Kit, name: str) -> str {
+    let d = as_Ok(json.parse(kit.catalog))
+    var i = 1
+    while i > 0 and i < len(d.tape) {
+        let s = as_Some(json.raw(d, i))
+        if string(s, "name") == name { return s }
+        i = next(d, i)
+    }
+    return ""
+}
+pub fn call[R: Runner](runner: R, kit: Kit, name: str, data: str) -> Result[str, str] {
+    let entry = tool(kit, name)
+    if entry == "" { return Result.Err("unknown command " + name) }
+    if len(data) > 1048576 { return Result.Err("arguments too large") }
+    let issue = contract.problem(get(entry, "inputSchema"), data)
+    if issue != "" { return Result.Err(issue) }
+    let doc = json.parse_limited(data, 1048576, 16384)?
+    let value = runner.invoke(name, doc)?
+    if len(value) > 262144 or contract.problem(get(entry, "outputSchema"), value) != "" {
+        return Result.Err("invalid tool output")
+    }
+    return Result.Ok(value)
+}
+pub fn error(message: str) -> str {
+    return "{\"ok\":false,\"error\":" + json.quote(message) + "}"
+}
+
+pub fn usage(kit: Kit) -> str {
+    let d = as_Ok(json.parse(kit.catalog))
+    var out = "Commands\n"
+    var i = 1
+    while i > 0 and i < len(d.tape) {
+        let entry = as_Some(json.raw(d, i))
+        out += "  " + string(entry, "name")
+        let props = as_Ok(json.parse(get(get(entry, "inputSchema"), "properties")))
+        var p = 1
+        while p > 0 and p + 1 < len(props.tape) {
+            let kind = string(as_Some(json.raw(props, p + 1)), "type")
+            out += " --" + as_Some(json.string(props, p)) + " <" + kind + ">"
+            p = next(props, p + 1)
+        }
+        out += "\n    " + string(entry, "description") + "\n"
+        i = next(d, i)
+    }
+    return out + "  schema [NAME] | commands | --completions bash|zsh|fish\n  mcp | serve | a2a | card URL\n  agent --allow NAME[,NAME] [--model URL | --ollama MODEL] [--verify TOOL PORT] GOAL\nUse --json for machine output or --input JSON for the entire argument object.\n"
+}
+pub fn completions(kit: Kit, shell: str) -> Result[str, str] {
+    let d = as_Ok(json.parse(kit.catalog))
+    var names = "schema commands mcp serve agent card a2a"
+    var i = 1
+    while i > 0 and i < len(d.tape) {
+        names += " " + string(as_Some(json.raw(d, i)), "name")
+        i = next(d, i)
+    }
+    if shell == "bash" { return Result.Ok("complete -W '" + names + "' tool") }
+    if shell == "zsh" { return Result.Ok("compctl -k '(" + names + ")' tool") }
+    if shell == "fish" { return Result.Ok("complete -c tool -f -a '" + names + "'") }
+    return Result.Err("expected bash, zsh or fish")
+}
+fn suggestion(key: str, props: json.Doc) -> str {
+    var p = 1
+    while p > 0 and p + 1 < len(props.tape) {
+        let k = as_Some(json.string(props, p))
+        if len(k) == len(key) {
+            var diff = 0
+            for i in 0..len(k) { if k[i] != key[i] { diff += 1 } }
+            if diff <= 2 { return ", try --" + k }
+        }
+        p = next(props, p + 1)
+    }
+    return ""
+}
+fn arguments(entry: str) -> Result[str, str] {
+    let props = as_Ok(json.parse(get(get(entry, "inputSchema"), "properties")))
+    var out = "{"
+    var i = 1
+    while i < arg_count() {
+        let option = arg(i)
+        i += 1
+        if option == "--json" { continue }
+        if option == "--input" and out == "{" and i < arg_count() and (i + 1 == arg_count() or (i + 2 == arg_count() and arg(i + 1) == "--json")) {
+            return Result.Ok(arg(i))
+        }
+        if len(option) < 3 or not starts_with(option, "--") { return Result.Err("expected --field value") }
+        let key = option[2..len(option)]
+        let spec = raw(props, key)
+        if spec == "" { return Result.Err("unknown option " + option + suggestion(key, props)) }
+        if i == arg_count() { return Result.Err("missing value for " + option) }
+        let value = arg(i)
+        i += 1
+        let kind = string(spec, "type")
+        var encoded = json.quote(value)
+        if kind == "object" {
+            if not obj(value) { return Result.Err("expected JSON object for " + option) }
+            encoded = value
+        } else if kind == "integer" or kind == "boolean" {
+            let parsed = json.parse_limited(value, 32, 2)
+            if is_Err(parsed) { return Result.Err("expected " + kind + " for " + option) }
+            let v = as_Ok(move(parsed))
+            if (kind == "integer" and is_None(json.integer(v, 0))) or (kind == "boolean" and is_None(json.boolean(v, 0))) {
+                return Result.Err("expected " + kind + " for " + option)
+            }
+            encoded = value
+        }
+        if len(out) > 1 { out += "," }
+        out += json.quote(key) + ":" + encoded
+    }
+    return Result.Ok(out + "}")
+}
+pub fn command[R: Runner](runner: R, kit: Kit) -> Result[str, str] {
+    if arg_count() == 0 or arg(0) == "--help" or arg(0) == "help" or (arg_count() == 2 and arg(1) == "--help") {
+        return Result.Ok(usage(kit))
+    }
+    let name = arg(0)
+    if name == "--completions" and arg_count() == 2 { return completions(kit, arg(1)) }
+    if (name == "commands" or name == "schema") and (arg_count() == 1 or (arg_count() == 2 and arg(1) == "--json")) {
+        return Result.Ok(kit.catalog)
+    }
+    if name == "schema" and arg_count() == 2 {
+        let item = tool(kit, arg(1))
+        if item == "" { return Result.Err("unknown tool") }
+        return Result.Ok(item)
+    }
+    let entry = tool(kit, name)
+    if entry == "" { return Result.Err("unknown command " + name + ", try --help") }
+    let data = arguments(entry)?
+    return call(runner, kit, name, data)
+}

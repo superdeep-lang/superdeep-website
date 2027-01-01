@@ -1,0 +1,16 @@
+// One portable input. Types and constraints travel with both examples.
+// Numbers use canonical signed decimal, vectors use arrays of those numbers.
+@derive(Json)
+pub struct Input {
+    schema: int, kind: str, ordinal: int, seed: int, trials: int, trial: int,
+    low: int, high: int, limit: int, original: str, reduced: str, rule: str
+}
+
+pub fn decode(text: str) -> Result[Input, str] {
+    let input = Input.from_json(text)?
+    if input.schema != 1 or input.trial < 0 or input.trial >= input.trials or input.ordinal < 1 or len(input.rule) == 0 {
+        return Result.Err("incompatible generator schema or trial")
+    }
+    if input.to_json() != text { return Result.Err("noncanonical replay input") }
+    return Result.Ok(input)
+}

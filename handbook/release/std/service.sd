@@ -1,0 +1,136 @@
+// Run the same consumer example at the handler boundary or over HTTP.
+import std.time
+import std.fs
+import std.process
+import std.crypto
+import std.contract
+import std.http
+import std.net
+import std.tls
+
+pub trait Handler {
+    fn handle(inout self, request: http.Request) -> http.Response
+}
+
+pub fn exercise[H: Handler](inout handler: H, c: contract.Example) {
+    let req = contract.request(c)
+    let response = handler.handle(req)
+    contract.expect(c, response)
+}
+
+pub fn send(origin: str, ca: str, timeout_ms: int, c: contract.Example) -> Result[http.Response, str] {
+    let req = contract.request(c)
+    return http.request(req.method, origin + req.path, req.headers, req.body, ca, timeout_ms)
+}
+
+pub fn live(origin: str, ca: str, timeout_ms: int, c: contract.Example) {
+    let result = send(origin, ca, timeout_ms, c)
+    if is_Err(result) { fail(c.state + " " + c.method + " " + c.path + " " + as_Err(result)) }
+    let response = as_Ok(move(result))
+    contract.expect(c, response)
+}
+
+// A single-use, ordered transcript. Compare all declared fields and the
+// exact request body. Transport-added headers are allowed.
+pub struct Exchange { request: http.Request, status: int, json: str }
+pub struct Stub { calls: Vec[Exchange], next: int }
+
+pub fn stub() -> Stub { return Stub(Vec[Exchange](), 0) }
+
+impl Stub {
+    pub fn expect(inout self, move request: http.Request, status: int, body: str) {
+        push(inout self.calls, Exchange(move(request), status, body))
+    }
+    pub fn finish(self) {
+        if self.next != len(self.calls) { fail("missing outbound call") }
+    }
+}
+
+impl Handler for Stub {
+    pub fn handle(inout self, request: http.Request) -> http.Response {
+        let response = dispatch(self.calls, self.next, request)
+        self.next += 1
+        return move(response)
+    }
+}
+
+fn dispatch(calls: Vec[Exchange], index: int, request: http.Request) -> http.Response {
+    if index < 0 or index >= len(calls) {
+        fail("unexpected outbound " + request.method + " " + request.path)
+    }
+    if calls[index].request.method != request.method or calls[index].request.path != request.path {
+        fail("unexpected outbound " + request.method + " " + request.path)
+    }
+    for h in calls[index].request.headers {
+        if not http.unique_header(request.headers, h.name, h.value) { fail("outbound header mismatch " + h.name) }
+    }
+    if calls[index].request.body != request.body { fail("outbound body mismatch") }
+    let reply = http.json_response(calls[index].status, calls[index].json)
+    return as_Ok(move(reply))
+}
+
+// Report readiness only after bind. Bound both waiting for a peer and
+// reading its request, and close an accepted peer on a failed read.
+pub fn loopback() -> int {
+    let listener = as_Ok(net.listen("127.0.0.1", 0))
+    println(as_Ok(net.port(listener)))
+    flush()
+    return listener
+}
+
+pub fn loopback_tls(cert: str, key: str) -> tls.Listener {
+    let listener = as_Ok(tls.listen_tls("127.0.0.1", 0, cert, key))
+    println(as_Ok(tls.port(listener)))
+    flush()
+    return listener
+}
+
+pub struct Pending { fd: int, request: http.Request }
+
+pub async fn receive(listener: int, timeout_ms: int) -> Result[Pending, str] {
+    let fd = await net.async_accept(listener, timeout_ms)?
+    let incoming = await http.read_request(fd, timeout_ms)
+    if is_Err(incoming) {
+        net.close(fd)
+        return Result.Err(as_Err(incoming))
+    }
+    let req = as_Ok(move(incoming))
+    return Result.Ok(Pending(fd, move(req)))
+}
+
+pub async fn respond(fd: int, move response: http.Response, timeout_ms: int) -> Result[int, str] {
+    let sent = await http.write_response(fd, move(response), timeout_ms)
+    net.close(fd)
+    return sent
+}
+
+// Collect the same observations for a production handler and a test double.
+// Never record request bodies, credentials, URLs or query parameters.
+@derive(Json)
+pub struct Span { trace: str, operation: str, status: int, duration_ns: int, bytes: int }
+
+pub fn observe[H: Handler](inout h: H, req: http.Request, trace: str, operation: str, inout spans: Vec[Span]) -> http.Response {
+    let start = time.monotonic_ns()
+    let reply = h.handle(req)
+    push(inout spans, Span(trace, operation, reply.status, time.monotonic_ns() - start, len(reply.body)))
+    return move(reply)
+}
+
+// A pinned, optional curl provider for authenticated HTTP/2 GET. Require
+// the negotiated protocol and retain status separately from response bytes.
+pub fn get_h2(binary: str, digest: str, ca: str, url: str, cwd: str) -> Result[http.Response, str] {
+    if not starts_with(binary, "/") or not starts_with(ca, "/") or not starts_with(url, "https://") or not fs.is_file(binary) or not fs.is_file(ca) { return Result.Err("invalid HTTP/2 configuration") }
+    if crypto.sha256_hex(read_file(binary)) != digest { return Result.Err("HTTP/2 provider mismatch") }
+    var args = Vec[str]()
+    let options = ["-q", "--silent", "--globoff", "--http2", "--proto", "=https", "--max-time", "8", "--cacert", ca, "--write-out", "\n%{http_version} %{response_code}", "--url", url]
+    for opt in options { push(inout args, opt) }
+    let child = process.run_clean(binary, args, 9000, cwd)?
+    let output = child.stdout
+    let n = len(output)
+    if child.timed_out or child.code != 0 or n < 6 { return Result.Err("HTTP/2 provider failed") }
+    let suffix = output[n - 6..n]
+    if len(suffix) != 6 or suffix[0..3] != "\n2 " { return Result.Err("verified HTTP/2 required") }
+    let code = parse_int(suffix[3..6])
+    if code < 200 or code > 599 { return Result.Err("invalid final HTTP/2 status") }
+    return Result.Ok(http.status(code, output[0..n - 6]))
+}

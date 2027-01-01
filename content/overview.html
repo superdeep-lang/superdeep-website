@@ -2,9 +2,9 @@
   <div class="wrap score">
     <div class="section-intro">
       <div><div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div><h2>Superdeep <em>vs</em> Blood</h2></div>
-      <a class="inline" href="benchmarks/index.html">All 41 workloads <span>→</span></a>
+      <a class="inline" href="benchmarks/index.html">All 41 Mac workloads <span>→</span></a>
     </div>
-    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters. No Linux timings.</p>
+    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters.</p>
     <div class="tradeoffs">
       <a href="benchmarks/index.html#superdeep"><strong>Superdeep led on @sd_count@ workloads ↗</strong><span>Including cold and warm compiler checks, gzip, the ray tracer and SQL.</span></a>
       <a href="benchmarks/index.html#blood"><strong>Blood led on @blood_count@ workloads ↗</strong><span>Nested directories, inference, fresh and persistent HTTPS with eight clients, and particles on Bun.</span></a>
@@ -34,6 +34,11 @@
         </div>
       </div>
     </div>
-    <div class="summaryline"><span>@sd_count@ favor Superdeep</span><span>@blood_count@ favor Blood</span><span>@open_count@ inconclusive</span><span>@noise_count@ noisy</span><a href="reproduce/index.html">Reproduce the results ↗</a></div>
+    <div class="summaryline"><span>@sd_count@ favor Superdeep</span><span>@blood_count@ favor Blood</span><span>@open_count@ inconclusive</span><span>@noise_count@ noisy</span><a href="reproduce/index.html">Reproduce on Mac ↗</a></div>
+    <a class="linux-news" href="benchmarks/linux/index.html">
+      <strong>Linux x86-64 <span>Diagnostic</span></strong>
+      <span>Explore 41 workloads on a shared host. Release validation remains on hold.</span>
+      <b aria-hidden="true">↗</b>
+    </a>
   </div>
 </section>

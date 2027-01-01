@@ -1,60 +1,150 @@
-# Superdeep
+# Superdeep programming language
 
-Agent setup: https://superdeep-lang.org/start/0.1.0-alpha.1/agent.txt
-Skill: https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md
-Starters: https://superdeep-lang.org/build/
+> Documentation for Superdeep 0.1.0-alpha.1. Experimental use only. The binary kit supports Apple Silicon macOS. Linux source experiments remain unqualified. TLS and cryptography are unaudited.
 
-Superdeep 0.1.0-alpha.1 | Quick start for coding agents
+## Start here
 
-Use a fresh, writable folder. Preserve existing work. This is an experimental
-alpha. Work locally, use sample data and ask before installing anything.
-Do not publish the project or make global changes as part of setup.
+- [Documentation hub](https://superdeep-lang.org/docs/): Search the human-readable guides.
+- [Agent setup](https://superdeep-lang.org/start/0.1.0-alpha.1/agent.txt): Read the supported host, package checks and startup instructions before installing.
+- [Release skill](https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md): Editing and validation commands for the installed compiler.
+- [Project templates](https://superdeep-lang.org/build/): Pick a game, agent tool or local harness.
+- [Complete reference](https://superdeep-lang.org/llms-full.txt): All chapters and module declarations in reading order.
+- [Page manifest](https://superdeep-lang.org/docs/index.json): Version, revision, HTML links and Markdown links.
 
-1. Check the host and the exact compiler. Run deep --version and deep guide
-   skill if available. Use deep doctor --game --json for a game or deep doctor
-   --json for a tool. A release with the same number but missing these
-   commands needs the matching kit. Prefer a verified local kit if supplied.
+## Learn
 
-2. Use a native Apple Silicon Mac. Confirm Darwin arm64 with uname -sm.
-   Other hosts, including Linux cloud sessions, can design a level at
-   https://superdeep-lang.org/build/#level without installing. Ask for
-   a Mac workspace before compiling. Never run the Mac kit on Linux.
-   https://github.com/superdeep-lang/superdeep/releases/download/v0.1.0-alpha.1/superdeep-0.1.0-alpha.1-macos-arm64.zip
-   SHA-256 1b32f3395a6d577d29d250d861a56d1308dc3bf6c336e7aeaf31c3bf1f712c40
-   The kit is ad hoc signed and has no Apple notarization. If blocked,
-   stop and ask about building from source. Keep macOS protections in place.
-   Compare the downloaded ZIP with the SHA-256 above before extracting.
-   If no kit is available, use a prepared workspace or ask for the archive.
-   Do not guess a download URL or change the package manager configuration.
-   Native builds need Apple command line tools. The kit supplies wasm-ld.
+- [Your first Superdeep program](https://superdeep-lang.org/docs/first-program/index.md): Install the alpha, save a .sd file and run it from the terminal.
+- [Values, functions and loops](https://superdeep-lang.org/docs/values/index.md): Calculate the cost of a shopping basket with integers, functions and a loop.
+- [Ownership and error handling](https://superdeep-lang.org/docs/ownership/index.md): Borrow a vector, change it with inout and handle a missing value.
+- [Contracts and unit tests](https://superdeep-lang.org/docs/contracts/index.md): Specify a quota, find a bug and check the repair with a proof and a test.
+- [Build an agent tool](https://superdeep-lang.org/docs/first-tool/index.md): Generate a CLI, an MCP tool and an Agent2Agent operation from a typed function.
+- [Start with a coding agent](https://superdeep-lang.org/docs/coding-agents/index.md): Give your agent a versioned reference, a project brief and a verification checklist.
 
-3. From the extracted kit read START.txt and skills/superdeep/SKILL.md.
-   The starter script checks its files and only creates a fresh folder.
-   Choose sh start.sh game flight, sh start.sh tool toolkit or
-   sh start.sh app my-app for a new idea.
-   Select a client as the final argument when needed. To edit afterwards,
-   set export PATH="$PWD/bin:$PATH" from the kit root for this session.
-   With an existing compiler, run deep init flight --game or
-   deep init toolkit --agent or deep init my-app in an empty parent instead. For a supplied
-   source starter, use its existing project files directly.
+## Reference
 
-4. Open the project and read AGENTS.md. Implement the actual request in .sd.
-   A generated template is only the starting point. Keep original tests.
-   For a game run deep game again, check start, input, scoring and restart
-   and return play.html. For a tool run deep tools, deep tools --check,
-   deep check main.sd --json, deep verify main.sd --json --min-proofs 1,
-   deep test main.sd --release and deep build main.sd --release -o tool.
-   Exercise the new command and return a working invocation with its output.
-   For a fresh app add a contract and tests. Check, verify, test and run
-   main.sd with example inputs.
-   State what ran, what was proven and any checks you skipped.
+- [Language reference](https://superdeep-lang.org/docs/language/index.md): Look up functions, types, generics, ownership, expressions, contracts, traits and async code.
+- [Command reference](https://superdeep-lang.org/docs/commands/index.md): Read the full command inventory and options from the matching deep compiler.
+- [Standard library](https://superdeep-lang.org/docs/standard-library/index.md): Browse the modules shipped with Superdeep and inspect their public declarations.
+- [Collections and callbacks](https://superdeep-lang.org/docs/collections-and-callbacks/index.md): Use vectors, owned trees, closures and heterogeneous collections.
+- [JSON](https://superdeep-lang.org/docs/json/index.md): Parse documents, inspect values and work with typed JSON data.
+- [Regular expressions](https://superdeep-lang.org/docs/regex/index.md): Compile byte patterns, match input and bound search work.
+- [Packages and verification records](https://superdeep-lang.org/docs/packages/index.md): Create local libraries, manage dependencies and verify offline packages.
+- [Files, processes and sockets](https://superdeep-lang.org/docs/system/index.md): Use operating system modules, TCP, timers, HTTP and local storage.
+- [Threads and streams](https://superdeep-lang.org/docs/threads-and-streams/index.md): Work with thread handles, channels, stream processing and terminal input.
 
+## Agent tools
 
-For a coding agent harness or verification harness use the corresponding
-source ZIP from the project picker. The prompt includes its SHA-256.
-Check it before extracting. These two projects replace the generic starter
-in step 3. With the kit on PATH, enter the project and read README.md.
-Run sh run.sh in a new copy. Keep the checker and its original cases intact.
-The coding editor uses Python 3.11+ and loopback ports. Its default model
-is scripted. Only use live Ollama on explicit request. The verification
-harness uses the compiler without a model. Keep all session files private.
+- [Generated agent tools](https://superdeep-lang.org/docs/agent-tools/index.md): Explore the local toolkit, supported protocols, schemas and coding loop.
+- [Offline agent commands](https://superdeep-lang.org/docs/offline-tools/index.md): Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.
+- [Project setup for coding agents](https://superdeep-lang.org/docs/starter-skill/index.md): Follow the offline skill from the alpha kit to build a game, generate a tool and check edits.
+- [Local gateway](https://superdeep-lang.org/docs/gateway/index.md): Run background tasks with approval, polling and cancellation.
+- [MCP profiles](https://superdeep-lang.org/docs/mcp/index.md): Review the supported Model Context Protocol transports and operations.
+- [MCP event streams](https://superdeep-lang.org/docs/mcp-events/index.md): Read finite streams and resume from a cursor.
+- [Verifying agent edits](https://superdeep-lang.org/docs/verified-edits/index.md): Check proposed tool calls and give an agent bounded opportunities to revise.
+- [JSON diagnostics](https://superdeep-lang.org/docs/cli-json/index.md): Read machine-readable compiler results and verification reports.
+- [Agent language guide](https://superdeep-lang.org/docs/skill/index.md): Use the release skill for editing, ownership, libraries and repairs.
+
+## Verification
+
+- [Test suites and QA](https://superdeep-lang.org/docs/qa/index.md): Run isolated checks, generate cases and evaluate mutations with deep qa.
+- [Replaying failures](https://superdeep-lang.org/docs/replay/index.md): Save failing cases and reproduce them before and after an edit.
+- [Repair evaluation](https://superdeep-lang.org/docs/repair/index.md): Protect tests, enforce repair scope and measure repeated attempts.
+- [Verification policies](https://superdeep-lang.org/docs/verification-policies/index.md): Define fairness rules, expectations and acceptance policies.
+- [Model checking](https://superdeep-lang.org/docs/model-checking/index.md): Explore finite state spaces and reproduce a failing schedule.
+- [Application testing](https://superdeep-lang.org/docs/application-testing/index.md): Exercise MCP servers, recovery behaviour and filesystem scans.
+- [Service verification](https://superdeep-lang.org/docs/service-verification/index.md): Check responses and stored effects after failures, retries and recovery.
+- [Browser testing](https://superdeep-lang.org/docs/browser-testing/index.md): Drive a browser, inspect page state and compare screenshots.
+
+## Compilation
+
+- [Compiler architecture](https://superdeep-lang.org/docs/compiler/index.md): Follow a Superdeep program from parsing to native code.
+- [Incremental compilation](https://superdeep-lang.org/docs/incremental-builds/index.md): Get fast editor feedback and understand which edits invalidate cached work.
+- [Native backends](https://superdeep-lang.org/docs/backends/index.md): Select direct emission or LLVM and inspect backend limitations.
+- [C, Python and TypeScript bindings](https://superdeep-lang.org/docs/native/index.md): Export a shared library and call compiled Superdeep functions.
+- [Math, SIMD and C imports](https://superdeep-lang.org/docs/simd-and-c/index.md): Use vector operations, reductions and C declarations.
+- [GPU compute](https://superdeep-lang.org/docs/gpu/index.md): Identify the compute device and work with portable kernels and buffers.
+- [WebAssembly](https://superdeep-lang.org/docs/webassembly/index.md): Build Wasm modules and integrate them with host applications.
+
+## Services
+
+- [Project checks and services](https://superdeep-lang.org/docs/project-checks/index.md): Configure project checks and local service workflows.
+- [Tracing and HTTP services](https://superdeep-lang.org/docs/services/index.md): Trace requests, make HTTP/2 calls and connect to PostgreSQL.
+- [PostgreSQL parameters](https://superdeep-lang.org/docs/postgres/index.md): Bind text values to SQL parameters over a local connection.
+- [Optional AWS-LC transport](https://superdeep-lang.org/docs/aws-lc/index.md): Review the experimental Linux transport and its limitations.
+
+## Examples
+
+- [Database example](https://superdeep-lang.org/docs/sdeepdb/index.md): Explore the sdeepdb application, its storage model and test workflow.
+- [Compression from Python](https://superdeep-lang.org/docs/flate/index.md): Call the Superdeep decoder from a Python program.
+- [Migrating a Python hot path](https://superdeep-lang.org/docs/migrate/index.md): Keep the Python application and move a performance-sensitive loop into Superdeep.
+- [A command-line jobs tool](https://superdeep-lang.org/docs/pycli/index.md): Compare the Python CLI with its Superdeep implementation.
+- [Particle simulation](https://superdeep-lang.org/docs/wasm-demo/index.md): Explore the verified Drift example in WebAssembly.
+- [Superdeep frontend](https://superdeep-lang.org/docs/selfhost/index.md): Explore the experimental frontend written in Superdeep.
+
+## Project
+
+- [Installation and source builds](https://superdeep-lang.org/docs/install/index.md): Install the Apple Silicon alpha and review prerequisites for source builds.
+- [Security guidance](https://superdeep-lang.org/docs/security/index.md): Review alpha limitations and the private reporting process.
+- [Threat model](https://superdeep-lang.org/docs/threat-model/index.md): Understand the trust assumptions around code, tools and build inputs.
+- [Release notes](https://superdeep-lang.org/docs/changelog/index.md): Read the changes in the Superdeep alpha.
+- [Contributing](https://superdeep-lang.org/docs/contributing/index.md): Prepare a change, run checks and follow the contribution process.
+- [Compiler development](https://superdeep-lang.org/docs/development/index.md): Find source files and run regression checks from the release checkout.
+- [Release validation](https://superdeep-lang.org/docs/validation/index.md): Review compiler tests, platform checks and evidence requirements.
+- [Code of conduct](https://superdeep-lang.org/docs/conduct/index.md): Read the community guidelines and reporting process.
+- [Credits and notices](https://superdeep-lang.org/docs/notices/index.md): Review the licence and third-party attributions.
+- [Release overview](https://superdeep-lang.org/docs/overview/index.md): Read the project introduction and original quick start.
+- [Release guide index](https://superdeep-lang.org/docs/guide-index/index.md): Browse the release documentation by engineering task.
+
+## Standard library
+
+- [std.a2a](https://superdeep-lang.org/docs/std-a2a/index.md): Agent cards, messages and Agent2Agent request dispatch.
+- [std.adapter](https://superdeep-lang.org/docs/std-adapter/index.md): Exchange structured requests and responses with a subprocess.
+- [std.agent](https://superdeep-lang.org/docs/std-agent/index.md): Models, policies, verification and bounded tool calls.
+- [std.agenthost](https://superdeep-lang.org/docs/std-agenthost/index.md): Run or serve generated agent tools.
+- [std.bytes](https://superdeep-lang.org/docs/std-bytes/index.md): Build byte strings with a growable buffer.
+- [std.cli](https://superdeep-lang.org/docs/std-cli/index.md): Declare command options and parse arguments.
+- [std.contract](https://superdeep-lang.org/docs/std-contract/index.md): Describe operations, examples and expected responses.
+- [std.core](https://superdeep-lang.org/docs/std-core/index.md): Core types, file input and primitive string helpers.
+- [std.crypto](https://superdeep-lang.org/docs/std-crypto/index.md): Digests, message authentication and random bytes. Unaudited in this alpha.
+- [std.dbtest](https://superdeep-lang.org/docs/std-dbtest/index.md): Database fixtures, interruption and recovery checks.
+- [std.env](https://superdeep-lang.org/docs/std-env/index.md): Read environment variables and the working directory.
+- [std.explore](https://superdeep-lang.org/docs/std-explore/index.md): Explore finite graphs, schedules and refinement checks.
+- [std.flate](https://superdeep-lang.org/docs/std-flate/index.md): Compress and decode DEFLATE and gzip streams.
+- [std.fs](https://superdeep-lang.org/docs/std-fs/index.md): File operations and directory traversal.
+- [std.gpu](https://superdeep-lang.org/docs/std-gpu/index.md): Compute devices, buffers and kernel dispatch.
+- [std.http](https://superdeep-lang.org/docs/std-http/index.md): HTTP requests, response parsing and routing.
+- [std.io](https://superdeep-lang.org/docs/std-io/index.md): Open files and read buffered streams.
+- [std.jobs](https://superdeep-lang.org/docs/std-jobs/index.md): Create, record and retrieve task state.
+- [std.json](https://superdeep-lang.org/docs/std-json/index.md): Parse JSON and navigate typed values.
+- [std.load](https://superdeep-lang.org/docs/std-load/index.md): Measure repeated work and summarise latency samples.
+- [std.map](https://superdeep-lang.org/docs/std-map/index.md): Store and retrieve values by key.
+- [std.math](https://superdeep-lang.org/docs/std-math/index.md): Numeric functions and angle conversion.
+- [std.mcp](https://superdeep-lang.org/docs/std-mcp/index.md): Model Context Protocol messages and sessions.
+- [std.mcpkit](https://superdeep-lang.org/docs/std-mcpkit/index.md): MCP request handling, events and delivery.
+- [std.model](https://superdeep-lang.org/docs/std-model/index.md): State machine checks and schedules.
+- [std.mutation](https://superdeep-lang.org/docs/std-mutation/index.md): Evaluate whether tests detect deliberate changes.
+- [std.native](https://superdeep-lang.org/docs/std-native/index.md): Native C imports and opaque pointers.
+- [std.net](https://superdeep-lang.org/docs/std-net/index.md): Network sockets and asynchronous communication.
+- [std.ollama](https://superdeep-lang.org/docs/std-ollama/index.md): Use a local model for a coding loop.
+- [std.path](https://superdeep-lang.org/docs/std-path/index.md): Join and inspect filesystem paths.
+- [std.postgres](https://superdeep-lang.org/docs/std-postgres/index.md): PostgreSQL connections and parameter binding.
+- [std.process](https://superdeep-lang.org/docs/std-process/index.md): Start processes and handle output and timeouts.
+- [std.prop](https://superdeep-lang.org/docs/std-prop/index.md): Property testing and generated cases.
+- [std.qa](https://superdeep-lang.org/docs/std-qa/index.md): Run checks and record test outcomes.
+- [std.regex](https://superdeep-lang.org/docs/std-regex/index.md): Compile byte patterns and find matches.
+- [std.reliability](https://superdeep-lang.org/docs/std-reliability/index.md): Estimate pass rates from repeated trials.
+- [std.replay](https://superdeep-lang.org/docs/std-replay/index.md): Preserve failure evidence for later runs.
+- [std.service](https://superdeep-lang.org/docs/std-service/index.md): Instrument calls and test service behaviour.
+- [std.set](https://superdeep-lang.org/docs/std-set/index.md): Set membership and updates.
+- [std.sim](https://superdeep-lang.org/docs/std-sim/index.md): Simulated clocks, worlds and event scheduling.
+- [std.simd](https://superdeep-lang.org/docs/std-simd/index.md): Vector types, lane operations and block sizes.
+- [std.sync](https://superdeep-lang.org/docs/std-sync/index.md): Channels, mutexes and atomic integers.
+- [std.thread](https://superdeep-lang.org/docs/std-thread/index.md): Spawn and join worker threads.
+- [std.time](https://superdeep-lang.org/docs/std-time/index.md): Read clocks, measure durations and sleep.
+- [std.tls](https://superdeep-lang.org/docs/std-tls/index.md): Experimental transport connections and listeners. Unaudited in this alpha.
+- [std.toolkit](https://superdeep-lang.org/docs/std-toolkit/index.md): Run tools and inspect structured results.
+- [std.tty](https://superdeep-lang.org/docs/std-tty/index.md): Terminal mode, input and window size.
+- [std.ui](https://superdeep-lang.org/docs/std-ui/index.md): Drive browser interactions and inspect the page.
+- [std.visual](https://superdeep-lang.org/docs/std-visual/index.md): Decode screenshots and compare pixels.
+- [std.webdriver](https://superdeep-lang.org/docs/std-webdriver/index.md): Manage WebDriver sessions and commands.
+- [std.ws](https://superdeep-lang.org/docs/std-ws/index.md): WebSocket frames, streams and transport.

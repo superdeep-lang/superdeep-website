@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/repair/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>Repair evaluation · Superdeep documentation</title>
+  <meta name="description" content="Protect tests, enforce repair scope and measure repeated attempts.">
+  <meta property="og:title" content="Repair evaluation · Superdeep documentation">
+  <meta property="og:description" content="Protect tests, enforce repair scope and measure repeated attempts.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/repair/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Repair evaluation · Superdeep documentation">
+  <meta name="twitter:description" content="Protect tests, enforce repair scope and measure repeated attempts.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/repair/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"Repair evaluation · Superdeep documentation","url":"https://superdeep-lang.org/docs/repair/","description":"Protect tests, enforce repair scope and measure repeated attempts.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details open><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html' aria-current='page'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#start-with-a-runnable-suite'>Start with a runnable suite</a><a href='#capture-evidence-before-making-a-repair'>Capture evidence before making a repair</a><a href='#design-a-state-machine'>Design a state machine</a><a href='#see-exactly-what-the-tests-detect'>See exactly what the tests detect</a><a href='#report-repeated-trials-honestly'>Report repeated trials honestly</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Verification</a><span>0.1.0-alpha.1</span></div>
+  <h1>Repair evaluation</h1>
+  <p class="doc-lede">Protect tests, enforce repair scope and measure repeated attempts.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p>Superdeep includes bounded state-machine checks, mutation testing, a protected repair command and repeated trials. They ship in <code>deep</code>. The check logic runs in <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/apps/qa/campaign.sd'>Superdeep</a>. The compiler supplies the loaded source files and lexical token boundaries. No additional package or runtime service is needed.</p>
+<h2 id='start-with-a-runnable-suite'>Start with a runnable suite<a href='#start-with-a-runnable-suite' aria-label='Link to section'>#</a></h2>
+<p>From a clean checkout, build once and run the controls.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>cargo build --release --locked --offline
+export PATH=&quot;$PWD/target/release:$PATH&quot;
+deep qa tests/step28.sd --isolated --json
+deep qa --mutate tests/step28.sd examples/verification/stock.sd --function charge
+deep qa --trials tests/step28.sd 5 2 --json
+</code></pre></div>
+<p>For a complete demonstration, run the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step28.py'>acceptance harness</a>. It edits disposable copies, rejects deliberately bad candidates and retains the reports. Use a fresh output directory.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>python3 -B tests/step28.py target/release/deep --output build/repair-demo
+</code></pre></div>
+<p>Read <code>original.json</code>, <code>failure.json</code>, <code>policy.json</code>, <code>good-repair.json</code> and <code>survivor.json</code> in that directory. The demonstration's policy paths are relative to its temporary project. The sequence below reproduces the repair from scratch without Python.</p>
+<h2 id='capture-evidence-before-making-a-repair'>Capture evidence before making a repair<a href='#capture-evidence-before-making-a-repair' aria-label='Link to section'>#</a></h2>
+<p>Use a disposable checkout for this exercise. Keep the tool and test policy under reviewer control. In production, preserve the hashes in a separate trusted system before handing the editable implementation to an agent.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>set -eu
+repo=$PWD
+export PATH=&quot;$repo/target/release:$PATH&quot;
+demo=$(mktemp -d)
+cd &quot;$demo&quot;
+mkdir -p tests examples/verification examples/browser/goldens
+cp &quot;$repo/tests/step28.sd&quot; tests/
+cp &quot;$repo/examples/browser/goldens/mobile.png&quot; examples/browser/goldens/
+stock=examples/verification/stock.sd
+sed &#39;s/observed &gt; 0 and current &gt; 0/observed &gt; 0/&#39; &quot;$repo/$stock&quot; &gt; &quot;$stock&quot;
+rc=0
+deep qa tests/step28.sd --isolated --save failure.json --json &gt; original.json || rc=$?
+test &quot;$rc&quot; -eq 1
+</code></pre></div>
+<p>The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step28.sd'>suite</a> models two buyers and the last available item. It checks the real <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/verification/stock.sd'>commit operation</a> after each scheduled action. The saved failure is <code>invariant/sold-twice</code>. The seed 42 path <code>[0,4,1,3,4,4,2]</code> reduces to <code>[0,1,3,2]</code>. The buyers both read stock, then B commits before A. Three unrelated actions disappear. The implementation must check current inventory at commit time.</p>
+<p>Review the failing input, unaffected tests, contract declarations, proof counts and mutation expectations. The demo uses two user obligations and the five known <code>charge</code> mutants from the reviewed reference. The following shell block continues in the same disposable directory.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>review_digest() { shasum -a 256 &quot;$1&quot; | cut -d &#39; &#39; -f 1; }
+cat &gt;policy.json &lt;&lt;POLICY
+{
+  &quot;schema&quot;: 1,
+  &quot;baseline&quot;: &quot;failure.json&quot;,
+  &quot;baseline_sha256&quot;: &quot;$(review_digest failure.json)&quot;,
+  &quot;editable&quot;: &quot;examples/verification/stock.sd&quot;,
+  &quot;min_user_proofs&quot;: 2,
+  &quot;protected&quot;: [
+    {&quot;file&quot;:&quot;tests/step28.sd&quot;,&quot;sha256&quot;:&quot;$(review_digest tests/step28.sd)&quot;},
+    {&quot;file&quot;:&quot;examples/browser/goldens/mobile.png&quot;,&quot;sha256&quot;:&quot;$(review_digest examples/browser/goldens/mobile.png)&quot;}
+  ],
+  &quot;mutation&quot;: true,
+  &quot;function&quot;: &quot;charge&quot;,
+  &quot;min_mutants&quot;: 5,
+  &quot;max_survivors&quot;: 0
+}
+POLICY
+approved=$(review_digest policy.json)
+cp &quot;$repo/$stock&quot; &quot;$stock&quot;
+deep qa --verify-repair tests/step28.sd policy.json &quot;$approved&quot; --json &gt; repaired.json
+deep qa tests/step28.sd --isolated --replay failure.json --release
+cd &quot;$repo&quot;
+</code></pre></div>
+<p>A trusted run must use the previously approved policy digest. Recomputing it from an agent's candidate defeats that protection. The reviewed policy pins a failing baseline, one editable module, the suite, all other imported user sources and any listed additional files. Use project-relative paths from the common working directory. A protected PNG is checked for equality with the approved bytes. Run the <a href='../../docs/browser-testing/index.html'>live browser gate</a> separately to verify rendered behavior.</p>
+<h3 id='what-must-pass'>What must pass<a href='#what-must-pass' aria-label='Link to section'>#</a></h3>
+<ol start='1'><li>The policy, original snapshot, protected sources and listed assets must match their digests. The host loads the candidate and copies the source tree to a temporary directory. The report identifies that candidate by a digest of file names and source hashes.</li>
+<li>The original baseline must contain a failed replayable case. In each of debug, <code>--fast</code> and <code>--release</code> the coordinator replays the saved original and reduced examples, checks token consumption and compares contract fingerprints. An incompatible schedule fails closed.</li>
+<li>The full suite runs afresh in each mode. Required test identities and counts must agree with the baseline. A missing case, weakened test, skip, crash, timeout, proof failure or incomplete result blocks approval. Every reported source, package and embedded obligation must discharge. The reviewed user proof floor must be met.</li>
+<li>When enabled, the mutation campaign must meet the minimum inventory and stay within the prior survivor count. A new survivor above zero blocks the example policy. Set <code>mutation</code> to <code>false</code>, <code>function</code> to <code>&quot;&quot;</code> and both counts to 0 when the policy has no mutation requirement.</li>
+<li>Protected files are checked again before acceptance. Keep the original and candidate reports even on failure.</li>
+</ol><p>This first protected workflow accepts an explicit local suite and one editable implementation file. Use a complete <code>--isolated --save</code> run with default provider and selection. The command does not reproduce external adapter side effects or accept a filtered run as full evidence. Workspaces and child processes isolate state. Use a trusted runner and OS-level isolation for untrusted code. The runner cannot establish who approved a hash, prevent changes to its own binary or prove arbitrary program behavior.</p>
+<h2 id='design-a-state-machine'>Design a state machine<a href='#design-a-state-machine' aria-label='Link to section'>#</a></h2>
+<p>Implement <a href='../../docs/std-model/index.html'><code>model.Machine</code></a> on a type holding the real state and reference state. <code>reset</code> restores both. <code>enabled</code> defines a precondition for each integer action. <code>step</code> executes one action and returns a stable name for a failed postcondition. <code>invariant</code> checks the initial state and every successful transition. Return the empty string for success. Use a nonempty printable ASCII rule name without spaces for failure.</p>
+<p><code>model.check(inout machine, size, seed, trials, depth)</code> ranks the enabled actions with a deterministic seeded generator. Action IDs range from 0 through <code>size - 1</code>. Size and maximum depth range from 1 through 256. No enabled action ends that trial. Express deadlock as an invariant when it is a defect. Keep reset and transitions deterministic.</p>
+<p>On failure the runner rechecks the original sequence and attempts chunk deletions down to individual actions. It retains the same named rule and rejects disabled or premature paths. The result is minimal under a single deletion. A shorter unrelated failure can exist. This is bounded exploration of explicit schedules. Real thread scheduling, data races and exhaustive state-space proofs still need separate checks.</p>
+<h2 id='see-exactly-what-the-tests-detect'>See exactly what the tests detect<a href='#see-exactly-what-the-tests-detect' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>deep qa --mutate examples/verification/weak.sd examples/verification/stock.sd --function charge --json
+</code></pre></div>
+<p>This command intentionally exits 1. The empty-order assertion catches one of five changes. The strong suite catches all five. Omit <code>--function</code> to target supported functions throughout the named loaded module. <a href='../../docs/std-mutation/index.html'><code>std.mutation</code></a> uses compiler token offsets, skips ordinary string contents, comments, test bodies and <code>main</code> and applies one source change at a time. Supported changes include boundary and equality swaps, arithmetic signs, logical operators, boolean literals and simple dropped compound updates. Complex expressions can yield invalid mutants. No test coverage percentage is involved.</p>
+<p>The original must pass. Each change runs the full suite with isolated child processes. <code>--timeout-ms</code> sets the per-case deadline, default 30000. A separate invocation limit allows another 60 seconds for compilation and coordination. One campaign accepts 1 through 512 sites. A failed test provides a kill witness. Passing mutants survive. Invalid, timed-out and incomplete mutants block a complete verdict. Review equivalent mutants manually. A survivor can indicate equivalent code or a missing assertion. Reports include the file, line, byte column, operator, old and new text and witness for each mutant.</p>
+<h2 id='report-repeated-trials-honestly'>Report repeated trials honestly<a href='#report-repeated-trials-honestly' aria-label='Link to section'>#</a></h2>
+<p><code>deep qa --trials SUITE.sd N K --json</code> creates a fresh isolated QA run per trial and retains each outcome. It accepts <code>1 ≤ K ≤ N ≤ 1000</code>. An incomplete run withholds the estimates. A failed trial keeps the command red even if some trials succeed.</p>
+<p>For <code>c</code> successes among <code>n</code> trials, <a href='../../docs/std-reliability/index.html'><code>std.reliability</code></a> estimates the two probabilities by sampling k distinct trials uniformly.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Measure</th><th>Estimate</th><th>Question</th></tr></thead><tbody><tr><td><code>pass@k</code></td><td><code>1 − C(n−c,k)/C(n,k)</code></td><td>Did at least one succeed?</td></tr><tr><td><code>pass^k</code></td><td><code>C(c,k)/C(n,k)</code></td><td>Did all succeed?</td></tr></tbody></table></div><p>With 3 successes in 5 and k = 2, the estimates are 0.9 and 0.3. These are separate statistics. Repeating a fixed seed measures repeatability. Independent agent success claims require independently obtained trials under matching conditions. The CLI cannot infer that independence. Use <code>reliability.estimate</code> directly with the counts from those trials.</p>
+<p>Exit 0 denotes a complete pass. Exit 1 denotes a failing trial or a standalone mutation campaign with survivors. Exit 2 indicates a blocked campaign, including a rejected repair. Read <code>reason</code> and the individual gate outcomes.</p>
+</div>
+  <div class="turn"><a href='../replay/index.html'><small>← Previous</small>Replaying failures</a><a href='../verification-policies/index.html'><small>Next →</small>Verification policies</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

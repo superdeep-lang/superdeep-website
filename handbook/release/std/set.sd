@@ -1,0 +1,23 @@
+import std.map
+
+pub struct Set[K] { entries: Map[K, bool] }
+
+pub fn new[K]() -> Set[K] { return Set[K](map.new[K, bool]()) }
+
+pub fn insert[K](inout s: Set[K], key: K) -> bool {
+    return is_None(map.exchange(inout s.entries, key, true))
+}
+
+pub fn remove[K](inout s: Set[K], key: K) -> bool {
+    return is_Some(map.remove(inout s.entries, key))
+}
+
+pub fn contains[K](s: Set[K], key: K) -> bool {
+    return map.contains(s.entries, key)
+}
+
+pub fn len[K](s: Set[K]) -> int { return map.count(s.entries) }
+
+pub fn clear[K](inout s: Set[K]) { map.clear(inout s.entries) }
+
+pub fn keys[K](s: Set[K]) -> Vec[K] { return map.keys(s.entries) }

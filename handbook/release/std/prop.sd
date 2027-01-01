@@ -1,0 +1,328 @@
+import std.replay
+
+// One explicit seed per run. Trial numbers are zero based. Bounds on
+// integer values and generated lengths are inclusive.
+pub struct Rng { state: int }
+pub fn seed(n: int) -> Rng { return Rng(n) }
+
+fn next(inout rng: Rng) -> u64 {
+    rng.state += 6364136223846793005
+    return u64(hash(rng.state))
+}
+
+// Preserve unsigned sampling over the full 64-bit domain while making
+// the positive divisor explicit to the signed integer proof engine.
+fn remainder(n: u64, width: u64) -> u64 {
+    let d = int(width)
+    if d < 0 { return if n >= width { n - width } else { n } }
+    assert(d > 0)
+    if int(n) >= 0 { return u64(int(n) % d) }
+    // n = 2 * (n >> 1) + low bit. The reconstructed value is < 2*d.
+    let r = u64(int(n >> u64(1)) % d) * u64(2) + (n & u64(1))
+    return if r >= width { r - width } else { r }
+}
+
+pub fn int_range(inout rng: Rng, low: int, high: int) -> int {
+    if low > high { fail("reversed range") }
+    let width = u64(high - low + 1)
+    var n = next(inout rng)
+    if width == u64(0) { return int(n) }
+    let cutoff = remainder(u64(0) - width, width)
+    while n < cutoff { n = next(inout rng) }
+    return low + int(remainder(n, width))
+}
+
+pub fn bool(inout rng: Rng) -> bool { return int_range(inout rng, 0, 1) == 1 }
+
+fn byte(n: int) -> str {
+    let alphabet = "\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1a\x1b\x1c\x1d\x1e\x1f\x20\x21\x22\x23\x24\x25\x26\x27\x28\x29\x2a\x2b\x2c\x2d\x2e\x2f\x30\x31\x32\x33\x34\x35\x36\x37\x38\x39\x3a\x3b\x3c\x3d\x3e\x3f\x40\x41\x42\x43\x44\x45\x46\x47\x48\x49\x4a\x4b\x4c\x4d\x4e\x4f\x50\x51\x52\x53\x54\x55\x56\x57\x58\x59\x5a\x5b\x5c\x5d\x5e\x5f\x60\x61\x62\x63\x64\x65\x66\x67\x68\x69\x6a\x6b\x6c\x6d\x6e\x6f\x70\x71\x72\x73\x74\x75\x76\x77\x78\x79\x7a\x7b\x7c\x7d\x7e\x7f\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8a\x8b\x8c\x8d\x8e\x8f\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9a\x9b\x9c\x9d\x9e\x9f\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7\xa8\xa9\xaa\xab\xac\xad\xae\xaf\xb0\xb1\xb2\xb3\xb4\xb5\xb6\xb7\xb8\xb9\xba\xbb\xbc\xbd\xbe\xbf\xc0\xc1\xc2\xc3\xc4\xc5\xc6\xc7\xc8\xc9\xca\xcb\xcc\xcd\xce\xcf\xd0\xd1\xd2\xd3\xd4\xd5\xd6\xd7\xd8\xd9\xda\xdb\xdc\xdd\xde\xdf\xe0\xe1\xe2\xe3\xe4\xe5\xe6\xe7\xe8\xe9\xea\xeb\xec\xed\xee\xef\xf0\xf1\xf2\xf3\xf4\xf5\xf6\xf7\xf8\xf9\xfa\xfb\xfc\xfd\xfe\xff"
+    assert(n >= 0 and n + 1 > n and n + 1 <= len(alphabet))
+    return alphabet[n..n + 1]
+}
+
+fn string(inout rng: Rng, size: int, low: int, high: int) -> str {
+    if size < 0 { fail("negative string length") }
+    var s = ""
+    for i in 0..size { s += byte(int_range(inout rng, low, high)) }
+    return s
+}
+
+pub fn ascii_str(inout rng: Rng, size: int) -> str { return string(inout rng, size, 32, 126) }
+pub fn bytes(inout rng: Rng, size: int) -> str { return string(inout rng, size, 0, 255) }
+
+pub fn vec_int(inout rng: Rng, size: int, low: int, high: int) -> Vec[int] {
+    if size < 0 { fail("negative vector length") }
+    if low > high { fail("reversed range") }
+    var values = Vec[int]()
+    for i in 0..size { push(inout values, int_range(inout rng, low, high)) }
+    return move(values)
+}
+
+pub trait Property[T] { fn holds(self, input: T) -> bool }
+
+// Binary search toward zero. Retain only candidates which also fail.
+pub fn shrink_int[P: Property[int]](p: P, input: int) -> int {
+    return toward(p, input, 0)
+}
+
+// The point nearest zero never lies outside the generator's domain.
+// With a same-sign endpoint the signed distance cannot overflow.
+fn origin(low: int, high: int) -> int {
+    if low > 0 { return low }
+    if high < 0 { return high }
+    return 0
+}
+
+fn toward[P: Property[int]](p: P, input: int, target: int) -> int {
+    if not p.holds(target) { return target }
+    var good = target
+    var bad = input
+    while bad - good > 1 or bad - good < -1 {
+        let mid = good + (bad - good) / 2
+        if p.holds(mid) { good = mid } else { bad = mid }
+    }
+    return bad
+}
+
+// Try large contiguous deletions first. Revisit earlier offsets after
+// each successful deletion, ending at a single-element fixed point.
+pub fn shrink_str[P: Property[str]](p: P, input: str) -> str {
+    var s = input
+    var width = len(s)
+    while width > 0 {
+        var i = 0
+        while i + width <= len(s) {
+            let trial = s[0..i] + s[i + width..len(s)]
+            if p.holds(trial) { i += 1 }
+            else { s = trial i = 0 }
+        }
+        width = width / 2
+    }
+    return s
+}
+
+fn without(v: Vec[int], start: int, width: int) -> Vec[int] {
+    var result = Vec[int]()
+    for i in 0..len(v) {
+        if i < start or i >= start + width { push(inout result, v[i]) }
+    }
+    return move(result)
+}
+
+pub fn shrink_vec[P: Property[Vec[int]]](p: P, input: Vec[int]) -> Vec[int] {
+    return toward_vec(p, input, 0)
+}
+
+fn toward_vec[P: Property[Vec[int]]](p: P, input: Vec[int], target: int) -> Vec[int] {
+    var v = without(input, 0, 0)
+    var width = len(v)
+    while width > 0 {
+        var i = 0
+        while i + width <= len(v) {
+            let trial = without(v, i, width)
+            if p.holds(trial) { i += 1 }
+            else { v = move(trial) i = 0 }
+        }
+        width = width / 2
+    }
+    for i in 0..len(v) {
+        var bad = v[i]
+        v[i] = target
+        if p.holds(v) {
+            var good = target
+            while bad - good > 1 or bad - good < -1 {
+                let mid = good + (bad - good) / 2
+                v[i] = mid
+                if p.holds(v) { good = mid } else { bad = mid }
+            }
+            v[i] = bad
+        }
+    }
+    return move(v)
+}
+
+// The dispatcher supplies the saved example separately from application
+// arguments. A numbered invocation distinguishes repeated checks in a test.
+fn begin(kind: str, initial: int, trials: int, low: int, high: int, limit: int) -> replay.Input {
+    if trials <= 0 { fail("property trials must be positive") }
+    if low > high { fail("reversed range") }
+    let ordinal = qa_next()
+    let token = qa_arg(0)
+    if len(token) > 0 {
+        match replay.decode(token) {
+            Err(reason) => { fail("SDEEP_INCOMPATIBLE " + reason) }
+            Ok(saved) => {
+                if saved.ordinal == ordinal {
+                    if saved.kind != kind or saved.seed != initial or saved.trials != trials or saved.low != low or saved.high != high or saved.limit != limit {
+                        fail("SDEEP_INCOMPATIBLE generator configuration changed")
+                    }
+                    return saved
+                }
+            }
+        }
+    }
+    return replay.Input(1, kind, ordinal, initial, trials, -1, low, high, limit, "", "", "")
+}
+
+fn record(data: replay.Input, trial: int, original: str, reduced: str, rule: str) {
+    if data.ordinal > 0 {
+        let entry = replay.Input(1, data.kind, data.ordinal, data.seed, data.trials, trial, data.low, data.high, data.limit, original, reduced, rule)
+        qa_record("\x01" + entry.to_json())
+    }
+    fail(f"seed={data.seed} trial={trial} input={reduced}")
+}
+
+fn outcome(saved: replay.Input, first: bool, second: bool) {
+    qa_record("\x01" + saved.to_json())
+    if not first or not second {
+        fail(f"rule={saved.rule} original={saved.original} passed={first} reduced={saved.reduced} passed={second}")
+    }
+}
+
+fn scalar(data: replay.Input, text: str) -> int {
+    let n = parse_int(text)
+    if to_str(n) != text or n < data.low or n > data.high { fail("SDEEP_INCOMPATIBLE scalar outside domain") }
+    return n
+}
+
+pub fn check_int[P: Property[int]](p: P, initial: int, trials: int, low: int, high: int) {
+    let data = begin("int", initial, trials, low, high, 0)
+    if data.trial >= 0 {
+        if data.rule != "holds" { fail("SDEEP_INCOMPATIBLE changed predicate") }
+        let original = scalar(data, data.original)
+        let reduced = scalar(data, data.reduced)
+        outcome(data, p.holds(original), p.holds(reduced))
+        return
+    }
+    var rng = seed(initial)
+    for i in 0..trials {
+        qa_record("")
+        let n = int_range(inout rng, low, high)
+        if not p.holds(n) {
+            let reduced = toward(p, n, origin(low, high))
+            let valid = reduced >= low and reduced <= high and not p.holds(reduced)
+            record(data, i, to_str(n), to_str(if valid { reduced } else { n }), "holds")
+        }
+    }
+}
+
+// Use a stable, nonempty violation name for each distinct failing rule.
+// A candidate that hits a different rule cannot replace the original.
+pub trait Rule { fn violation(self, input: int) -> str }
+
+pub fn check_rule[P: Rule](p: P, initial: int, trials: int, low: int, high: int) {
+    let data = begin("rule", initial, trials, low, high, 0)
+    if data.trial >= 0 {
+        let original = scalar(data, data.original)
+        let reduced = scalar(data, data.reduced)
+        let a = p.violation(original)
+        let b = p.violation(reduced)
+        if (len(a) > 0 and a != data.rule) or (len(b) > 0 and b != data.rule) {
+            fail(f"changed failure identity expected {data.rule}, actual {a}/{b}")
+        }
+        outcome(data, len(a) == 0, len(b) == 0)
+        return
+    }
+    var rng = seed(initial)
+    for i in 0..trials {
+        qa_record("")
+        let n = int_range(inout rng, low, high)
+        let rule = p.violation(n)
+        if len(rule) > 0 {
+            if len(rule) > 128 { fail("rule name exceeds 128 bytes") }
+            for c in rule { if c < 33 or c > 126 { fail("invalid rule name") } }
+            var good = origin(low, high)
+            var bad = n
+            if p.violation(good) == rule { bad = good }
+            while bad - good > 1 or bad - good < -1 {
+                let mid = good + (bad - good) / 2
+                if p.violation(mid) == rule { bad = mid } else { good = mid }
+            }
+            if p.violation(bad) != rule { bad = n }
+            record(data, i, to_str(n), to_str(bad), rule)
+        }
+    }
+}
+
+fn ascii_input(s: str, limit: int) {
+    if len(s) > limit { fail("SDEEP_INCOMPATIBLE string length") }
+    for c in s { if c < 32 or c > 126 { fail("SDEEP_INCOMPATIBLE string outside domain") } }
+}
+
+pub fn check_str[P: Property[str]](p: P, initial: int, trials: int, limit: int) {
+    if limit < 0 { fail("negative string limit") }
+    let data = begin("ascii", initial, trials, 32, 126, limit)
+    if data.trial >= 0 {
+        if data.rule != "holds" { fail("SDEEP_INCOMPATIBLE changed predicate") }
+        ascii_input(data.original, limit)
+        ascii_input(data.reduced, limit)
+        outcome(data, p.holds(data.original), p.holds(data.reduced))
+        return
+    }
+    var rng = seed(initial)
+    for i in 0..trials {
+        qa_record("")
+        let size = int_range(inout rng, 0, limit)
+        let s = ascii_str(inout rng, size)
+        if not p.holds(s) {
+            let reduced = shrink_str(p, s)
+            if len(reduced) > limit or p.holds(reduced) { record(data, i, s, s, "holds") }
+            record(data, i, s, reduced, "holds")
+        }
+    }
+}
+
+fn vector_input(data: replay.Input, text: str) -> Vec[int] {
+    var values = Vec[int]()
+    if len(text) < 2 or text[0] != '[' or text[len(text) - 1] != ']' { fail("SDEEP_INCOMPATIBLE vector encoding") }
+    var pos = 1
+    while pos < len(text) - 1 {
+        let start = pos
+        while pos < len(text) - 1 and text[pos] != ',' { pos += 1 }
+        if start == pos or len(values) >= data.limit { fail("SDEEP_INCOMPATIBLE vector length") }
+        push(inout values, scalar(data, text[start..pos]))
+        pos += 1
+    }
+    if vector_text(values) != text { fail("SDEEP_INCOMPATIBLE vector encoding") }
+    return move(values)
+}
+
+pub fn check_vec[P: Property[Vec[int]]](p: P, initial: int, trials: int, limit: int, low: int, high: int) {
+    if limit < 0 { fail("negative vector limit") }
+    let data = begin("vec", initial, trials, low, high, limit)
+    if data.trial >= 0 {
+        if data.rule != "holds" { fail("SDEEP_INCOMPATIBLE changed predicate") }
+        let original = vector_input(data, data.original)
+        let reduced = vector_input(data, data.reduced)
+        outcome(data, p.holds(original), p.holds(reduced))
+        return
+    }
+    var rng = seed(initial)
+    for i in 0..trials {
+        qa_record("")
+        let size = int_range(inout rng, 0, limit)
+        let v = vec_int(inout rng, size, low, high)
+        if not p.holds(v) {
+            let minimal = toward_vec(p, v, origin(low, high))
+            let original = vector_text(v)
+            if len(minimal) > limit or not within(minimal, low, high) or p.holds(minimal) {
+                record(data, i, original, original, "holds")
+            }
+            record(data, i, original, vector_text(minimal), "holds")
+        }
+    }
+}
+
+fn within(v: Vec[int], low: int, high: int) -> bool {
+    for n in v { if n < low or n > high { return false } }
+    return true
+}
+
+fn vector_text(v: Vec[int]) -> str {
+    var text = "["
+    for j in 0..len(v) {
+        if j > 0 { text += "," }
+        text += to_str(v[j])
+    }
+    return text + "]"
+}

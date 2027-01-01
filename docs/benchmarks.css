@@ -132,3 +132,40 @@
 .trade-note{margin:0 0 30px}
 #comparison{scroll-margin-top:18px}
 @media(max-width:700px){.tradeoffs{grid-template-columns:1fr;gap:10px}.tradeoffs a{padding:15px}.tradeoffs span,.trade-note{font-size:15px}}
+
+/* Keep each platform in its own view, including when scripts are disabled. */
+.study-switch{display:inline-flex;align-items:stretch;border:1px solid var(--rule);border-radius:10px;padding:4px;gap:4px;margin-bottom:32px}
+.study-switch a{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:6px;padding:9px 16px;color:#c3bfcd;font-size:15px;font-weight:550}
+.study-switch [aria-current],.study-switch a:hover{background:var(--raised);color:#fff}
+.study-switch [aria-current]{box-shadow:inset 0 -2px var(--warm)}
+.study-switch span,.linux-news strong span{color:#d2b9ff;font:11px/1.5 var(--mono);border:1px solid #574268;border-radius:5px;padding:2px 6px}
+.linux-news{display:flex;align-items:center;gap:24px;margin:20px 0 0;border-top:1px solid var(--rule);padding:24px 0;color:#c4c1d0;font-size:15px}
+.linux-news strong{color:white;display:flex;align-items:center;gap:12px;font-size:18px;font-weight:560;white-space:nowrap}
+.linux-news b{color:var(--warm);margin-left:auto;font-size:24px}
+.linux-news:hover strong{color:var(--warm)}
+.linux-report .report-head p strong{color:#ffd0ad;font-weight:550}
+.linux-report #results{scroll-margin-top:20px;border-top:1px solid var(--rule);padding-top:42px}
+.linux-report #results h2{font-size:clamp(32px,4vw,54px);letter-spacing:-.05em}
+.linux-report .ratio-key{margin:14px 0 20px;max-width:72ch;color:#c4c1d0}
+.linux-report .timing .verdict small{display:block;color:#ffb287}
+.linux-report .rowdetails{color:#c8c5d0;font:14px/1.6 var(--mono)}
+.linux-report .rowdetails p{margin:10px 0 0}
+.linux-report .timing .timeval{font-size:16px}
+.linux-report .trade-note{margin-bottom:36px}
+.linux-report .notes code{color:#f2d7c3;white-space:nowrap}
+@media(max-width:790px){
+ .study-switch{margin-bottom:28px}
+ .linux-news{display:grid;grid-template-columns:1fr auto;gap:10px}
+ .linux-news>span{grid-column:1/-1}
+ .linux-news b{grid-column:2;grid-row:1}
+ .linux-report .pickers{display:flex;align-items:start;flex-direction:column;gap:12px}
+ .linux-report .pickers .lookup,.linux-report .pickers .search{width:100%;flex:none}
+ .linux-report .pickers button{margin:0}
+ .linux-report .links{flex-wrap:wrap}
+ .linux-report .rowdetails .run-data{gap:10px;grid-template-columns:1fr}
+}
+@media(max-width:540px){
+ .study-switch{display:grid;grid-template-columns:1fr 1.2fr;width:100%}
+ .study-switch a{flex-direction:column;gap:3px;font-size:14px;padding:8px 2px}
+ .study-switch span{border:none;padding:0}
+}

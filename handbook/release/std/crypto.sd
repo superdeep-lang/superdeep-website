@@ -1,0 +1,31 @@
+// FIPS 180-4 and RFC 2104. Strings carry raw bytes, including zeroes.
+fn digest(mode: int, key: bytes, data: bytes) -> str {
+    let out = os_crypto(mode, key, data, 0)
+    if len(out) != 32 { fail("cannot allocate SHA-256 digest") }
+    return out
+}
+
+fn hex(data: bytes) -> str {
+    let digits = "0123456789abcdef"
+    var out = Vec[u8]()
+    reserve(inout out, 64)
+    for i in 0..len(data) {
+        push(inout out, u8(digits[(data[i] >> 4) & 15]))
+        push(inout out, u8(digits[data[i] & 15]))
+    }
+    return byte_string(out)
+}
+
+pub fn sha256(data: bytes) -> str { return digest(0, "", data) }
+pub fn sha256_hex(data: bytes) -> str { return hex(sha256(data)) }
+pub fn hmac_sha256(key: bytes, data: bytes) -> str { return digest(1, key, data) }
+pub fn hmac_sha256_hex(key: bytes, data: bytes) -> str { return hex(hmac_sha256(key, data)) }
+pub fn ct_eq(a: bytes, b: bytes) -> bool { return os_ct_eq(a, b) }
+
+pub fn random_bytes(count: int) -> Result[str, str] {
+    if count < 0 or count > 16777216 { return Result.Err("random byte count outside 0..16777216") }
+    if count == 0 { return Result.Ok("") }
+    let out = os_crypto(2, "", "", count)
+    if len(out) != count { return Result.Err("system entropy unavailable") }
+    return Result.Ok(out)
+}

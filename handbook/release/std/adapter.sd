@@ -1,0 +1,101 @@
+// Version 1. A pinned executable is called once to negotiate and once to
+// execute. Each invocation consumes one request and emits one JSON object.
+import std.process
+import std.fs
+import std.json
+
+@derive(Json)
+pub struct Request {
+    version: int, run: str, phase: str, target: str, capability: str,
+    timeout_ms: int, artifacts: str, ids: Vec[str]
+}
+@derive(Json)
+pub struct Item { id: str, status: str, message: str }
+@derive(Json)
+pub struct Response {
+    version: int, run: str, phase: str, target: str, capability: str,
+    engine: str, complete: bool, items: Vec[Item]
+}
+
+pub fn request() -> Request {
+    if arg_count() != 1 { fail("expected one adapter request") }
+    match Request.from_json(arg(0)) {
+        Ok(q) => {
+            if q.version != 1 or (q.phase != "hello" and q.phase != "run") or len(q.run) == 0 {
+                fail("unsupported adapter request")
+            }
+            return move(q)
+        }
+        Err(reason) => { fail(reason) }
+    }
+}
+
+pub fn reply(q: Request, engine: str, move items: Vec[Item]) {
+    let response = Response(q.version, q.run, q.phase, q.target, q.capability, engine, true, move(items))
+    println(response.to_json())
+}
+
+fn exchange(program: str, cwd: str, dir: str, q: Request) -> Result[Response, str] {
+    var args = Vec[str]()
+    push(inout args, q.to_json())
+    var service = Vec[str]()
+    push(inout service, dir + "/webdriver")
+    push(inout service, "--port=0")
+    let r = if q.phase == "run" and q.capability == "webdriver" {
+        process.run_service(program, args, q.timeout_ms, cwd, service)
+    } else { process.run_clean(program, args, q.timeout_ms, cwd) }
+    let child = r?
+    if child.timed_out { return Result.Err("adapter deadline exceeded") }
+    if child.code != 0 { return Result.Err(f"adapter process status {child.code}") }
+    let text = child.stdout
+    if len(text) > 262144 { return Result.Err("adapter response exceeds 256 KiB") }
+    // 17 tokens for the envelope and seven per Item. Bound typed
+    // decoding work even for a document full of tiny nested objects.
+    if is_Err(json.parse_limited(text, 262144, 1024)) { return Result.Err("invalid adapter response or JSON budget exceeded") }
+    let result = Response.from_json(text)?
+    if result.version != q.version { return Result.Err("unsupported adapter version") }
+    if result.run != q.run { return Result.Err("stale adapter run ID") }
+    if result.phase != q.phase or result.target != q.target or result.capability != q.capability {
+        return Result.Err("adapter target, capability or phase mismatch")
+    }
+    if not result.complete or len(result.engine) == 0 { return Result.Err("incomplete adapter response") }
+    if len(result.engine) > 128 { return Result.Err("adapter engine exceeds 128 bytes") }
+    for c in result.engine { if c < 32 or c > 126 { return Result.Err("invalid adapter engine") } }
+    // Compact canonical encoding prevents duplicate keys, hidden fields
+    // and trailing records from being interpreted differently by peers.
+    let canonical = result.to_json()
+    if text != canonical and text != canonical + "\n" { return Result.Err("noncanonical adapter response") }
+    return Result.Ok(move(result))
+}
+
+pub fn launch(dir: str, run: str, target: str, capability: str, timeout_ms: int, ids: Vec[str]) -> Result[Response, str] {
+    let program = dir + "/adapter"
+    let cwd = dir + "/work"
+    let custom = dir + "/artifact-path"
+    let artifacts = if fs.is_file(custom) { read_file(custom) } else { dir + "/artifacts" }
+    let made = fs.mkdir(cwd)?
+    let ready = fs.mkdir(artifacts)?
+    var inventory = Vec[str]()
+    for id in ids { push(inout inventory, id) }
+    var q = Request(1, run, "hello", target, capability, timeout_ms, artifacts, move(inventory))
+    let hello = exchange(program, cwd, dir, q)?
+    if len(hello.items) > 0 { return Result.Err("results during handshake") }
+    q.phase = "run"
+    let final = exchange(program, cwd, dir, q)?
+    if final.engine != hello.engine { return Result.Err("adapter engine changed after handshake") }
+    var missing = ""
+    for id in ids {
+        var count = 0
+        for item in final.items { if item.id == id { count += 1 } }
+        if count == 0 { missing += " " + id }
+        if count > 1 { return Result.Err("duplicate adapter ID " + id) }
+    }
+    if len(missing) > 0 { return Result.Err("missing adapter IDs" + missing) }
+    if len(final.items) != len(ids) { return Result.Err("unknown adapter ID") }
+    for item in final.items {
+        if item.status != "passed" and item.status != "failed" {
+            return Result.Err("invalid adapter verdict for " + item.id)
+        }
+    }
+    return Result.Ok(move(final))
+}

@@ -1,0 +1,477 @@
+// Stateful handshake sessions and stateless 2026-07-28 requests.
+import std.http
+// One owner per session. Transport writes acknowledge actual bytes only.
+import std.json
+import std.bytes
+import std.map
+import std.contract
+
+pub struct Message { method: str, id: str, params: str }
+pub struct Session {
+    phase: int, version: str, limit: int, capacity: int, partial: bytes.Buf,
+    ids: map.Map[str, bool], active: int, output: str, sent: int
+}
+
+pub fn session(limit: int, capacity: int) -> Session {
+    if limit < 128 or limit > 4194304 or capacity < 1 or capacity > 65536 { fail("invalid MCP bounds") }
+    return Session(0, "", limit, capacity, bytes.new(128), map.new[str, bool](), 0, "", 0)
+}
+fn field(d: json.Doc, parent: int, key: str) -> int {
+    let v = json.get(d, parent, key)
+    if is_None(v) { return -1 }
+    return as_Some(v)
+}
+fn text(d: json.Doc, parent: int, key: str) -> str {
+    let v = json.string(d, field(d, parent, key))
+    if is_None(v) { return "" }
+    return as_Some(v)
+}
+fn object(d: json.Doc, i: int) -> bool {
+    let kind = json.kind(d, i)
+    return is_Some(kind) and as_Some(kind) == json.Kind.Object
+}
+fn identifier(d: json.Doc, i: int) -> str {
+    let n = json.integer(d, i)
+    if is_Some(n) { return to_str(as_Some(n)) }
+    let s = json.string(d, i)
+    if is_Some(s) and len(as_Some(s)) <= 256 { return json.quote(as_Some(s)) }
+    return ""
+}
+pub fn pending(s: Session, id: str) -> bool {
+    let v = map.get(s.ids, id)
+    return is_Some(v) and as_Some(v)
+}
+
+pub fn disconnect(inout s: Session) -> bool {
+    let clean = s.active == 0 and len(s.partial.data) == 0 and len(s.output) == 0
+    s.phase = -1
+    s.partial = bytes.new(0)
+    map.clear(inout s.ids)
+    s.active = 0
+    s.output = ""
+    s.sent = 0
+    return clean
+}
+
+// Feed a single transport byte. None is an incomplete frame. A framing
+// overflow poisons the session, while an invalid complete line is consumed.
+pub fn feed(inout s: Session, c: int) -> Result[Option[Message], str] {
+    if s.phase < 0 { return Result.Err("disconnected") }
+    if c != 10 {
+        if c < 0 or c > 255 or len(s.partial.data) >= s.limit {
+            disconnect(inout s)
+            return Result.Err("frame limit")
+        }
+        s.partial.push_byte(c)
+        return Result.Ok(Option[Message].None)
+    }
+    let line = s.partial.as_str()
+    Vec.clear(inout s.partial.data)
+    let msg = receive(inout s, line)?
+    return Result.Ok(Option.Some(msg))
+}
+
+pub fn receive(inout s: Session, line: str) -> Result[Message, str] {
+    if s.phase < 0 { return Result.Err("disconnected") }
+    if len(s.partial.data) != 0 or len(line) > s.limit or find_byte(line, 10, 0) >= 0 { return Result.Err("invalid frame") }
+    let d = json.parse_limited(line, s.limit, 16384)?
+    if not contract.unique(d) or text(d, 0, "jsonrpc") != "2.0" or field(d, 0, "result") >= 0 or field(d, 0, "error") >= 0 {
+        return Result.Err("invalid request")
+    }
+    let method = text(d, 0, "method")
+    let p = field(d, 0, "params")
+    var params = "{}"
+    if p >= 0 {
+        if not object(d, p) { return Result.Err("invalid params") }
+        params = as_Some(json.raw(d, p))
+    }
+    let i = field(d, 0, "id")
+    if i < 0 {
+        if method == "notifications/initialized" and s.phase == 2 and s.output == "" {
+            s.phase = 3
+            return Result.Ok(Message(method, "", params))
+        }
+        if method != "notifications/cancelled" or s.phase != 3 { return Result.Err("unexpected notification") }
+        let key = identifier(d, field(d, p, "requestId"))
+        if key == "" { return Result.Err("invalid cancellation") }
+        if pending(s, key) {
+            map.put(inout s.ids, key, false)
+            s.active -= 1
+        }
+        return Result.Ok(Message(method, key, params))
+    }
+    let id = identifier(d, i)
+    if id == "" or map.contains(s.ids, id) { return Result.Err("invalid or duplicate id") }
+    if len(s.ids) >= s.capacity { return Result.Err("session request limit") }
+    if method == "initialize" {
+        let v = text(d, p, "protocolVersion")
+        if s.phase != 0 or (v != "2025-06-18" and v != "2025-11-25") { return Result.Err("unsupported initialization") }
+        s.version = v
+        s.phase = 1
+    } else {
+        if s.phase != 3 { return Result.Err("not initialized") }
+        if method != "tools/list" and method != "tools/call" and method != "ping" and method != "resources/list" and method != "resources/read" and method != "prompts/list" and method != "prompts/get" { return Result.Err("unsupported method") }
+        if method == "tools/call" and text(d, p, "name") == "" { return Result.Err("missing tool name") }
+    }
+    map.put(inout s.ids, id, true)
+    s.active += 1
+    return Result.Ok(Message(method, id, params))
+}
+
+pub fn reply(inout s: Session, id: str, result: str) -> Result[bool, str] {
+    if s.output != "" or not pending(s, id) { return Result.Err("busy or unknown id") }
+    let doc = json.parse_limited(result, s.limit, 16384)?
+    if not object(doc, 0) or not contract.unique(doc) or find_byte(result, 10, 0) >= 0 { return Result.Err("invalid result") }
+    if s.phase == 1 and text(doc, 0, "protocolVersion") != s.version { return Result.Err("invalid handshake") }
+    let wire = "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + result + "}\n"
+    if len(wire) > s.limit + 1 { return Result.Err("response limit") }
+    s.output = wire
+    map.put(inout s.ids, id, false)
+    s.active -= 1
+    if s.phase == 1 { s.phase = 2 }
+    return Result.Ok(true)
+}
+pub fn writable(s: Session) -> str {
+    assert(s.sent >= 0 and s.sent <= len(s.output))
+    return s.output[s.sent..len(s.output)]
+}
+pub fn written(inout s: Session, count: int) -> bool {
+    if count < 0 or count > len(s.output) - s.sent { return false }
+    s.sent += count
+    if s.sent == len(s.output) {
+        s.sent = 0
+        s.output = ""
+    }
+    return true
+}
+
+// Stateless profile. Build and parse one bounded request at a time. An
+// application supplies its own catalog and authorizes before dispatch.
+pub trait Provider {
+    fn call(self, method: str, params: str) -> Result[str, int]
+}
+pub fn version() -> str { return "2026-07-28" }
+fn version_key() -> str { return "io.modelcontextprotocol/protocolVersion" }
+fn caps_key() -> str { return "io.modelcontextprotocol/clientCapabilities" }
+fn info_key() -> str { return "io.modelcontextprotocol/serverInfo" }
+
+pub fn member(d: json.Doc, key: str) -> str {
+    let v = json.raw(d, field(d, 0, key))
+    if is_None(v) { return "" }
+    return as_Some(v)
+}
+pub fn string_field(d: json.Doc, key: str) -> str { return text(d, 0, key) }
+
+fn checked(s: str) -> Result[json.Doc, str] {
+    if find_byte(s, 10, 0) >= 0 or find_byte(s, 13, 0) >= 0 { return Result.Err("multiline frame") }
+    let d = json.parse_limited(s, 1048576, 16384)?
+    if not object(d, 0) or not contract.unique(d) { return Result.Err("invalid frame") }
+    return Result.Ok(move(d))
+}
+
+fn merge_object(s: str, fields: str) -> str {
+    let d = as_Ok(checked(s))
+    let body = as_Some(json.raw(d, 0))
+    if len(body) < 2 { return "" }
+    if as_Some(json.size(d, 0)) == 0 { return "{" + fields + "}" }
+    return "{" + fields + "," + body[1..len(body)]
+}
+
+pub fn request(id: int, method: str, params: str, capabilities: str) -> Result[str, str] {
+    return request_meta(id, method, params, capabilities, "", false)
+}
+pub fn request_task(id: int, params: str, capabilities: str) -> Result[str, str] {
+    return request_meta(id, "tools/call", params, capabilities, "", true)
+}
+fn request_meta(id: int, method: str, params: str, capabilities: str, token: str, deferred: bool) -> Result[str, str] {
+    if len(token) > 1024 { return Result.Err("progress token limit") }
+    let d = checked(params)?
+    let caps = checked(capabilities)?
+    if method == "" or field(d, 0, "_meta") >= 0 { return Result.Err("invalid request") }
+    let progress = if token == "" { "" } else { "\"progressToken\":" + json.quote(token) + "," }
+    let pref = if deferred { "\"superdeep.dev/task\":true," } else { "" }
+    let meta = "\"_meta\":{" + pref + progress + json.quote(version_key()) + ":" + json.quote(version()) + "," + json.quote(caps_key()) + ":" + as_Some(json.raw(caps, 0)) + "}"
+    let wire = "{\"jsonrpc\":\"2.0\",\"id\":" + to_str(id) + ",\"method\":" + json.quote(method) + ",\"params\":" + merge_object(params, meta) + "}"
+    if len(wire) > 1048576 { return Result.Err("request limit") }
+    return Result.Ok(wire)
+}
+
+fn cacheable(method: str) -> bool {
+    return method == "server/discover" or method == "tools/list" or method == "resources/list" or method == "resources/templates/list" or method == "resources/read" or method == "prompts/list"
+}
+fn envelope(id: str) -> str { return "{\"jsonrpc\":\"2.0\",\"id\":" + id }
+fn problem(id: str, code: int, extra: str) -> str {
+    return envelope(id) + ",\"error\":{\"code\":" + to_str(code) + ",\"message\":\"MCP request failed\"" + extra + "}}"
+}
+fn valid_result(d: json.Doc, method: str) -> bool {
+    if method == "server/discover" { return object(d, field(d, 0, "capabilities")) and array_field(d, "supportedVersions") }
+    if method == "tools/call" { return array_field(d, "content") }
+    if method == "tools/list" { return array_field(d, "tools") }
+    if method == "resources/list" { return array_field(d, "resources") }
+    if method == "resources/templates/list" { return array_field(d, "resourceTemplates") }
+    if method == "resources/read" { return array_field(d, "contents") }
+    if method == "prompts/list" { return array_field(d, "prompts") }
+    if method == "prompts/get" { return array_field(d, "messages") }
+    return false
+}
+fn array_field(d: json.Doc, key: str) -> bool {
+    let k = json.kind(d, field(d, 0, key))
+    return is_Some(k) and as_Some(k) == json.Kind.Array
+}
+
+fn add_identity(obj: json.Doc, index: int, identity: str) -> str {
+    if index < 0 or index >= len(obj.tape) { return "" }
+    let lo = obj.tape[index].start
+    let hi = obj.tape[index].end
+    let body = obj.text
+    if lo < 0 or lo > hi or hi > len(body) { return "" }
+    return body[0..lo] + merge_object(body[lo..hi], identity) + body[hi..len(body)]
+}
+
+pub fn dispatch[P: Provider](provider: P, wire: str, info: str) -> str {
+    let parsed = checked(wire)
+    if is_Err(parsed) { return problem("null", -32600, "") }
+    let d = as_Ok(move(parsed))
+    let id = identifier(d, field(d, 0, "id"))
+    let method = text(d, 0, "method")
+    if id == "" or method == "" or text(d, 0, "jsonrpc") != "2.0" or field(d, 0, "result") >= 0 or field(d, 0, "error") >= 0 {
+        return problem("null", -32600, "")
+    }
+    let p = field(d, 0, "params")
+    let meta = field(d, p, "_meta")
+    let v = text(d, meta, version_key())
+    if v == "" { return problem(id, -32602, "") }
+    if v != version() {
+        return problem(id, -32022, ",\"data\":{\"supported\":[" + json.quote(version()) + "],\"requested\":" + json.quote(v) + "}")
+    }
+    if not object(d, field(d, meta, caps_key())) { return problem(id, -32602, "") }
+    if not cacheable(method) and method != "tools/call" and method != "prompts/get" { return problem(id, -32601, "") }
+    if (method == "tools/call" or method == "prompts/get") and text(d, p, "name") == "" { return problem(id, -32602, "") }
+    if method == "resources/read" and text(d, p, "uri") == "" { return problem(id, -32602, "") }
+    let result = provider.call(method, as_Some(json.raw(d, p)))
+    if is_Err(result) { return problem(id, as_Err(result), "") }
+    let body = as_Ok(result)
+    let data = checked(body)
+    if is_Err(data) or is_Err(checked(info)) { return problem(id, -32603, "") }
+    let obj = as_Ok(move(data))
+    if not valid_result(obj, method) or field(obj, 0, "resultType") >= 0 or field(obj, 0, "ttlMs") >= 0 or field(obj, 0, "cacheScope") >= 0 { return problem(id, -32603, "") }
+    // Keep application metadata (including private view data). The dispatcher
+    // owns identity and envelope fields. Never emit a second _meta member.
+    let index = field(obj, 0, "_meta")
+    let identity = json.quote(info_key()) + ":" + info
+    var headers = "\"resultType\":\"complete\""
+    var payload = body
+    if index < 0 { headers += ",\"_meta\":{" + identity + "}" }
+    else {
+        if not object(obj, index) or field(obj, index, info_key()) >= 0 { return problem(id, -32603, "") }
+        payload = add_identity(obj, index, identity)
+        if is_Err(checked(payload)) { return problem(id, -32603, "") }
+    }
+    if cacheable(method) { headers += ",\"ttlMs\":0,\"cacheScope\":\"private\"" }
+    let reply = envelope(id) + ",\"result\":" + merge_object(payload, headers) + "}"
+    if len(reply) > 1048576 { return problem(id, -32603, "") }
+    return reply
+}
+
+pub fn response(wire: str, id: int, method: str) -> Result[str, str] {
+    let d = checked(wire)?
+    if identifier(d, field(d, 0, "id")) != to_str(id) or text(d, 0, "jsonrpc") != "2.0" or field(d, 0, "method") >= 0 {
+        return Result.Err("response correlation")
+    }
+    let r = field(d, 0, "result")
+    let err = field(d, 0, "error")
+    if err >= 0 {
+        let code = json.integer(d, field(d, err, "code"))
+        if r >= 0 or is_None(code) { return Result.Err("invalid error") }
+        return Result.Err("MCP " + to_str(as_Some(code)))
+    }
+    if text(d, r, "resultType") != "complete" or not object(d, field(d, field(d, r, "_meta"), info_key())) { return Result.Err("incomplete result") }
+    let body = member(d, "result")
+    let value = checked(body)?
+    if not valid_result(value, method) { return Result.Err("unexpected result") }
+    return Result.Ok(body)
+}
+
+fn name_header(d: json.Doc, method: str) -> str {
+    let p = field(d, 0, "params")
+    if method == "tools/call" or method == "prompts/get" { return text(d, p, "name") }
+    if method == "resources/read" { return text(d, p, "uri") }
+    return ""
+}
+
+// Streamable HTTP JSON response profile. Origin and identity policy are
+// supplied by the application before entering the dispatch path.
+pub fn post[P: Provider](provider: P, req: http.Request, info: str, authorized: bool, origin: str) -> http.Response {
+    if not authorized { return http.status(403, "") }
+    if req.method != "POST" { return http.status(405, "") }
+    if is_Some(http.header(req.headers, "Origin")) and (origin == "" or not http.unique_header(req.headers, "Origin", origin)) { return http.status(403, "") }
+    if not http.unique_header(req.headers, "Content-Type", "application/json") { return http.status(415, "") }
+    if not http.unique_header(req.headers, "MCP-Protocol-Version", version()) or is_Some(http.header(req.headers, "Mcp-Session-Id")) { return http.status(400, "") }
+    let parsed = checked(req.body)
+    if is_Err(parsed) { return http.status(400, "") }
+    let d = as_Ok(move(parsed))
+    let method = text(d, 0, "method")
+    let name = name_header(d, method)
+    if not http.unique_header(req.headers, "Mcp-Method", method) { return http.status(400, "") }
+    if name != "" and not http.unique_header(req.headers, "Mcp-Name", name) { return http.status(400, "") }
+    if name == "" and is_Some(http.header(req.headers, "Mcp-Name")) { return http.status(400, "") }
+    let wire = dispatch(provider, req.body, info)
+    return as_Ok(http.json_response(200, wire))
+}
+
+pub fn send(url: str, id: int, method: str, params: str, ca: str, timeout: int) -> Result[str, str] {
+    let reply = send_progress(url, id, method, params, ca, timeout, "")?
+    return Result.Ok(reply.value)
+}
+
+pub struct Completion { value: str, progress: int, cursor: str }
+pub fn send_progress(url: str, id: int, method: str, params: str, ca: str, timeout: int, token: str) -> Result[Completion, str] {
+    let wire = request_meta(id, method, params, "{}", token, false)?
+    let d = checked(wire)?
+    var headers = Vec[http.Header]()
+    push(inout headers, http.Header("Content-Type", "application/json"))
+    push(inout headers, http.Header("Accept", "application/json, text/event-stream"))
+    push(inout headers, http.Header("MCP-Protocol-Version", version()))
+    push(inout headers, http.Header("Mcp-Method", method))
+    let name = name_header(d, method)
+    if name != "" { push(inout headers, http.Header("Mcp-Name", name)) }
+    let reply = http.request("POST", url, headers, wire, ca, timeout)?
+    if reply.status != 200 { return Result.Err("MCP HTTP response") }
+    if http.unique_header(reply.headers, "Content-Type", "application/json") {
+        let value = response(reply.body, id, method)?
+        return Result.Ok(Completion(value, -1, ""))
+    }
+    if not http.unique_header(reply.headers, "Content-Type", "text/event-stream") { return Result.Err("MCP HTTP response type") }
+    var decoder = events(id, method, token)
+    let decoded = decode(inout decoder, reply.body)?
+    return finish(decoder)
+}
+
+// Task state is scoped to one authorized owner. Callers store it under a
+// provider-issued identifier, never a JSON-RPC correlation ID.
+pub struct Task { id: str, status: str, deadline: int, payload: str }
+
+pub fn task(id: str, now: int, ttl_ms: int) -> Result[Task, str] {
+    if id == "" or len(id) > 1024 or now < 0 or ttl_ms < 1 or ttl_ms > 86400000 or now > 9223372036854775807 - ttl_ms {
+        return Result.Err("invalid task limits")
+    }
+    return Result.Ok(Task(id, "working", now + ttl_ms, ""))
+}
+pub fn advance(inout t: Task, now: int, status: str, payload: str) -> Result[bool, str] {
+    if now < 0 or now >= t.deadline { return Result.Err("expired task") }
+    if t.status != "working" and t.status != "input_required" { return Result.Err("terminal task") }
+    if status == "completed" or status == "failed" or status == "input_required" {
+        let d = checked(payload)?
+        if status == "failed" and (is_None(json.integer(d, field(d, 0, "code"))) or text(d, 0, "message") == "") {
+            return Result.Err("invalid task failure")
+        }
+    } else if (status != "cancelled" and (status != "working" or t.status != "input_required")) or payload != "" {
+        return Result.Err("invalid task transition")
+    }
+    t.status = status
+    t.payload = payload
+    return Result.Ok(true)
+}
+
+// The stream owner forwards complete SSE records. Correlate every final
+// result and reject premature EOF, duplicate completion and late progress.
+pub struct Stream { id: int, method: str, token: str, progress: int, done: bool }
+pub fn event(inout s: Stream, data: str) -> Result[Option[str], str] {
+    if s.done { return Result.Err("closed stream") }
+    let d = checked(data)?
+    if text(d, 0, "method") == "notifications/progress" {
+        let p = field(d, 0, "params")
+        let n = json.integer(d, field(d, p, "progress"))
+        if text(d, 0, "jsonrpc") != "2.0" or field(d, 0, "id") >= 0 or field(d, 0, "result") >= 0 or field(d, 0, "error") >= 0 or s.token == "" or text(d, p, "progressToken") != s.token or is_None(n) or as_Some(n) <= s.progress { return Result.Err("invalid progress") }
+        s.progress = as_Some(n)
+        return Result.Ok(Option[str].None)
+    }
+    let value = response(data, s.id, s.method)?
+    s.done = true
+    return Result.Ok(Option.Some(value))
+}
+
+// Finite response streams. A transport may split any line, UTF-8 sequence
+// or delimiter. The cursor advances only after a correlated JSON event.
+pub struct Decoder {
+    stream: Stream, line: bytes.Buf, payload: bytes.Buf, pending: str, cursor: str,
+    value: str, seen: bool, cr: bool, failed: bool, total: int, count: int
+}
+pub fn events(id: int, method: str, token: str) -> Decoder {
+    return Decoder(Stream(id, method, token, -1, false), bytes.new(128), bytes.new(256), "", "", "", false, false, false, 0, 0)
+}
+fn record(inout d: Decoder) -> Result[bool, str] {
+    let line = d.line.as_str()
+    Vec.clear(inout d.line.data)
+    if line == "" {
+        if d.seen {
+            let data = d.payload.as_str()
+            if d.count >= 4096 { return Result.Err("MCP event limit") }
+            // Validate before folding SSE data-line separators into JSON
+            // whitespace. A newline inside a quoted string stays invalid.
+            var payload = data
+            if find_byte(data, 10, 0) >= 0 {
+                if is_Err(json.parse_limited(data, 1048576, 16384)) { return Result.Err("invalid event JSON") }
+                var folded = bytes.new(len(data))
+                for c in data { folded.push_byte(if c == 10 { 32 } else { c }) }
+                payload = folded.finish()
+            }
+            let result = event(inout d.stream, payload)?
+            if is_Some(result) { d.value = as_Some(result) }
+            if d.pending != "" { d.cursor = d.pending }
+            d.count += 1
+            d.seen = false
+            Vec.clear(inout d.payload.data)
+        }
+        d.pending = ""
+        return Result.Ok(true)
+    }
+    var p = 0
+    while p < len(line) {
+        let width = json.utf8_width(line, p)
+        if width == 0 { return Result.Err("invalid event UTF-8") }
+        p += width
+    }
+    if starts_with(line, ":") { return Result.Ok(true) }
+    if d.stream.done { return Result.Err("event after completion") }
+    if starts_with(line, "data:") or line == "data" {
+        let start = if len(line) == 4 { 4 } else if starts_with(line, "data: ") { 6 } else { 5 }
+        if d.seen { d.payload.push_byte(10) }
+        if start < 0 or start > len(line) or len(line) - start > 1048576 - len(d.payload.data) { return Result.Err("event size limit") }
+        d.payload.push_str(line[start..len(line)])
+        d.seen = true
+    } else if starts_with(line, "id:") {
+        let start = if starts_with(line, "id: ") { 4 } else { 3 }
+        if d.pending != "" or start < 0 or start >= len(line) or len(line) - start > 1024 { return Result.Err("invalid event id") }
+        d.pending = line[start..len(line)]
+        for c in d.pending {
+            if c < 32 or c > 126 { return Result.Err("invalid event id") }
+        }
+    } else if line != "event: message" and line != "event:message" {
+        return Result.Err("unsupported event field")
+    }
+    return Result.Ok(true)
+}
+pub fn decode(inout d: Decoder, part: bytes) -> Result[bool, str] {
+    if d.failed or len(part) > 8388608 - d.total {
+        d.failed = true
+        return Result.Err("closed or oversized event stream")
+    }
+    d.total += len(part)
+    for c in part {
+        if d.cr and c == 10 { d.cr = false continue }
+        d.cr = c == 13
+        if d.cr or c == 10 {
+            let ok = record(inout d)
+            if is_Err(ok) { d.failed = true return Result.Err(as_Err(ok)) }
+        } else {
+            if len(d.line.data) >= 1048576 { d.failed = true return Result.Err("event line limit") }
+            d.line.push_byte(c)
+        }
+    }
+    return Result.Ok(true)
+}
+pub fn finish(d: Decoder) -> Result[Completion, str] {
+    if d.failed or not d.stream.done or d.seen or len(d.line.data) > 0 or d.pending != "" { return Result.Err("incomplete MCP stream") }
+    return Result.Ok(Completion(d.value, d.stream.progress, d.cursor))
+}

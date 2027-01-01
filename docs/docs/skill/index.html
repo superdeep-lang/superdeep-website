@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/skill/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>Agent language guide · Superdeep documentation</title>
+  <meta name="description" content="Use the release skill for editing, ownership, libraries and repairs.">
+  <meta property="og:title" content="Agent language guide · Superdeep documentation">
+  <meta property="og:description" content="Use the release skill for editing, ownership, libraries and repairs.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/skill/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Agent language guide · Superdeep documentation">
+  <meta name="twitter:description" content="Use the release skill for editing, ownership, libraries and repairs.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/skill/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"Agent language guide · Superdeep documentation","url":"https://superdeep-lang.org/docs/skill/","description":"Use the release skill for editing, ownership, libraries and repairs.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details open><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html' aria-current='page'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#checking-applications'>Checking applications</a><a href='#edit-loop'>Edit loop</a><a href='#start-with-the-interface'>Start with the interface</a><a href='#ownership-and-parallel-loops'>Ownership and parallel loops</a><a href='#static-interfaces-and-proofs'>Static interfaces and proofs</a><a href='#standard-modules'>Standard modules</a><a href='#compute-and-flagship-programs'>Compute and flagship programs</a><a href='#migrate-a-hot-loop'>Migrate a hot loop</a><a href='#codecs-and-search'>Codecs and search</a><a href='#contracts-and-closures'>Contracts and closures</a><a href='#collection-proofs-and-direct-decoding'>Collection proofs and direct decoding</a><a href='#editor-and-checksum-support'>Editor and checksum support</a><a href='#structured-concurrency'>Structured concurrency</a><a href='#storage-and-tooling'>Storage and tooling</a><a href='#webassembly-and-process-isolation'>WebAssembly and process isolation</a><a href='#derive-and-measure'>Derive and measure</a><a href='#services-and-storage'>Services and storage</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Agent tools</a><span>0.1.0-alpha.1</span></div>
+  <h1>Agent language guide</h1>
+  <p class="doc-lede">Use the release skill for editing, ownership, libraries and repairs.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p>For a standalone app, run <code>deep guide skill</code> for the matching short guide. Use <code>deep doctor --json</code> to check native builds or <code>deep doctor --game --json</code> to check native and WebAssembly builds together.</p>
+<h2 id='checking-applications'>Checking applications<a href='#checking-applications' aria-label='Link to section'>#</a></h2>
+<p>See <a href='../../docs/project-checks/index.html'>Project checks and services</a> for wide imports, the Web MCP example and bounded HTTP/1.1 over TLS. Run <code>python3 -B tests/step38.py target/release/deep</code> after building. Keep default and matched TLS policies separate, and describe the request count and connection lifetime with any throughput result.</p>
+<p>Read <code>docs/model-checking.md</code> for exact finite search, weak fairness, history checks and valid fault schedule replay. Run <code>deep run tests/step37.sd</code> to see the witness, finite verdict and sampled run. A search cut short by a resource limit is inconclusive. A full model closure only applies to the named model and its stated bounds and action domain.</p>
+<p>For the MCP tools server profile, packed directory inventory, real order recovery and WebDriver receipt see <code>docs/application-testing.md</code>. The reviewed fault policy and provider hashes are part of the evidence. See the <a href='../../docs/validation/index.html'>validation guide</a> for cumulative checks.</p>
+<h2 id='edit-loop'>Edit loop<a href='#edit-loop' aria-label='Link to section'>#</a></h2>
+<p>Start with <code>deep check main.sd</code>. For a host executable, use <code>deep run main.sd --fast</code> and <code>deep test main.sd --fast --filter NAME</code>. Use <code>SDEEP_INCREMENTAL_TRACE=1</code> to inspect interface hits, object hits and fallback. To require direct native emission, add <code>--backend=native</code> and <code>--strict-native</code>. Compare against <code>--backend=llvm</code> and confirm the exit status and output on the same input. Keep <code>--release</code> for optimized binaries. A successful edit build does not replace <code>deep verify</code> or QA.</p>
+<p>Check <a href='../../docs/backends/index.html'>backend limits</a> and test long-running services with <code>--release</code>.</p>
+<h2 id='start-with-the-interface'>Start with the interface<a href='#start-with-the-interface' aria-label='Link to section'>#</a></h2>
+<p>Inspect <code>deep describe FILE.sd --json</code> for declarations, bounds and contracts. <code>let</code> is immutable and <code>var</code> permits mutation. Blocks can produce a value. <code>str</code> and <code>bytes</code> are byte sequences. Strings index to <code>int</code>. Range ends are exclusive. Use explicit conversions between numeric widths.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>struct</b> Pair { left: int, right: int }
+<b>impl</b> Pair {
+    <b>fn</b> sum(self) -&gt; int { <b>return</b> self.left + self.right }
+}
+<b>fn</b> main() {
+    <b>let</b> pair = Pair(12, 30)
+    <b>let</b> answer = <b>if</b> pair.sum() == 42 { <i>&quot;yes&quot;</i> } <b>else</b> { <i>&quot;no&quot;</i> }
+    println(answer)
+}
+</code></pre></div>
+<h2 id='ownership-and-parallel-loops'>Ownership and parallel loops<a href='#ownership-and-parallel-loops' aria-label='Link to section'>#</a></h2>
+<p>Pass a shared borrow by default. Mark both the parameter and the argument <code>inout</code> to write through a single exclusive borrow. A vector has one owner. Transfer ownership with <code>move(local)</code>, then stop using that binding. A <code>move self</code> method consumes a named receiver automatically. Scoped <code>par_for</code> workers borrow captures read-only and write their own item. <code>SoA[T]</code> uses one column for each scalar field. Resize the owner as a unit.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>struct</b> Row { key: int, price: int }
+<b>fn</b> fill() -&gt; Vec[int] {
+    <b>var</b> data = Vec[int]()
+    resize(<b>inout</b> data, 10)
+    par_for(|i| i * 2, <b>inout</b> data)
+    <b>return</b> <b>move</b>(data)
+}
+<b>fn</b> main() {
+    <b>let</b> data = fill()
+    <b>var</b> rows = SoA[Row]()
+    resize(<b>inout</b> rows, len(data))
+    par_for(|i| i, <b>inout</b> rows.key)
+    <b>assert</b>(len(rows) == 10)
+}
+</code></pre></div>
+<h2 id='static-interfaces-and-proofs'>Static interfaces and proofs<a href='#static-interfaces-and-proofs' aria-label='Link to section'>#</a></h2>
+<p>Implement every method with the same receiver mode and signature. Omitted clauses are inherited. A bounded type parameter chooses a concrete implementation during specialization. A verified method checks its body even if the caller is ordinary.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>trait</b> Reader {
+    <b>verified</b> <b>fn</b> read(self, s: bytes, i: int) -&gt; int
+        <b>requires</b>(0 &lt;= i and i &lt; len(s)) <b>ensures</b>(result &gt;= 0)
+}
+<b>struct</b> ByteReader { id: int }
+<b>impl</b> Reader <b>for</b> ByteReader {
+    <b>fn</b> read(self, s: bytes, i: int) -&gt; int { <b>return</b> s[i] }
+}
+<b>verified</b> <b>fn</b> scan[R: Reader](r: R, text: bytes) -&gt; int {
+    <b>var</b> i = 0
+    <b>var</b> total = 0
+    <b>while</b> i &lt; len(text) {
+        invariant(0 &lt;= i and i &lt;= len(text))
+        total += r.read(text, i)
+        i += 1
+    }
+    <b>return</b> total
+}
+<b>fn</b> main() { <b>assert</b>(scan(ByteReader(1), <i>&quot;A&quot;</i>) == 65) }
+</code></pre></div>
+<p>Use <code>deep verify FILE.sd --json</code> after each change. Look for <code>discharged</code> set to false on user obligations. On invalid syntax or types fix <code>deep check FILE.sd --json</code> first. Use <code>--lib</code> with check for a library. See <a href='../../docs/language/index.html'>the language reference</a> for proof limits.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Diagnostic</th><th>Repair</th></tr></thead><tbody><tr><td>unproven bounds or slice</td><td>Establish both endpoints in the current buffer version. Test again after a resize.</td></tr><tr><td>unproven requires</td><td>Check the actual argument or strengthen the caller’s own entry condition.</td></tr><tr><td>unproven ensures</td><td>Check every return. Bound operands before incrementing near the signed maximum.</td></tr><tr><td>unproven invariant</td><td>Inspect the initial state and each continue or normal backedge.</td></tr><tr><td>unproven division</td><td>Exclude zero and the signed minimum divided by minus one.</td></tr><tr><td>overlaps</td><td>Finish the read into a local before borrowing the destination exclusively.</td></tr><tr><td>moved</td><td>Borrow for a read or move only at the final use.</td></tr><tr><td>signature mismatch</td><td>Match the trait’s parameter types, return type, generic arity and receiver mode.</td></tr></tbody></table></div><h2 id='standard-modules'>Standard modules<a href='#standard-modules' aria-label='Link to section'>#</a></h2>
+<p>Import <code>std.json</code> for <code>json.parse(text)</code> and use <code>json.get</code> on the document. Import <code>std.regex</code> to compile a byte pattern once and reuse it. Handle both variants of <code>Result</code>. Use <code>std.fs</code> for paths and file operations and <code>std.net</code> for blocking sockets. Close descriptors after success or failure.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.json
+<b>import</b> std.regex
+<b>import</b> std.fs
+<b>import</b> std.net
+<b>fn</b> main() {
+    <b>match</b> regex.compile(<i>&quot;WARN|ERROR&quot;</i>) {
+        Ok(r) =&gt; { <b>assert</b>(r.is_match(<i>&quot;ERROR&quot;</i>)) },
+        Err(message) =&gt; { fail(message) }
+    }
+    <b>match</b> json.parse(<i>&quot;{}&quot;</i>) {
+        Ok(doc) =&gt; { <b>assert</b>(fs.exists(<i>&quot;.&quot;</i>)) },
+        Err(message) =&gt; { fail(message) }
+    }
+}
+</code></pre></div>
+<h2 id='compute-and-flagship-programs'>Compute and flagship programs<a href='#compute-and-flagship-programs' aria-label='Link to section'>#</a></h2>
+<p>Use <code>import std.gpu</code>. Start with <code>let d = as_Ok(gpu.open(&quot;auto&quot;))</code>. Record <code>gpu.backend_name(d)</code>, <code>gpu.device_name(d)</code> and <code>gpu.is_hardware_gpu(d)</code>. Use <code>cpu</code> to force the portable implementation. Explicit <code>metal</code> and <code>vulkan</code> return errors when unavailable. A software Vulkan device reports false for hardware.</p>
+<p>Create <code>let k = as_Ok(gpu.kernel(d, &quot;&quot;))</code> and separate buffers with <code>gpu.alloc_f32(d, n)</code> or <code>gpu.alloc_u32(d, n)</code>. Upload typed vectors, dispatch with an <code>inout</code> destination and download checked element ranges. Use <code>gpu.close(move buffer)</code> to release early. Handles cannot be copied, forged or captured by workers. Supply only trusted native shader bytes and a Superdeep reference function for <code>gpu.custom</code>. Test both output parity and ownership failures. Never equate kernel proofs with driver verification.</p>
+<p>See <code>tests/step33.sd</code> for all kernels and <code>examples/flagship</code> for a PNG renderer, SDQ1 inference, streaming MCP, PTY dashboard and parallel disk usage. Run <code>deep verify FILE.sd</code> and <code>deep explain FILE.sd --json</code>. For concurrent TLS, share a <code>tls.server</code> configuration through <code>serve_on</code>, consume each accepted descriptor with <code>tls.async_server</code>, and call <code>tls.close_server</code> after joining. Keep OpenSSL defaults for deployed services. The benchmark-only classical profile belongs to the client.</p>
+<h2 id='migrate-a-hot-loop'>Migrate a hot loop<a href='#migrate-a-hot-loop' aria-label='Link to section'>#</a></h2>
+<p>Export a <code>pub fn</code> with ABI scalar or span arguments in a separate file. Build with <code>deep build accel.sd --lib --release</code>. Run <code>deep bind accel.sd</code> with each desired flag. Use <code>--python</code> for the ctypes module, <code>--c</code> for the header, <code>--ts</code> for Bun and <code>--node</code> for the Node-API source and declarations. Compile the Node bridge with the platform instructions in <a href='../../docs/native/index.html'>Native libraries</a>. Keep buffers pinned during calls. After every C call inspect <code>sdeep_last_error()</code> before using a return value. Catch exceptions in managed callers. Compare against the original algorithm on valid and malformed input before switching traffic.</p>
+<h2 id='codecs-and-search'>Codecs and search<a href='#codecs-and-search' aria-label='Link to section'>#</a></h2>
+<p>Use <code>flate.inflate</code> for one raw DEFLATE stream and <code>flate.gunzip</code> for gzip members. Both return an owned byte vector or a message. A zlib container has a separate wrapper. Handle an error as data. The decoder caps total output at 256 MiB. <a href='../../docs/flate/index.html'>The Python example</a> retries with a larger destination when needed.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.flate
+<b>fn</b> main() {
+    <b>match</b> flate.gunzip(<i>&quot;short&quot;</i>) {
+        Err(message) =&gt; { <b>assert</b>(len(message) &gt; 0) },
+        Ok(output) =&gt; { fail(<i>&quot;unexpected gzip success&quot;</i>) }
+    }
+}
+</code></pre></div>
+<p>Use <code>sgrep -E &#39;(WARN|ERROR)&#39;</code> for line selection. The regex engine can scan a union of required literals or start bytes before checking candidates. Use <code>find</code> or <code>find_all</code> for ordered byte spans.</p>
+<h2 id='contracts-and-closures'>Contracts and closures<a href='#contracts-and-closures' aria-label='Link to section'>#</a></h2>
+<ul><li>Use <code>old(len(v))</code> in <code>ensures</code> to relate a collection to its entry length. Rebuild a constrained struct as a whole after changing its values.</li>
+<li>Start with <code>verified</code>. Add <code>checked</code> where signed arithmetic must fit, <code>pure</code> for external effect restrictions, <code>no_panic</code> for stricter calls and assertions, and <code>total</code> for termination. See the <a href='../../docs/language/index.html#optional-function-guarantees'>proof scope</a>.</li>
+<li>Inspect <code>counterexample</code> in the JSON report before strengthening a precondition. A null example leaves the obligation unresolved. For editor integration, <code>verify FILE.sd --json --session</code> takes one newline per fresh project snapshot.</li>
+<li>Use <code>let twice = |x| x * 2</code> for a local expression and <code>values.filter(|x| x &gt; 0).map(twice).sum()</code> for a fused integer reduction. Run <code>deep explain</code> before assuming SIMD.</li>
+</ul><h2 id='collection-proofs-and-direct-decoding'>Collection proofs and direct decoding<a href='#collection-proofs-and-direct-decoding' aria-label='Link to section'>#</a></h2>
+<p>Use <code>forall i in lo..hi =&gt; test</code> for a half-open range and <code>exists</code> for a witness. Put these in <code>requires</code>, <code>ensures</code>, loop <code>invariant</code> or <code>assert</code>. For ordered buffers use <code>sorted(xs)</code> or <code>sorted(xs, n)</code> for the first <code>n</code> elements. Restate a growing prefix at the loop header. To prove <code>preserved(old(xs), xs, n)</code>, establish both length bounds and keep writes outside <code>0..n</code>. Check the exact element values in a failure's JSON model. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step15.sd'>verified binary search and insertion sort</a>.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>verified</b> <b>fn</b> set_last(<b>inout</b> xs: [int], n: int)
+<b>requires</b>(0 &lt;= n and n &lt; len(xs))
+<b>ensures</b>(preserved(old(xs), xs, n)) {
+    xs[n] = 5
+}
+
+total <b>fn</b> relay(x: Option[int]) -&gt; Option[int] {
+    <b>let</b> v = x?
+    <b>return</b> Option.Some(v)
+}
+
+<b>verified</b> <b>fn</b> main() {
+    <b>var</b> xs = [1, 2, 3]
+    set_last(<b>inout</b> xs, 2)
+    println(xs[2], is_None(relay(Option.None)))
+}
+</code></pre></div>
+<p><code>no_panic</code> and <code>total</code> accept guarded <code>?</code> propagation. Avoid manual <code>as_Some</code>, <code>as_Ok</code> and <code>as_Err</code> projections in these functions. With a known capacity, call <code>flate.inflate_into(data, inout dst)</code> or <code>flate.gunzip_into(data, inout dst)</code>. Use only the returned byte count on success and discard the destination on error. A mutable <code>Vec[u8]</code> can lend its current length as a fixed buffer for one call. For a retry use <code>codec.decode</code>. A length hint skips data CRCs. For byte expansion <code>copy_match(inout dst, first, end, d)</code> needs <code>0 &lt; d &lt;= first &lt;= end &lt;= len(dst)</code>.</p>
+<h2 id='editor-and-checksum-support'>Editor and checksum support<a href='#editor-and-checksum-support' aria-label='Link to section'>#</a></h2>
+<p>Configure the editor to start <code>deep lsp</code> on stdio for <code>.sd</code> files. Send full document changes. Follow the counterexample and suggestion in each proof diagnostic, then confirm the repair with <code>deep verify FILE.sd --json</code>. The server also supports hover, go to definition, symbols and formatting. For floating-point neighbors write the adjacent <code>forall</code> predicate explicitly. A point store at the first covered index can preserve a universal predicate on the remaining suffix.</p>
+<p>For gzip-compatible CRC32, pass zero for the initial seed, then pass the previous checksum to continue. Prove the endpoints in order and within the buffer. The owned <code>flate.inflate</code> and <code>flate.gunzip</code> calls grow the output as needed and validate in one pass.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>verified</b> <b>fn</b> main() {
+    <b>let</b> data = <i>&quot;123456789&quot;</i>
+    <b>let</b> first = crc32_slice(0, data, 0, 3)
+    println(crc32_slice(first, data, 3, len(data)))
+}
+</code></pre></div>
+<h2 id='structured-concurrency'>Structured concurrency<a href='#structured-concurrency' aria-label='Link to section'>#</a></h2>
+<p>Use <code>async fn main</code> to run the event loop. <code>await</code> waits for a typed child. <code>spawn</code> starts a void child. <code>async_join()</code> waits for all direct children and their subtrees. <code>cancel_children()</code> signals and joins them. Each async function also joins implicitly on return. Use owned arguments and move unique collections. An async parameter cannot be <code>inout</code> or a borrowed array. Give each socket one owner and one outstanding operation.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.time
+
+<b>async</b> <b>fn</b> later(x: int) -&gt; Result[int, str] {
+    <b>let</b> ready = <b>await</b> time.async_sleep_ms(1)?
+    <b>return</b> Result.Ok(x + int(ready))
+}
+
+<b>async</b> <b>fn</b> main() {
+    <b>match</b> <b>await</b> later(41) {
+        Ok(n) =&gt; { println(n) }
+        Err(reason) =&gt; { println(reason) }
+    }
+}
+</code></pre></div>
+<p>Run <code>deep sdir FILE.sd</code> to see call modes. Verify the same source with <code>deep verify FILE.sd --json</code>. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/http_async.sd'>async HTTP example</a> uses an absolute deadline across multiple reads and writes.</p>
+<h2 id='storage-and-tooling'>Storage and tooling<a href='#storage-and-tooling' aria-label='Link to section'>#</a></h2>
+<p>Use the <a href='../../docs/sdeepdb/index.html'>embedded database</a> with a single live writer. Call <code>db.flush_log(inout store)</code> before acknowledging a batch. A scan includes the lower bound and excludes the upper bound. Use <code>db.prefix</code> for byte prefixes. A short final frame is recoverable. Keep checksum failures explicit. Check the framing and search proofs with <code>deep verify apps/sdeepdb/main.sd --json</code>.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>verified</b> <b>fn</b> main() {
+    <b>let</b> frame = <i>&quot;x123456789&quot;</i>
+    <b>assert</b>(crc32_slice(0, frame, 1, len(frame)) == 3421780262)
+}
+</code></pre></div>
+<p>Run <code>deep run selfhost/main.sd --release -- examples/hello.sd</code> and <code>deep fmt --stdout examples/hello.sd</code> to compare the two formatters. Both stream canonical bytes to stdout. Use <code>deep fmt FILE.sd</code> to edit one file in place. Run <code>cargo test --offline --test language step19_</code>.</p>
+<h2 id='webassembly-and-process-isolation'>WebAssembly and process isolation<a href='#webassembly-and-process-isolation' aria-label='Link to section'>#</a></h2>
+<p>Start with <code>deep test FILE.sd --filter range --json</code>. Reuse the reported seed and trial count to reproduce a failure. This example also runs as a normal native program.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.prop
+
+<b>pub</b> <b>struct</b> Bounded { maximum: int }
+<b>impl</b> prop.Property[int] <b>for</b> Bounded {
+    <b>pub</b> <b>fn</b> holds(self, input: int) -&gt; bool { <b>return</b> input &lt;= self.maximum }
+}
+<b>fn</b> test_range() { prop.check_int(Bounded(100), 42, 64, -100, 100) }
+<b>fn</b> main() { test_range() }
+</code></pre></div>
+<p>Pass arguments individually to <code>process.run_timeout</code>. Handle an execution error separately from an exit code or deadline.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.process
+
+<b>fn</b> main() {
+    <b>var</b> args = Vec[str]()
+    push(<b>inout</b> args, <i>&quot;hello&quot;</i>)
+    <b>let</b> output = as_Ok(process.run_timeout(<i>&quot;echo&quot;</i>, args, 2000))
+    <b>assert</b>(not output.timed_out and output.code == 0)
+    <b>assert</b>(output.stdout == <i>&quot;hello\n&quot;</i>)
+}
+</code></pre></div>
+<p>For a freestanding module, export a concrete function with scalar, byte string or numeric buffer arguments. Compile the <a href='../../docs/wasm-demo/index.html'>swarm</a> with <code>deep build sim.sd --target wasm32 --release</code> and generate its ES module with <code>deep bind sim.sd --wasm</code>. See <a href='../../docs/webassembly/index.html'>WebAssembly</a> for value conversions and limits.</p>
+<h2 id='derive-and-measure'>Derive and measure<a href='#derive-and-measure' aria-label='Link to section'>#</a></h2>
+<p>For concrete types select any subset of <code>Eq</code>, <code>Debug</code> and <code>Json</code>. Derive the same operations on nested records. Decode from untrusted text by handling <code>Err</code> first.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>@derive(Debug, Eq, Json)
+<b>struct</b> Job { name: str, cost: int }
+
+<b>fn</b> bench_round_trip() {
+    <b>let</b> job = Job(<i>&quot;scan&quot;</i>, 7)
+    <b>let</b> encoded = job.to_json()
+    <b>let</b> decoded = Job.from_json(encoded)
+    <b>if</b> is_Err(decoded) { fail(as_Err(decoded)) }
+    <b>assert</b>(job == as_Ok(decoded))
+    <b>assert</b>(f<i>&quot;{job.name} costs {job.cost}&quot;</i> == <i>&quot;scan costs 7&quot;</i>)
+}
+<b>fn</b> main() { bench_round_trip() }
+</code></pre></div>
+<p>Use <code>deep bench FILE.sd --filter round_trip --rounds 31 --release --json</code>. Inspect <code>median_ns</code>, <code>min_ns</code>, <code>p95_ns</code> and <code>ops_per_sec</code>. Verify formatting and check ownership on failure paths. Encode variants with a single tagged key and <code>null</code> for a unit case. Keep every required field, even an <code>Option</code>.</p>
+<p>Declare every <code>pkg:</code> import in its owner's manifest. <code>deep fetch</code> visits nested pins and <code>deep lock</code> verifies the cached Git bytes locally. Resolve cycles and conflicting pins in the manifests, review all changed rows and run <code>deep verify</code> offline. See the <a href='../../docs/language/index.html'>language guide</a>.</p>
+<h2 id='services-and-storage'>Services and storage<a href='#services-and-storage' aria-label='Link to section'>#</a></h2>
+<p>Use raw digests for protocol fields and lowercase hex for printing. Compare equal-length MACs with <code>crypto.ct_eq</code>. Check the Result before using entropy.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.crypto
+
+<b>fn</b> main() {
+    <b>let</b> mac = crypto.hmac_sha256(<i>&quot;example key&quot;</i>, <i>&quot;message&quot;</i>)
+    <b>assert</b>(len(mac) == 32)
+    <b>assert</b>(crypto.ct_eq(mac, crypto.hmac_sha256(<i>&quot;example key&quot;</i>, <i>&quot;message&quot;</i>)))
+    <b>assert</b>(not crypto.ct_eq(mac, crypto.hmac_sha256(<i>&quot;example key&quot;</i>, <i>&quot;changed&quot;</i>)))
+}
+</code></pre></div>
+<p>Use <code>http.get</code>, <code>http.post_json</code> or <code>http.request</code> with a positive deadline. Pass a dedicated CA file for a private authority. Keep hostname checks enabled. Give each TLS connection a single owner and close it on every exit. Run the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step23_crypto_tls_http.sd'>loopback tests</a> through <code>cargo test --offline --test language step23_crypto_tls_http</code>.</p>
+<p>Embed <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/apps/ssqlite/sql.sd'>ssqlite</a> with <code>sql.open</code> and <code>sql.execute(inout engine, script)</code>. Use one writer per file. Check errors and explicitly commit or roll back a transaction. Recheck all obligations with <code>deep verify apps/ssqlite/main.sd --json</code> after changes. See <a href='../../docs/system/index.html#tls-http-and-sql'>system interfaces</a>.</p>
+</div>
+  <div class="turn"><a href='../cli-json/index.html'><small>← Previous</small>JSON diagnostics</a><a href='../qa/index.html'><small>Next →</small>Test suites and QA</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

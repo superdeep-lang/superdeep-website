@@ -1,0 +1,146 @@
+// Bounded PostgreSQL v3 sessions on a trusted local Unix socket.
+// Peer authentication only. Bind text values separately from reviewed SQL.
+import std.net
+import std.bytes
+
+pub struct Response { rows: int, scalar: str, status: str, failed: bool }
+
+fn word(n: int) -> str {
+    var b = bytes.new(4)
+    for i in 0..4 { b.push_byte((n >> (24 - 8 * i)) & 255) }
+    return b.finish()
+}
+fn size(b: str) -> int {
+    if len(b) < 4 { return -1 }
+    return 16777216 * b[0] + 65536 * b[1] + 256 * b[2] + b[3]
+}
+fn take(fd: int, count: int) -> Result[str, str] {
+    var b = bytes.new(count)
+    while len(b.data) < count {
+        let part = net.read(fd, count - len(b.data))?
+        if len(part) == 0 { return Result.Err("PostgreSQL EOF") }
+        b.push_str(part)
+    }
+    return Result.Ok(b.finish())
+}
+fn exchange(fd: int, kind: str, body: str) -> Result[Response, str] {
+    if len(body) > 1048576 { return Result.Err("PostgreSQL request limit") }
+    return receive(fd, kind + word(len(body) + 4) + body, kind == "", false)
+}
+fn receive(fd: int, wire: str, startup: bool, extended: bool) -> Result[Response, str] {
+    let wrote = net.write(fd, wire)?
+    if wrote != len(wire) { return Result.Err("short PostgreSQL write") }
+    var budget = 8388608
+    var out = Response(0, "", "", false)
+    var authenticated = not startup
+    var parsed = not extended
+    var bound = not extended
+    var finished = false
+    for i in 0..65536 {
+        let header = take(fd, 5)?
+        if len(header) != 5 { return Result.Err("invalid PostgreSQL header") }
+        let n = size(header[1..5]) - 4
+        if n < 0 or n > budget { return Result.Err("PostgreSQL response limit") }
+        budget -= n
+        let data = take(fd, n)?
+        let tag = header[0]
+        if tag == 'R' {
+            if authenticated or data != word(0) { return Result.Err("PostgreSQL local peer authentication required") }
+            authenticated = true
+        } else if tag == 'E' { out.failed = true }
+        else if tag == '1' {
+            if parsed or out.failed or n != 0 { return Result.Err("invalid PostgreSQL parse acknowledgment") }
+            parsed = true
+        } else if tag == '2' {
+            if not parsed or bound or out.failed or n != 0 { return Result.Err("invalid PostgreSQL bind acknowledgment") }
+            bound = true
+        } else if tag == 'C' {
+            if not bound or out.failed or finished { return Result.Err("expected one PostgreSQL command") }
+            finished = true
+        } else if tag == 'D' {
+            if not bound or out.failed or finished { return Result.Err("unexpected PostgreSQL row") }
+            out.rows += 1
+            if out.rows == 1 and len(data) >= 6 and data[0] == 0 and data[1] == 1 {
+                let width = size(data[2..6])
+                if width == len(data) - 6 { out.scalar = data[6..len(data)] }
+            }
+        } else if tag == 'Z' {
+            if not authenticated or (not startup and not finished and not out.failed) or (data != "I" and data != "T" and data != "E") {
+                return Result.Err("invalid PostgreSQL ready state")
+            }
+            out.status = data
+            return Result.Ok(out)
+        } else if tag != 'S' and tag != 'K' and tag != 'T' and tag != 'N' and tag != 'A' {
+            return Result.Err("unsupported PostgreSQL message")
+        }
+    }
+    return Result.Err("PostgreSQL message limit")
+}
+
+pub fn connect(socket: str, user: str, database: str) -> Result[int, str] {
+    if not starts_with(socket, "/") or user == "" or database == "" or find_byte(user, 0, 0) >= 0 or find_byte(database, 0, 0) >= 0 { return Result.Err("invalid local PostgreSQL endpoint") }
+    let fd = net.unix_connect(socket)?
+    let ready = exchange(fd, "", word(196608) + "user\x00" + user + "\x00database\x00" + database + "\x00\x00")
+    if is_Err(ready) or as_Ok(ready).failed or as_Ok(ready).status != "I" {
+        net.close(fd)
+        return Result.Err("PostgreSQL startup failed")
+    }
+    return Result.Ok(fd)
+}
+
+pub fn query(fd: int, sql: str) -> Result[Response, str] {
+    if sql == "" or find_byte(sql, 0, 0) >= 0 { return Result.Err("invalid PostgreSQL command") }
+    return exchange(fd, "Q", sql + "\x00")
+}
+
+// One unnamed statement and portal per execution. PostgreSQL infers text
+// parameter types from the SQL. Sync restores a usable protocol boundary
+// after server-side errors. On an I/O or framing Err, close the session.
+pub fn query_params(fd: int, sql: str, values: Vec[str]) -> Result[Response, str] {
+    if len(sql) == 0 or len(sql) > 1048576 or len(values) > 256 or find_byte(sql, 0, 0) >= 0 {
+        return Result.Err("invalid PostgreSQL statement")
+    }
+    // Parse (9 + SQL), Bind (13 + values), Execute (10), Sync (5).
+    var available = 1048576 - 37 - len(sql)
+    if available < 0 { return Result.Err("PostgreSQL request limit") }
+    var bind = bytes.new(8)
+    bind.push_str("\x00\x00\x00\x00")
+    bind.push_byte(len(values) >> 8)
+    bind.push_byte(len(values) & 255)
+    for value in values {
+        if len(value) > available - 4 or find_byte(value, 0, 0) >= 0 { return Result.Err("invalid PostgreSQL parameter") }
+        bind.push_str(word(len(value)))
+        bind.push_str(value)
+        available -= 4 + len(value)
+    }
+    bind.push_str("\x00\x00")
+    let data = bind.finish()
+    let parse = "P" + word(len(sql) + 8) + "\x00" + sql + "\x00\x00\x00"
+    let encoded = "B" + word(len(data) + 4) + data
+    let execute = "E" + word(9) + "\x00" + word(0) + "S" + word(4)
+    return receive(fd, parse + encoded + execute, false, true)
+}
+
+// Own a fresh session. Disconnect on any error to abort its transaction.
+// Use one trusted DDL statement per element. Never pass user strings as SQL.
+pub fn migrate(socket: str, user: str, database: str, changes: Vec[str], commit: bool) -> Result[bool, str] {
+    if len(changes) == 0 { return Result.Err("empty migration") }
+    let fd = connect(socket, user, database)?
+    let done = transaction(fd, changes, commit)
+    net.close(fd)
+    return done
+}
+fn transaction(fd: int, changes: Vec[str], commit: bool) -> Result[bool, str] {
+    let start = query(fd, "BEGIN")?
+    if start.failed or start.status != "T" { return Result.Err("transaction failed") }
+    for sql in changes {
+        let reply = query(fd, sql)?
+        if reply.failed or reply.status != "T" {
+            let ignored = query(fd, "ROLLBACK")
+            return Result.Err("migration failed")
+        }
+    }
+    let end = query(fd, if commit { "COMMIT" } else { "ROLLBACK" })?
+    if end.failed or end.status != "I" { return Result.Err("transaction end failed") }
+    return Result.Ok(true)
+}

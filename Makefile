@@ -6,6 +6,8 @@ all:
 	$(DEEP) run site.sd --release
 
 check:
+	sh -n scripts/sync-docs.sh
+	$(DEEP) guide agent | cmp - handbook/agent.txt
 	sh -n scripts/starters.sh
 	$(DEEP) doctor --game --json
 	$(DEEP) verify examples/magnet.sd --json --min-proofs 1 > /dev/null
@@ -49,6 +51,22 @@ check:
 
 # Verify the routes and files served by Pages, including the URL in the film.
 check-pages:
+	grep -q 'docs/index.html' docs/index.html
+	test -s docs/docs/index.html && test -s docs/docs/index.json
+	test -s docs/docs/search-data.js && test -s docs/llms-full.txt
+	cmp manual.sd docs/manual.sd
+	cmp assets/manual.js docs/docs/manual.js
+	cmp assets/manual.css docs/docs/manual.css
+	test "$$(find docs/docs -name index.md | wc -l)" -eq 111
+	for dir in docs/docs/*/; do \
+		slug=$$(basename "$$dir"); \
+		url="https://superdeep-lang.org/docs/$$slug/"; \
+		test -s "$$dir/index.md" && test -s "$$dir/index.html" && \
+		grep -Fq "<loc>$$url</loc>" docs/sitemap.xml && \
+		grep -Fq "$${url}index.md" docs/llms.txt && \
+		grep -Fq "$${url}index.md" docs/docs/index.json && \
+		grep -Fq "Source: $$url" docs/llms-full.txt || exit 1; \
+	done
 	for mode in harness mcp a2a cli verify game fresh; do \
 		grep -q "href='build/index.html#$$mode'" docs/index.html && \
 		grep -q "data-mode='$$mode'" docs/build/index.html || exit 1; \
@@ -74,6 +92,11 @@ check-pages:
 	for file in results.json results.csv samples.csv expected.csv order.csv mac-study.zip mac-study.zip.sha256; do \
 		cmp assets/mac/$$file docs/benchmarks/files/$$file || exit 1; \
 	done
+	grep -q 'benchmarks/linux/index.html' docs/index.html docs/benchmarks/index.html
+	grep -q 'Linux release validation remains on hold' docs/benchmarks/linux/index.html
+	cmp assets/linux/results.json docs/benchmarks/linux/summary.json
+	cmp assets/linux/filter.js docs/benchmarks/linux/filter.js
+	test "$$(wc -l < docs/benchmarks/linux/summary.csv)" -eq 42
 	cmp examples/replay.sd docs/benchmarks/files/replay.sd
 	cd docs/benchmarks/files && shasum -a 256 -c mac-study.zip.sha256
 	grep -q 'class="film-youtube" href="https://www.youtube.com/watch?v=' docs/index.html

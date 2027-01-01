@@ -1,0 +1,36 @@
+// Use one isolated working directory per test and one writer per WAL.
+import std.sql
+import std.fs
+import std.qa
+
+pub fn run(inout e: sql.Engine, script: str) -> str {
+    let r = sql.execute(inout e, script)
+    if is_Err(r) { fail("SQL fixture: " + as_Err(r)) }
+    return as_Ok(r)
+}
+
+pub fn fresh(file: str, setup: str) -> sql.Engine {
+    if file != ":memory:" and is_Err(fs.create_sync(file, "")) { fail("expected a fresh SQL fixture") }
+    var e = sql.open(file)
+    run(inout e, setup)
+    return move(e)
+}
+
+pub fn reopen(file: str) -> sql.Engine {
+    if file == ":memory:" or not fs.is_file(file) { fail("restart requires an existing file store") }
+    return sql.open(file)
+}
+
+// Exercise every incomplete prefix on a separate file. A complete commit
+// must append one frame. Recovery must also remove the incomplete tail.
+pub fn interrupted(file: str, before: str, scratch: str, query: str, expected: str) {
+    let after = read_file(file)
+    if len(after) <= len(before) or after[0..len(before)] != before { fail("expected an appended commit") }
+    for i in len(before)..len(after) {
+        if is_Err(fs.create_sync(scratch, after[0..i])) { fail("expected a fresh recovery path") }
+        var reader = reopen(scratch)
+        qa.text(f"last complete transaction at cut {i}", run(inout reader, query), expected)
+        if read_file(scratch) != before { fail(f"unexpected recovered WAL at cut {i}") }
+        as_Ok(fs.remove(scratch))
+    }
+}

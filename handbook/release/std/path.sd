@@ -1,0 +1,42 @@
+// Lexical POSIX paths. Preserve internal separators and dot segments.
+pub fn is_absolute(path: str) -> bool { return len(path) > 0 and path[0] == '/' }
+
+fn trim(path: str) -> str {
+    var end = len(path)
+    while end > 1 and path[end-1] == '/' { end -= 1 }
+    return path[0..end]
+}
+
+pub fn join(base: str, child: str) -> str {
+    if is_absolute(child) or len(base) == 0 { return child }
+    if len(child) == 0 { return base }
+    if base[len(base)-1] == '/' { return base + child }
+    return base + "/" + child
+}
+
+pub fn dirname(path: str) -> str {
+    let s = trim(path)
+    var i = len(s)
+    while i > 0 and s[i-1] != '/' { i -= 1 }
+    if i == 0 { return "." }
+    return trim(s[0..i])
+}
+
+pub fn basename(path: str) -> str {
+    let s = trim(path)
+    if s == "/" { return s }
+    var i = len(s)
+    while i > 0 and s[i-1] != '/' { i -= 1 }
+    return s[i..len(s)]
+}
+
+// Exclude the dot. A leading dot alone does not introduce an extension.
+pub fn extension(path: str) -> str {
+    let s = basename(path)
+    var i = len(s)
+    while i > 1 {
+        if s[i-1] == '.' { return s[i..len(s)] }
+        i -= 1
+    }
+    return ""
+}

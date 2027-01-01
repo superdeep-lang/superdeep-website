@@ -1,0 +1,151 @@
+// Single-file operations return the completed byte count or an error.
+pub fn write_file(path: str, data: bytes) -> Result[int, str] {
+    let n = os_store(path, data, false)
+    if n < 0 { return Result.Err("write_file failed") }
+    return Result.Ok(n)
+}
+
+pub fn append_file(path: str, data: bytes) -> Result[int, str] {
+    let n = os_store(path, data, true)
+    if n < 0 { return Result.Err("append_file failed") }
+    return Result.Ok(n)
+}
+
+pub fn exists(path: str) -> bool { return os_stat(path) >= 0 }
+pub fn is_file(path: str) -> bool { return os_stat(path) == 1 }
+pub fn is_dir(path: str) -> bool { return os_stat(path) == 2 }
+
+pub fn mkdir(path: str) -> Result[bool, str] {
+    if os_mkdir(path) < 0 { return Result.Err("mkdir failed") }
+    return Result.Ok(true)
+}
+
+pub fn remove(path: str) -> Result[bool, str] {
+    if os_remove(path) < 0 { return Result.Err("remove failed") }
+    return Result.Ok(true)
+}
+
+pub fn rename(src: str, dst: str) -> Result[bool, str] {
+    if os_rename(src, dst) < 0 { return Result.Err("rename failed") }
+    return Result.Ok(true)
+}
+
+pub fn list_dir(path: str) -> Result[Vec[str], str] {
+    // The runtime copies each name including its NUL before the next readdir.
+    let result = os_entries(path)
+    if is_None(result) { return Result.Err("list_dir failed") }
+    let names = as_Some(result)
+    var entries = Vec[str]()
+    var start = 0
+    while start < len(names) {
+        let end = find_byte(names, 0, start)
+        if start < 0 or end < start or end > len(names) { return Result.Err("bad directory entry") }
+        let name = names[start..end]
+        if name != "." and name != ".." { push(inout entries, name) }
+        start = end + 1
+    }
+    return Result.Ok(move(entries))
+}
+
+// The write and fsync share the same descriptor. A failed append can be partial.
+pub fn append_sync(path: str, data: bytes) -> Result[int, str] {
+    let n = os_store_sync(path, data, true)
+    if n < 0 { return Result.Err("append or sync failed") }
+    return Result.Ok(n)
+}
+
+pub fn create_sync(path: str, data: bytes) -> Result[int, str] {
+    let n = os_store_sync(path, data, false)
+    if n < 0 { return Result.Err("exclusive create or sync failed") }
+    return Result.Ok(n)
+}
+
+pub fn sync_dir(path: str) -> Result[bool, str] {
+    if not is_dir(path) { return Result.Err("expected directory") }
+    let fd = open_read(path)
+    if fd < 0 { return Result.Err("open directory failed") }
+    let status = os_sync(fd)
+    let closed = os_close(fd)
+    if status < 0 or closed < 0 { return Result.Err("directory sync failed") }
+    return Result.Ok(true)
+}
+
+// @on-demand
+pub struct Meta { size: int, mtime_ns: int, mode: int, is_file: bool, is_dir: bool, is_symlink: bool }
+pub struct Entry { path: str, meta: Meta }
+
+fn operation(op: int, path: str, target: str, value: int) -> Result[str, str] {
+    let s = os_platform(op, 0, path, target, "", value, 0)
+    if len(s) < 1 or s[0] != '+' { return Result.Err("filesystem operation failed on " + path) }
+    return Result.Ok(s[1..len(s)])
+}
+
+fn decode_meta(s: str) -> Result[Meta, str] {
+    if len(s) < 24 { return Result.Err("incomplete metadata") }
+    let mode = int(load_le64(s, 16))
+    let kind = mode & 61440
+    return Result.Ok(Meta(int(load_le64(s, 0)), int(load_le64(s, 8)), mode, kind == 32768, kind == 16384, kind == 40960))
+}
+
+pub fn stat(path: str) -> Result[Meta, str] { let s = operation(0, path, "", 0)? return decode_meta(s) }
+pub fn lstat(path: str) -> Result[Meta, str] { let s = operation(1, path, "", 0)? return decode_meta(s) }
+pub fn read_link(path: str) -> Result[str, str] { return operation(2, path, "", 0) }
+
+pub fn symlink(target: str, path: str) -> Result[bool, str] {
+    let done = operation(3, target, path, 0)?
+    return Result.Ok(true)
+}
+
+pub fn chmod(path: str, mode: int) -> Result[bool, str] {
+    let done = operation(4, path, "", mode)?
+    return Result.Ok(true)
+}
+
+pub fn mkdir_all(path: str) -> Result[bool, str] {
+    let done = operation(5, path, "", 0)?
+    return Result.Ok(true)
+}
+
+// Like lstat, report the link itself. Never recurse through a symbolic link.
+pub fn walk(dir: str) -> Result[Vec[Entry], str] {
+    let data = operation(6, dir, "", 0)?
+    var entries = Vec[Entry]()
+    var pos = 0
+    while pos < len(data) {
+        if pos < 0 or pos > len(data) - 24 { return Result.Err("short directory entry") }
+        let meta = decode_meta(data[pos..len(data)])?
+        pos += 24
+        let end = find_byte(data, 0, pos)
+        if pos < 0 or end < pos or end > len(data) { return Result.Err("invalid filename") }
+        push(inout entries, Entry(data[pos..end], meta))
+        pos = end + 1
+    }
+    return Result.Ok(move entries)
+}
+
+// The last view unmaps the file. The caller must prevent truncation while mapped.
+pub fn mmap(path: str) -> Result[bytes, str] {
+    let s = os_mmap(path)
+    if is_None(s) { return Result.Err("mmap failed") }
+    return Result.Ok(as_Some(s))
+}
+
+// Enumerate the first level once. Ranges of the packed names are disjoint
+// even when a boundary lies inside a name. The tree must remain stable.
+pub struct Inventory { dir: str, names: bytes }
+pub struct Usage { files: int, bytes_used: int }
+pub fn inventory(dir: str) -> Result[Inventory, str] {
+    let data = operation(15, dir, "", 0)?
+    return Result.Ok(Inventory(dir, data))
+}
+pub fn usage_shard(root: Inventory, shard: int, workers: int) -> Result[Usage, str] {
+    if workers < 1 or workers > 64 or shard < 0 or shard >= workers { return Result.Err("invalid directory shard") }
+    let s = os_platform(16, 0, root.dir, root.names, "", shard, workers)
+    if len(s) != 17 or s[0] != '+' { return Result.Err("directory scan failed on " + root.dir) }
+    return Result.Ok(Usage(int(load_le64(s, 1)), int(load_le64(s, 9))))
+}
+pub fn usage(dir: str, shard: int, workers: int) -> Result[Usage, str] {
+    if workers < 1 or workers > 64 or shard < 0 or shard >= workers { return Result.Err("invalid directory shard") }
+    let root = inventory(dir)?
+    return usage_shard(root, shard, workers)
+}

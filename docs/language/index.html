@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/language/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../llms.txt">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#000000">
@@ -18,6 +19,9 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="The language · Superdeep">
+  <meta name="twitter:description" content="Learn Superdeep with runnable examples of types, loops, tests and contracts.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
   <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
   <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
@@ -35,7 +39,7 @@
   <header><div class="wrap">
     <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
-    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../language/index.html' aria-current='page'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
+    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../docs/index.html'>Docs</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -75,16 +79,16 @@
   <p>A function that always returned zero would satisfy the range guarantee. A test for a request of 30 catches that mistake. The download above includes the function, its tests and an entry point.</p>
   <pre><code>deep verify quota.sd --json --min-proofs 1
 deep test quota.sd --release</code></pre>
-  <p>For ownership, generics, pattern matching, async functions and the standard modules, open the <a href="https://github.com/superdeep-lang/superdeep/blob/main/docs/language.md">language reference</a> or read <code>docs/language.md</code> in your checkout.</p>
+  <p>For ownership, generics, pattern matching, async functions and the standard modules, open the <a href="../docs/language/index.html">language reference</a> or browse the <a href="../docs/standard-library/index.html">standard library</a>.</p>
   <div class="next"><a href="../tools/index.html">Generate three interfaces →</a><a href="../verification/index.html">Test a repair →</a></div>
 </article>
 </div>
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
-    <div><b>Explore</b><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div><b>Learn</b><a href="../docs/index.html">Documentation</a><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../docs/index.html#agent-files">Agent reference</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../docs/contributing/index.html">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

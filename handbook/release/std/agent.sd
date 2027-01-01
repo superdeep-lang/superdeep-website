@@ -1,0 +1,174 @@
+// The model proposes exactly one action per turn. The application owns policy,
+// deadlines and tool implementations. No implicit shell, disk or network grants.
+import std.toolkit
+import std.json
+import std.io
+import std.time
+import std.http
+import std.crypto
+import std.contract
+
+pub trait Model {
+    fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str]
+}
+pub trait Policy {
+    fn allow(self, name: str, arguments: str) -> bool
+}
+pub struct Limits { turns: int, bytes: int, timeout_ms: int }
+pub struct Outcome { answer: str, turns: int, transcript: str }
+pub struct Allow { names: str }
+impl Policy for Allow {
+    pub fn allow(self, name: str, arguments: str) -> bool {
+        return name != "" and find(name, ",") < 0 and find("," + self.names + ",", "," + name + ",") >= 0
+    }
+}
+pub fn defaults() -> Limits { return Limits(32, 1048576, 60000) }
+pub struct LocalModel { url: str, ca: str }
+impl Model for LocalModel {
+    pub fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str] {
+        var headers = Vec[http.Header]()
+        push(inout headers, http.Header("Content-Type", "application/json"))
+        let peer = http.request("POST", self.url, headers, transcript, self.ca, remaining_ms)?
+        if peer.status != 200 { return Result.Err("model request failed") }
+        return Result.Ok(peer.body)
+    }
+}
+// A rejected proposal can be repaired. Verifier failure stops the session.
+// The verifier sees only the proposed action, never the entire conversation.
+pub trait Verifier {
+    fn review(self, proposal: str, remaining_ms: int) -> Result[toolkit.Verdict, str]
+}
+pub struct LocalVerifier { port: int }
+impl Verifier for LocalVerifier {
+    pub fn review(self, proposal: str, remaining_ms: int) -> Result[toolkit.Verdict, str] {
+        if self.port < 1 or self.port > 65535 { return Result.Err("invalid verifier port") }
+        let url = "http://127.0.0.1:" + to_str(self.port) + "/verify"
+        let reply = http.post_json(url, proposal, remaining_ms)?
+        if reply.status != 200 or len(reply.body) > 16384 or not toolkit.obj(reply.body) {
+            return Result.Err("invalid verifier response")
+        }
+        if toolkit.string(reply.body, "sha256") != crypto.sha256_hex(proposal) {
+            return Result.Err("verifier response does not match proposal")
+        }
+        let status = toolkit.get(reply.body, "ok")
+        let note = toolkit.string(reply.body, "feedback")
+        if (status != "true" and status != "false") or note == "" or len(note) > 4096 {
+            return Result.Err("invalid verifier decision")
+        }
+        return Result.Ok(toolkit.Verdict(status == "true", note))
+    }
+}
+fn rejected(id: str, note: str) -> str {
+    return "{\"id\":" + json.quote(id) + ",\"verified\":false,\"result\":" + toolkit.error(note) + "}"
+}
+fn action[R: toolkit.Runner, P: Policy, V: Verifier](r: R, kit: toolkit.Kit, p: P, turn: str, verifier: V, target: str, deadline: int) -> Result[str, str] {
+    let name = toolkit.string(turn, "tool")
+    let data = toolkit.get(turn, "arguments")
+    let id = toolkit.string(turn, "id")
+    if name == "" or id == "" or len(id) > 128 or not toolkit.obj(data) { return Result.Err("expected id, tool and arguments") }
+    if not p.allow(name, data) { return Result.Err("tool denied") }
+    var approval = ""
+    if name == target {
+        let schema = toolkit.get(toolkit.tool(kit, name), "inputSchema")
+        let issue = contract.problem(schema, data)
+        if issue != "" { return Result.Ok(rejected(id, issue)) }
+        let remaining = deadline - time.monotonic_ns() / 1000000
+        if remaining <= 0 { return Result.Err("deadline before verification") }
+        let verdict = verifier.review(turn, remaining)?
+        if time.monotonic_ns() / 1000000 >= deadline { return Result.Err("deadline during verification") }
+        if verdict.feedback == "" or len(verdict.feedback) > 4096 { return Result.Err("invalid feedback") }
+        if not verdict.ok { return Result.Ok(rejected(id, verdict.feedback)) }
+        approval = ",\"verified\":true,\"sha256\":" + json.quote(crypto.sha256_hex(turn)) + ",\"feedback\":" + json.quote(verdict.feedback)
+    }
+    let result = toolkit.call(r, kit, name, data)
+    if name == target and is_Err(result) { return Result.Err("verified tool failed, reconcile outcome: " + as_Err(result)) }
+    let body = if is_Ok(result) { "{\"ok\":true,\"output\":" + as_Ok(result) + "}" } else { toolkit.error(as_Err(result)) }
+    return Result.Ok("{\"id\":" + json.quote(id) + approval + ",\"result\":" + body + "}")
+}
+pub fn run[M: Model, R: toolkit.Runner, P: Policy](inout model: M, r: R, kit: toolkit.Kit, p: P, goal: str, budget: Limits) -> Result[Outcome, str] {
+    return session(inout model, r, kit, p, goal, budget, LocalVerifier(0), "", 0)
+}
+pub fn repair[M: Model, R: toolkit.Runner, P: Policy, V: Verifier](inout model: M, r: R, kit: toolkit.Kit, p: P, goal: str, budget: Limits, verifier: V, target: str, attempts: int) -> Result[Outcome, str] {
+    if target == "" or toolkit.tool(kit, target) == "" or attempts < 1 or attempts > budget.turns {
+        return Result.Err("invalid verification policy")
+    }
+    return session(inout model, r, kit, p, goal, budget, verifier, target, attempts)
+}
+fn session[M: Model, R: toolkit.Runner, P: Policy, V: Verifier](inout model: M, r: R, kit: toolkit.Kit, p: P, goal: str, budget: Limits, verifier: V, target: str, attempts: int) -> Result[Outcome, str] {
+    if budget.turns < 1 or budget.turns > 1024 or budget.bytes < 1 or budget.bytes > 8388608 or budget.timeout_ms < 1 or budget.timeout_ms > 3600000 or len(goal) > budget.bytes {
+        return Result.Err("invalid agent budget")
+    }
+    let deadline = time.monotonic_ns() / 1000000 + budget.timeout_ms
+    let policy = if target == "" { "" } else { ",\"verify\":" + json.quote(target) }
+    let head = "{\"goal\":" + json.quote(goal) + policy + ",\"tools\":" + kit.catalog + ",\"turns\":["
+    var accepted = false
+    var proposals = 0
+    var history = ""
+    var seen = Vec[str]()
+    for i in 0..budget.turns {
+        let context = head + history + "]}"
+        if len(context) > budget.bytes { return Result.Err("context limit") }
+        let left = deadline - time.monotonic_ns() / 1000000
+        if left <= 0 { return Result.Err("deadline") }
+        let turn = model.next(context, left)?
+        if time.monotonic_ns() / 1000000 >= deadline { return Result.Err("deadline") }
+        if len(context) + len(turn) > budget.bytes or not toolkit.obj(turn) { return Result.Err("invalid or oversized action") }
+        if toolkit.get(turn, "cancel") != "" {
+            if toolkit.get(turn, "cancel") != "true" or toolkit.get(turn, "tool") != "" or toolkit.get(turn, "final") != "" { return Result.Err("ambiguous cancellation") }
+            return Result.Err("cancelled")
+        }
+        if toolkit.get(turn, "final") != "" {
+            if toolkit.get(turn, "tool") != "" or toolkit.string(turn, "final") == "" { return Result.Err("ambiguous final action") }
+            if target == "" or accepted { return Result.Ok(Outcome(toolkit.string(turn, "final"), i + 1, context)) }
+            if len(history) > 0 { history += "," }
+            history += "{\"action\":" + turn + ",\"observation\":" + rejected("", "No accepted proposal. Correct the failure and call " + target + " again.") + "}"
+            continue
+        }
+        if accepted { return Result.Err("already applied verified action, expected final reply") }
+        let id = toolkit.string(turn, "id")
+        for prev in seen { if id == prev { return Result.Err("duplicate action id") } }
+        push(inout seen, id)
+        let reply = action(r, kit, p, turn, verifier, target, deadline)?
+        if target != "" and toolkit.string(turn, "tool") == target {
+            proposals += 1
+            accepted = toolkit.get(reply, "verified") == "true"
+            if not accepted and proposals >= attempts {
+                return Result.Err("verification limit: " + toolkit.string(toolkit.get(reply, "result"), "error"))
+            }
+        }
+        if len(history) > 0 { history += "," }
+        history += "{\"action\":" + turn + ",\"observation\":" + reply + "}"
+        if time.monotonic_ns() / 1000000 >= deadline { return Result.Err("deadline after tool, reconcile outcome") }
+        if len(head) + len(history) + 2 > budget.bytes { return Result.Err("context limit after tool, reconcile outcome") }
+    }
+    return Result.Err("turn limit")
+}
+
+// A separate controller can supply one action per line and observe results
+// immediately. EOF before the final action is incomplete.
+pub struct Stdio { started: bool, input: io.BufReader }
+impl Model for Stdio {
+    pub fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str] {
+        if self.started {
+            let turns = toolkit.get(transcript, "turns")
+            let doc = json.parse(turns)?
+            let n = json.size(doc, 0)
+            if is_None(n) or as_Some(n) == 0 { return Result.Err("missing turns") }
+            let index = json.at(doc, 0, as_Some(n) - 1)
+            if is_None(index) { return Result.Err("invalid turns") }
+            let observation = toolkit.get(as_Some(json.raw(doc, as_Some(index))), "observation")
+            if not toolkit.obj(observation) { return Result.Err("invalid observation") }
+            println(observation)
+        } else { println(transcript) }
+        flush()
+        self.started = true
+        let line = io.read_line(inout self.input)?
+        if line == "" { return Result.Err("incomplete agent session") }
+        return Result.Ok(line)
+    }
+}
+pub fn interactive[R: toolkit.Runner](r: R, kit: toolkit.Kit, names: str, goal: str) -> Result[str, str] {
+    var model = Stdio(false, io.buffered(0, 1048576))
+    let result = run(inout model, r, kit, Allow(names), goal, defaults())?
+    return Result.Ok("{\"final\":" + json.quote(result.answer) + ",\"turns\":" + to_str(result.turns) + "}")
+}

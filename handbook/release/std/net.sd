@@ -1,0 +1,103 @@
+// Blocking TCP. Callers own each successful descriptor until close.
+fn result(n: int, error: str) -> Result[int, str] {
+    if n < 0 { return Result.Err(error) }
+    return Result.Ok(n)
+}
+
+pub fn listen(host: str, port: int) -> Result[int, str] {
+    return result(os_socket(host, port, true), "listen failed")
+}
+
+// Opt in to a SO_REUSEPORT group. Pass the descriptor to serve_on in
+// an async entry and close it after the pool joins. Each worker borrows
+// its own listener and must stop on the first async_accept error.
+pub fn listen_shared(host: str, port: int) -> Result[int, str] {
+    return result(os_listen_shared(host, port), "shared listen failed")
+}
+
+pub fn connect(host: str, port: int) -> Result[int, str] {
+    return result(os_socket(host, port, false), "connect failed")
+}
+
+pub fn port(fd: int) -> Result[int, str] {
+    return result(os_port(fd), "getsockname failed")
+}
+
+pub fn accept(fd: int) -> Result[int, str] {
+    return result(os_accept(fd), "accept failed")
+}
+
+pub fn read(fd: int, size: int) -> Result[bytes, str] {
+    if fd < 0 or fd > 2147483647 or size <= 0 { return Result.Err("invalid read arguments") }
+    match read_chunk(fd, size) {
+        Some(s) => { return Result.Ok(s) }
+        None => { return Result.Err("read failed") }
+    }
+}
+
+pub fn write(fd: int, data: bytes) -> Result[int, str] {
+    return result(os_send(fd, data), "send failed")
+}
+
+pub fn close(fd: int) -> Result[bool, str] {
+    if os_close(fd) < 0 { return Result.Err("close failed") }
+    return Result.Ok(true)
+}
+// Timeouts apply to the entire call. Use one operation per socket at a time.
+pub async fn async_accept(listener: int, timeout_ms: int) -> Result[int, str] {
+    return result(await os_async_accept(listener, timeout_ms), "accept failed or timed out")
+}
+
+pub async fn async_connect(ip: str, port: int, timeout_ms: int) -> Result[int, str] {
+    return result(await os_async_connect(ip, port, timeout_ms), "connect failed or timed out")
+}
+
+pub async fn async_read(fd: int, size: int, timeout_ms: int) -> Result[bytes, str] {
+    match await os_async_read(fd, size, timeout_ms) {
+        Some(s) => { return Result.Ok(s) }
+        None => { return Result.Err("read failed or timed out") }
+    }
+}
+
+pub async fn async_write(fd: int, data: bytes, timeout_ms: int) -> Result[int, str] {
+    return result(await os_async_write(fd, data, timeout_ms), "write failed or timed out")
+}
+
+// @on-demand
+pub struct Datagram { host: str, port: int, data: bytes }
+
+fn socket_call(op: int, fd: int, path: str, data: bytes, n: int) -> Result[str, str] {
+    let r = os_platform(op, fd, path, data, "", n, 0)
+    if len(r) < 1 or r[0] != '+' { return Result.Err("socket operation failed") }
+    return Result.Ok(r[1..len(r)])
+}
+
+pub fn udp_bind(ip: str, port: int) -> Result[int, str] {
+    let s = socket_call(10, 0, ip, "", port)?
+    return Result.Ok(parse_int(s))
+}
+
+pub fn udp_send_to(fd: int, ip: str, port: int, data: bytes) -> Result[int, str] {
+    let sent = socket_call(11, fd, ip, data, port)?
+    return Result.Ok(len(data))
+}
+
+pub fn udp_recv_from(fd: int, limit: int) -> Result[Datagram, str] {
+    let s = socket_call(12, fd, "", "", limit)?
+    let a = find_byte(s, ' ', 0)
+    let b = find_byte(s, 0, 0)
+    if a < 0 or a >= len(s) or b <= a or b >= len(s) { return Result.Err("invalid datagram") }
+    return Result.Ok(Datagram(s[a + 1..b], parse_int(s[0..a]), s[b + 1..len(s)]))
+}
+
+pub fn unix_listen(path: str) -> Result[int, str] {
+    let s = socket_call(13, 0, path, "", 0)?
+    return Result.Ok(parse_int(s))
+}
+
+pub fn unix_connect(path: str) -> Result[int, str] {
+    let s = socket_call(14, 0, path, "", 0)?
+    return Result.Ok(parse_int(s))
+}
+
+pub fn unix_accept(fd: int) -> Result[int, str] { return accept(fd) }

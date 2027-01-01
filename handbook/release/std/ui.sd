@@ -1,0 +1,252 @@
+// A failure is sticky. The remaining actions stop, evidence is captured,
+// and finish always attempts to end the session.
+import std.adapter
+import std.webdriver
+import std.visual
+import std.crypto
+import std.json
+import std.time
+import std.fs
+
+@derive(Json)
+pub struct Diagnostic {
+    id: str, step: str, selector: str, role: str, expected: str, actual: str,
+    browser: str, width: int, height: int, screenshot_sha256: str, golden_sha256: str,
+    diff_sha256: str, pixels: int, x: int, y: int, diff_width: int, diff_height: int,
+    capture_error: str
+}
+pub struct Page { session: webdriver.Session, failed: bool, directory: str, detail: Diagnostic }
+
+fn note(inout p: Page, step: str, selector: str, expected: str, actual: str) {
+    if p.failed { return }
+    p.detail.step = step
+    p.detail.selector = selector
+    p.detail.expected = expected
+    p.detail.actual = actual
+    p.failed = true
+}
+
+fn result(inout p: Page, step: str, selector: str, expected: str, r: Result[str, str]) {
+    if is_Err(r) { note(inout p, step, selector, expected, as_Err(r)) }
+}
+
+pub fn start(q: adapter.Request, id: str, binary: str, isolated_ci: bool, deadline: int) -> Page {
+    let info = Diagnostic(id, "complete", "", "", "", "", "", 0, 0, "", "", "", 0, 0, 0, 0, 0, "")
+    var p = Page(webdriver.Session("", "", deadline), false, q.artifacts, info)
+    let valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+    if len(id) == 0 or len(id) > 80 { note(inout p, "start", "", "safe case id", id) return p }
+    for c in id {
+        if find_byte(valid, c, 0) < 0 { note(inout p, "start", "", "safe case id", id) return p }
+    }
+    let r = webdriver.start(binary, isolated_ci, deadline)
+    if is_Err(r) { note(inout p, "start", "", "WebDriver session", as_Err(r)) }
+    else {
+        p.session = as_Ok(r)
+        p.detail.browser = "Chromium " + p.session.version
+    }
+    return p
+}
+
+pub fn set_viewport(inout p: Page, width: int, height: int) {
+    if p.failed { return }
+    let r = webdriver.viewport(p.session, width, height)
+    p.detail.width = width
+    p.detail.height = height
+    result(inout p, "set_viewport", "", f"{width}x{height}", r)
+}
+
+fn settle(s: webdriver.Session) -> Result[str, str] {
+    // Resolve after fonts and two paints. A page that fails to settle
+    // reaches the session's script timeout.
+    let js = "const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important;scroll-behavior:auto!important;font-family:Arial,sans-serif!important}';document.head.append(s);return document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))))"
+    let ok = webdriver.script(s, js, "")?
+    if ok != "true" { return Result.Err("page not ready") }
+    return Result.Ok(ok)
+}
+
+pub fn open(inout p: Page, url: str) {
+    if p.failed { return }
+    let r = webdriver.send(p.session, "POST", "/url", "{\"url\":" + json.quote(url) + "}")
+    result(inout p, "open", "", url, r)
+    if not p.failed {
+        let ready = settle(p.session)
+        result(inout p, "open", "", "fonts ready", ready)
+    }
+}
+
+pub fn reload(inout p: Page) {
+    if p.failed { return }
+    let r = webdriver.send(p.session, "POST", "/refresh", "{}")
+    result(inout p, "reload", "", "document refreshed", r)
+    if not p.failed {
+        let ready = settle(p.session)
+        result(inout p, "reload", "", "fonts ready", ready)
+    }
+}
+
+fn property(s: webdriver.Session, path: str) -> Result[str, str] {
+    let raw = webdriver.send(s, "GET", path, "")?
+    return webdriver.string(raw)
+}
+
+fn inspect(s: webdriver.Session, selector: str, element: str, step: str) -> Result[str, str] {
+    if step == "expect_role" { return property(s, element + "/computedrole") }
+    if step == "expect_name" { return property(s, element + "/computedlabel") }
+    if step == "expect_value" { return property(s, element + "/property/value") }
+    if step == "expect_text" or step == "expect_contains" { return property(s, element + "/text") }
+    let query = "const e=document.querySelector(arguments[0]);"
+    if step == "expect_focus" { return webdriver.script(s, query + "return document.activeElement===e", json.quote(selector)) }
+    if step == "expect_label" {
+        let raw = webdriver.script(s, query + "return e.labels?.length===1?e.labels[0].innerText:''", json.quote(selector))?
+        return webdriver.string(raw)
+    }
+    if step == "expect_visible" { return webdriver.send(s, "GET", element + "/displayed", "") }
+    let js = query + "e.scrollIntoView({block:'center',inline:'center'});const box=()=>e.getBoundingClientRect(),r=box();return new Promise(done=>requestAnimationFrame(()=>{const b=box(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);done(b.width>0&&b.height>0&&r.x===b.x&&r.y===b.y&&r.width===b.width&&r.height===b.height&&!e.matches(':disabled')&&getComputedStyle(e).opacity!=='0'&&e.contains(hit))}))"
+    return webdriver.script(s, js, json.quote(selector))
+}
+
+// Re-query for every observation to tolerate re-rendering. Never retry a
+// mutating command after a potentially successful click or keystroke.
+fn wait_for(inout p: Page, step: str, selector: str, expected: str) -> str {
+    if p.failed { return "" }
+    let until = time.monotonic_ns() + 1600000000
+    var actual = "deadline exceeded"
+    while webdriver.remaining(until, 1) > 0 and webdriver.remaining(p.session.deadline, 1) > 0 {
+        let found = webdriver.element(p.session, selector)
+        if is_Err(found) {
+            actual = as_Err(found)
+            if actual != "no matching element" { break }
+        } else {
+            let element = as_Ok(found)
+            let observed = inspect(p.session, selector, element, step)
+            if is_Ok(observed) {
+                actual = as_Ok(observed)
+                if actual == expected or (step == "expect_contains" and find(actual, expected) >= 0) { return element }
+            } else {
+                actual = as_Err(observed)
+                if not starts_with(actual, "stale element") { break }
+            }
+        }
+        time.sleep_ms(30)
+    }
+    note(inout p, step, selector, expected, actual)
+    return ""
+}
+
+pub fn expect_visible(inout p: Page, selector: str) { wait_for(inout p, "expect_visible", selector, "true") }
+pub fn expect_text(inout p: Page, selector: str, expected: str) { wait_for(inout p, "expect_text", selector, expected) }
+pub fn expect_contains(inout p: Page, selector: str, expected: str) { wait_for(inout p, "expect_contains", selector, expected) }
+pub fn expect_value(inout p: Page, selector: str, expected: str) { wait_for(inout p, "expect_value", selector, expected) }
+pub fn expect_label(inout p: Page, selector: str, expected: str) { wait_for(inout p, "expect_label", selector, expected) }
+pub fn expect_focus(inout p: Page, selector: str) { wait_for(inout p, "expect_focus", selector, "true") }
+
+pub fn expect_accessible(inout p: Page, selector: str, role: str, name: str) {
+    if p.failed { return }
+    p.detail.role = role
+    wait_for(inout p, "expect_role", selector, role)
+    wait_for(inout p, "expect_name", selector, name)
+    if not p.failed { p.detail.role = "" }
+}
+
+pub fn click(inout p: Page, selector: str) {
+    let el = wait_for(inout p, "click", selector, "true")
+    if p.failed { return }
+    let r = webdriver.send(p.session, "POST", el + "/click", "{}")
+    result(inout p, "click", selector, "clickable", r)
+}
+
+pub fn fill(inout p: Page, selector: str, value: str) {
+    let el = wait_for(inout p, "fill", selector, "true")
+    if p.failed { return }
+    let cleared = webdriver.send(p.session, "POST", el + "/clear", "{}")
+    result(inout p, "clear", selector, "empty", cleared)
+    if p.failed { return }
+    let r = webdriver.send(p.session, "POST", el + "/value", "{\"text\":" + json.quote(value) + "}")
+    result(inout p, "fill", selector, value, r)
+}
+
+pub fn press(inout p: Page, key: str) {
+    if p.failed { return }
+    let r = webdriver.press(p.session, key)
+    result(inout p, "press", "active element", key, r)
+}
+
+pub fn screenshot(s: webdriver.Session, selector: str) -> Result[str, str] {
+    var path = ""
+    if selector != "" {
+        let el = webdriver.element(s, selector)?
+        path = el
+    }
+    let raw = webdriver.send(s, "GET", path + "/screenshot", "")?
+    let encoded = webdriver.string(raw)?
+    return visual.base64(encoded)
+}
+
+fn save(p: Page, suffix: str, data: str) -> Result[str, str] {
+    let written = fs.create_sync(p.directory + "/" + p.detail.id + suffix, data)?
+    if written != len(data) { return Result.Err("short artifact write") }
+    return Result.Ok(crypto.sha256_hex(data))
+}
+
+fn capture(inout p: Page, selector: str) -> Result[visual.Image, str] {
+    let png = screenshot(p.session, selector)?
+    let image = visual.decode(png)?
+    let hash = save(p, ".png", png)?
+    p.detail.screenshot_sha256 = hash
+    return Result.Ok(image)
+}
+
+fn check_pixels(inout p: Page, selector: str, baseline: str) -> Result[str, str] {
+    let image = capture(inout p, selector)?
+    if not fs.is_file(baseline) { return Result.Err("missing approved PNG") }
+    let approved = read_file(baseline)
+    p.detail.golden_sha256 = crypto.sha256_hex(approved)
+    let expected = visual.decode(approved)?
+    let diff = visual.diff(expected, image)?
+    if diff.pixels > 0 {
+        let hash = save(p, ".diff.png", diff.mask)?
+        p.detail.diff_sha256 = hash
+        p.detail.pixels = diff.pixels
+        p.detail.x = diff.x
+        p.detail.y = diff.y
+        p.detail.diff_width = diff.width
+        p.detail.diff_height = diff.height
+        return Result.Err(f"{diff.pixels} changed pixels")
+    }
+    return Result.Ok("identical")
+}
+
+pub fn expect_pixels(inout p: Page, selector: str, baseline: str) {
+    if p.failed { return }
+    if selector != "" { expect_visible(inout p, selector) }
+    if p.failed { return }
+    let r = check_pixels(inout p, selector, baseline)
+    result(inout p, "expect_pixels", selector, "0 changed pixels", r)
+}
+
+pub fn finish(inout p: Page) -> adapter.Item {
+    if len(p.session.endpoint) > 0 {
+        if p.failed and p.detail.screenshot_sha256 == "" {
+            let shot = capture(inout p, "")
+            if is_Err(shot) { p.detail.capture_error = as_Err(shot) }
+        }
+        let closed = webdriver.quit(p.session)
+        result(inout p, "quit", "", "session deleted", closed)
+        p.session.endpoint = ""
+    }
+    let status = if p.failed { "failed" } else { "passed" }
+    return adapter.Item(p.detail.id, status, p.detail.to_json())
+}
+
+// The coordinator embeds only a canonical, typed diagnostic whose
+// identity and verdict agree with the enclosing adapter record.
+pub fn valid_diagnostic(item: adapter.Item) -> bool {
+    let parsed = Diagnostic.from_json(item.message)
+    if is_Err(parsed) { return false }
+    let detail = as_Ok(move(parsed))
+    if detail.id != item.id or detail.step == "" or detail.to_json() != item.message { return false }
+    if item.status == "passed" {
+        return detail.step == "complete" and detail.browser != "" and detail.pixels == 0 and detail.diff_sha256 == ""
+    }
+    return detail.step != "complete"
+}

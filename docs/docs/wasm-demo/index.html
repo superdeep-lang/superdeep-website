@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/wasm-demo/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>Particle simulation · Superdeep documentation</title>
+  <meta name="description" content="Explore the verified Drift example in WebAssembly.">
+  <meta property="og:title" content="Particle simulation · Superdeep documentation">
+  <meta property="og:description" content="Explore the verified Drift example in WebAssembly.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/wasm-demo/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Particle simulation · Superdeep documentation">
+  <meta name="twitter:description" content="Explore the verified Drift example in WebAssembly.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/wasm-demo/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"Particle simulation · Superdeep documentation","url":"https://superdeep-lang.org/docs/wasm-demo/","description":"Explore the verified Drift example in WebAssembly.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details open><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html' aria-current='page'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Examples</a><span>0.1.0-alpha.1</span></div>
+  <h1>Particle simulation</h1>
+  <p class="doc-lede">Explore the verified Drift example in WebAssembly.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/wasm_demo/sim.sd'>sim.sd</a> advances two position columns in a <code>SoA[Particle]</code>. A position-dependent angular speed creates spiral arms. All 14 index obligations are discharged. <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/wasm_demo/index.html'>index.html</a> handles input, renders on Canvas and shows the frame rate and mean Wasm call time.</p>
+<p>With the compiler on PATH, run these commands in this directory.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>deep verify sim.sd --json
+deep ir sim.sd --target wasm32
+deep build sim.sd --target wasm32 --release
+deep bind sim.sd --wasm
+python3 -m http.server 8000 --bind 127.0.0.1
+</code></pre></div>
+<p>Visit <a href='http://127.0.0.1:8000/'>localhost</a>, drag to move the focus, adjust speed and change the count. Reset reseeds the particles. The demo starts paused when the browser requests reduced motion. Serve the three files <code>index.html</code>, <code>sim.mjs</code> and <code>sim.wasm</code> together. Everything runs locally.</p>
+<p>The same module works outside the browser. Run <code>node --input-type=module</code> in this directory and paste the following.</p>
+<div class='snippet'><div><span>js</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>import {readFileSync} from &quot;node:fs&quot;
+import {instantiate} from &quot;./sim.mjs&quot;
+const api = await instantiate(readFileSync(&quot;sim.wasm&quot;))
+const x = Float64Array.of(1), y = Float64Array.of(0)
+api.advance(x, y, 0, 0, 1)
+console.log(x[0], y[0]) // 1 0.015625
+</code></pre></div>
+<p><a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/wasm_demo/compute.sd'>compute.sd</a> parses a JSON size, inflates raw DEFLATE bytes into a caller-owned <code>Uint8Array</code> and returns the CRC-32. Substitute <code>compute.sd</code> in the build and bind commands. Run <code>cargo test --offline step20_wasm</code> from the repository root with Node and Bun installed to exercise both modules, error recovery, binary strings, regexes, maps and generic methods. See the <a href='../../docs/webassembly/index.html'>ABI notes</a>.</p>
+</div>
+  <div class="turn"><a href='../pycli/index.html'><small>← Previous</small>A command-line jobs tool</a><a href='../selfhost/index.html'><small>Next →</small>Superdeep frontend</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

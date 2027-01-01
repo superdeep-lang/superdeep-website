@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/native/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>C, Python and TypeScript bindings · Superdeep documentation</title>
+  <meta name="description" content="Export a shared library and call compiled Superdeep functions.">
+  <meta property="og:title" content="C, Python and TypeScript bindings · Superdeep documentation">
+  <meta property="og:description" content="Export a shared library and call compiled Superdeep functions.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/native/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="C, Python and TypeScript bindings · Superdeep documentation">
+  <meta name="twitter:description" content="Export a shared library and call compiled Superdeep functions.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/native/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"C, Python and TypeScript bindings · Superdeep documentation","url":"https://superdeep-lang.org/docs/native/","description":"Export a shared library and call compiled Superdeep functions.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details open><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html' aria-current='page'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#python'>Python</a><a href='#c99'>C99</a><a href='#recovering-from-a-runtime-error'>Recovering from a runtime error</a><a href='#typescript-with-bun'>TypeScript with Bun</a><a href='#nodejs-on-linux'>Node.js on Linux</a><a href='#nodejs-on-macos'>Node.js on macOS</a><a href='#argument-limits'>Argument limits</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Compilation</a><span>0.1.0-alpha.1</span></div>
+  <h1>C, Python and TypeScript bindings</h1>
+  <p class="doc-lede">Export a shared library and call compiled Superdeep functions.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p>To call native C from Superdeep, see <a href='../../docs/simd-and-c/index.html#importing-c'>C imports</a>. A shared library exports the entry file's top-level <code>pub fn</code> definitions. A <code>pub extern &quot;C&quot;</code> declaration makes an import visible to Superdeep callers and adds no export wrapper. Private helpers and functions from imports stay internal. No <code>main</code> is required. These commands use the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/bench/energy.sd'>energy kernel</a> and place the library and generated C and Python interfaces together.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>cargo build --offline --release
+export PATH=&quot;$PWD/target/release:$PATH&quot;
+mkdir -p build/native
+deep check bench/energy.sd --lib --json
+case &quot;$(uname)&quot; in
+  Darwin) ext=dylib ;;
+  Linux) ext=so ;;
+esac
+deep build bench/energy.sd --lib --release -o &quot;build/native/libenergy.$ext&quot;
+deep bind bench/energy.sd --c -o build/native/energy.h
+deep bind bench/energy.sd --python -o build/native/energy.py
+</code></pre></div>
+<p>Without <code>-o</code>, the driver writes the files next to the source. The default names are <code>libenergy.dylib</code> on macOS or <code>libenergy.so</code> on Linux, <code>energy.h</code>, and <code>energy.py</code>. Regenerate bindings after changing signatures. These are host builds for 64-bit POSIX. The Linux checks use x86-64 and Clang 19. Earlier Apple Silicon results cover C, Python and Bun.</p>
+<h2 id='python'>Python<a href='#python' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>PYTHONPATH=build/native python3 - &lt;&lt;&#39;PY&#39;
+from array import array
+import energy
+samples = array(&quot;d&quot;, [1, 2, 3])
+assert energy.energy(samples) == 14.0
+PY
+</code></pre></div>
+<p>The generated module uses only the standard library. It loads the default library name alongside the module. Set <code>SDEEP_LIBRARY</code> before importing to load a different path. Python functions use the Superdeep names and positional arguments. Integer overflow and type mismatches raise exceptions before entering native code. Pass a Python <code>bool</code> for a Boolean argument.</p>
+<p>For a numeric array use a contiguous one-dimensional buffer in the matching native format. Writable buffers, including <code>array.array</code> and compatible ctypes arrays, are pinned and passed by address. A read-only numeric view is copied. An <code>inout</code> argument requires writable storage. A string argument accepts UTF-8 text or a byte buffer. Immutable Python bytes are pinned directly and explicit lengths preserve embedded zeros. Other read-only views are copied. Overlapping writable ranges are rejected. Hold the data stable during the call, including across threads. Python's ctypes can release the interpreter lock.</p>
+<h2 id='c99'>C99<a href='#c99' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>c</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>#include &quot;energy.h&quot;
+#include &lt;assert.h&gt;
+
+int main(void) {
+    const double samples[] = {1, 2, 3};
+    assert(sdeep_energy(samples, 3) == 14.0);
+    return 0;
+}
+</code></pre></div>
+<p>Save the example as <code>build/native/caller.c</code> and link with the host compiler.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>clang -std=c99 build/native/caller.c -Lbuild/native -lenergy \
+    -Wl,-rpath,&quot;$PWD/build/native&quot; -o build/native/caller
+build/native/caller
+</code></pre></div>
+<p>Each exported name has the prefix <code>sdeep_</code>. Parameters expand left to right. A pointer's signed 64-bit count immediately follows it. Numeric counts are in elements. Byte counts are in bytes. No terminator is required.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Superdeep</th><th>C99</th></tr></thead><tbody><tr><td><code>int</code>, <code>i64</code>, <code>i32</code></td><td><code>int64_t</code>, <code>int64_t</code>, <code>int32_t</code></td></tr><tr><td><code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code></td><td>The matching <code>uintN_t</code></td></tr><tr><td><code>f32</code>, <code>float</code> or <code>f64</code></td><td><code>float</code>, <code>double</code>, <code>double</code></td></tr><tr><td><code>bool</code></td><td><code>bool</code> from <code>stdbool.h</code></td></tr><tr><td><code>str</code>, <code>bytes</code></td><td><code>const uint8_t *</code>, <code>int64_t</code></td></tr><tr><td><code>[T]</code>, numeric T</td><td><code>const T *</code>, <code>int64_t</code> using T's C type</td></tr><tr><td><code>inout [T]</code>, numeric T</td><td><code>T *</code>, <code>int64_t</code> using T's C type</td></tr></tbody></table></div><p>Results may be scalar or <code>void</code>. Generic functions, ownership transfers, mutable scalars, Boolean arrays, records, enums, vectors, maps, SoA storage and owned results cannot cross this ABI. Use a private implementation and write a public function with plain parameters. Use a caller-owned output buffer for bulk results.</p>
+<p>The caller owns all memory and must supply a valid, aligned, sufficiently large allocation for each nonempty span. Null pointers are accepted at zero length. Input-only spans may overlap. Mutable spans must be disjoint from every other span. Wrappers check lengths, address overflow, null pointers, alignment and overlap before calling optimized code. They cannot verify allocation capacity. Superdeep does not free the caller's spans.</p>
+<h2 id='recovering-from-a-runtime-error'>Recovering from a runtime error<a href='#recovering-from-a-runtime-error' aria-label='Link to section'>#</a></h2>
+<p>A <code>--lib</code> export establishes a thread-local trap boundary before validating any C spans. A checked runtime failure returns control to the host. The generated C header declares the query below.</p>
+<div class='snippet'><div><span>c</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>const char *sdeep_last_error(void);
+</code></pre></div>
+<p>After each export, query the same library on the <strong>same thread</strong>. A null pointer means success. A non-null pointer means the call failed, even if the string is empty. Ignore the ordinary return value on failure. Scalar exports return zero or false and void exports return normally. Copy the message before the next export on that thread. The pointer belongs to the library. Messages contain up to 1,023 bytes plus a terminator, with embedded NUL bytes replaced by question marks. The query itself leaves the error intact. The next successful call clears it. The root export name <code>last_error</code> is reserved.</p>
+<div class='snippet'><div><span>c</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>#include &quot;energy.h&quot;
+#include &lt;assert.h&gt;
+#include &lt;stddef.h&gt;
+
+int main(void) {
+    sdeep_energy(NULL, 1);
+    assert(sdeep_last_error() != NULL);
+    double x = 3;
+    double answer = sdeep_energy(&amp;x, 1);
+    assert(!sdeep_last_error() &amp;&amp; answer == 9);
+    return 0;
+}
+</code></pre></div>
+<p>Regenerate bindings and rebuild the native library together. The Python wrapper checks the error immediately and raises <code>RuntimeError</code>. The Bun and Node.js wrappers throw <code>Error</code>. Existing argument validation still reports type or range errors before calling native code. Catch the exception and reuse the same instance. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.c'>C</a>, <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.py'>Python</a>, <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.ts'>Bun</a> and <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.cjs'>Node</a> callers exercise failure followed by success.</p>
+<p>The boundary handles explicit <code>fail</code>, assertions, bounds and arithmetic checks, invalid C span metadata, runtime I/O checks and <code>process.exit</code>. It cannot validate the actual extent of caller-owned storage, recover from arbitrary signals or stack exhaustion, or reverse writes already made to output buffers, files or sockets. A failure discards pending stdout on that thread. Keep inputs and borrowed spans valid through the return, including when a worker fails. A library has no process argument initialization.</p>
+<h3 id='what-gets-cleaned-up'>What gets cleaned up<a href='#what-gets-cleaned-up' aria-label='Link to section'>#</a></h3>
+<p>On ordinary exits, the compiler emits the usual scope cleanups. To cover failures in partially evaluated expressions, the library also records owned backing allocations as soon as it acquires them. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/recovery.ll'>recovery runtime</a> unregisters each resource on release. On a trap, the wrapper reclaims outstanding heap blocks, arena chunks, mappings, directory streams and descriptors opened during the call. Raw descriptors can pass to the host on success. Borrowed host buffers never enter this table.</p>
+<p>A parallel worker catches a trap on its own thread and reports the first recorded failure to its group. The caller joins every worker before propagating the message and releasing storage. Concurrent calls have separate tracking tables. Other workers may still finish their ranges, so output can be partially modified.</p>
+<h3 id='sanitizer-checks'>Sanitizer checks<a href='#sanitizer-checks' aria-label='Link to section'>#</a></h3>
+<p>After a release build run <code>python3 -B bench/sanitize.py</code>. The C fixture repeatedly triggers traps with live strings, vectors, mapped storage and arenas on four host threads. It also exercises threads inside a native <code>par_for</code>. Linux runs the instrumented library under Python and, when available, Bun and Node.js. The C test uses unsuppressed leak detection. For CPython shutdown allocations the Linux runner limits allocation traces to the allocator and its immediate caller, then suppresses only direct Python interpreter allocations. This leaves native library allocations visible to LeakSanitizer.</p>
+<p>The Linux runner bundles the Bun fixture before starting the instrumented process. The ASan fixture runs on a Bun worker because Bun 1.5 installs an alternate signal stack on its main thread that fails ASan's alignment check. TSan and ordinary Bun integration tests use the main thread.</p>
+<p>On macOS, <code>python3 bench/sanitize.py --python-asan</code> also runs the Python caller against the instrumented library. Use an interpreter that permits loading Clang's AddressSanitizer runtime at startup through <code>DYLD_INSERT_LIBRARIES</code>. This checks native accesses made during Python calls. The interpreter itself is a standard Python build.</p>
+<h2 id='typescript-with-bun'>TypeScript with Bun<a href='#typescript-with-bun' aria-label='Link to section'>#</a></h2>
+<p>In Bun 1.3.8, <code>bun:ffi</code> converts scalar <code>f64</code> NaN arguments to <code>0.0</code>, while scalar <code>f32</code> NaN, infinity and NaN elements in a <code>Float64Array</code> pass through unchanged.</p>
+<p>Generate a typed ES module with <code>deep bind FILE.sd --ts [-o PATH]</code>. It loads the adjacent shared library through <code>bun:ffi</code> or uses the <code>SDEEP_LIBRARY</code> override. It runs in Bun. Node.js needs a different native loader. This example continues the energy build above.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>deep bind bench/energy.sd --ts -o build/native/energy.ts
+bun -e &#39;import {energy} from &quot;./build/native/energy.ts&quot;; console.log(energy(new Float64Array([1,2,3])))&#39;
+</code></pre></div>
+<p>This prints <code>14</code>. The wrapper checks argument count, scalar types, integer ranges, finite f32 overflow, array element types, byte offsets, alignment and mutable overlap before calling native code. Empty arrays are accepted. The generated module keeps typed storage alive through each synchronous call. Pass ordinary fixed, attached ArrayBuffers. Shared or resizable buffers are rejected.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Superdeep input</th><th>Bun value</th></tr></thead><tbody><tr><td><code>bool</code></td><td><code>boolean</code></td></tr><tr><td><code>int</code>, <code>i64</code>, <code>u64</code></td><td><code>bigint</code></td></tr><tr><td>Other numeric scalars</td><td><code>number</code></td></tr><tr><td><code>str</code>, <code>bytes</code></td><td>UTF-8 encoded <code>string</code> or <code>Uint8Array</code></td></tr><tr><td><code>[int]</code>, <code>[u64]</code></td><td><code>BigInt64Array</code>, <code>BigUint64Array</code></td></tr><tr><td><code>[i32]</code>, <code>[u32]</code>, <code>[u16]</code>, <code>[u8]</code></td><td><code>Int32Array</code>, <code>Uint32Array</code>, <code>Uint16Array</code>, <code>Uint8Array</code></td></tr><tr><td><code>[f32]</code>, <code>[float]</code></td><td><code>Float32Array</code>, <code>Float64Array</code></td></tr></tbody></table></div><p>Returns use the same scalar mapping. In-place mutations are visible on the supplied arrays. Pass bytes to preserve arbitrary binary content. Text with unpaired surrogates is rejected. See the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.ts'>TypeScript integration tests</a> and the <a href='../../docs/json/index.html'>JSON library example</a>.</p>
+<h2 id='nodejs-on-linux'>Node.js on Linux<a href='#nodejs-on-linux' aria-label='Link to section'>#</a></h2>
+<p><code>deep bind FILE.sd --node</code> generates a C99 Node-API 8 bridge and TypeScript declarations. The default outputs are <code>FILE.node.c</code> and <code>FILE.node.d.ts</code>. With <code>-o path/to/addon.c</code>, the companion is <code>path/to/addon.d.ts</code>. Build the shared library and addon together. Only Node.js and the adjacent library are needed at runtime.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>mkdir -p build/native
+deep build bench/energy.sd --lib --release -o build/native/libenergy.so
+deep bind bench/energy.sd --node -o build/native/energy.node.c
+clang -std=c99 -O3 -shared -fPIC -I&quot;${NODE_INCLUDE_DIR:-/usr/include/node}&quot; \
+  build/native/energy.node.c -Lbuild/native -lenergy &#39;-Wl,-rpath,$ORIGIN&#39; \
+  -o build/native/energy.node
+node -e &#39;const {energy} = require(&quot;./build/native/energy.node&quot;); console.log(energy(new Float64Array([1,2,3])))&#39;
+</code></pre></div>
+<p>This prints <code>14</code>. The addon uses the same JavaScript types as the Bun table above. It accepts <code>Buffer</code> as a <code>Uint8Array</code>. It checks the backing storage through built-in accessors, encodes text before taking any pointers, then validates scalar types, ranges, array types, alignment, lengths and writable overlap in C. Calls are synchronous. Argument errors throw JavaScript exceptions. Checked runtime failures throw a JavaScript <code>Error</code> with the native message.</p>
+<h2 id='nodejs-on-macos'>Node.js on macOS<a href='#nodejs-on-macos' aria-label='Link to section'>#</a></h2>
+<p>Use the same generated bridge and declarations. Build a bundle that resolves Node-API symbols in the host process and finds the adjacent dylib via <code>@loader_path</code>.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>mkdir -p build/native
+deep build bench/energy.sd --lib --release -o build/native/libenergy.dylib
+deep bind bench/energy.sd --node -o build/native/energy.node.c
+prefix=&quot;$(node -p &#39;require(&quot;path&quot;).dirname(require(&quot;path&quot;).dirname(process.execPath))&#39;)&quot;
+clang -std=c99 -O3 -bundle -undefined dynamic_lookup -fPIC \
+  -I&quot;${NODE_INCLUDE_DIR:-$prefix/include/node}&quot; build/native/energy.node.c \
+  -Lbuild/native -lenergy -Wl,-rpath,@loader_path -o build/native/energy.node
+node -e &#39;const {energy} = require(&quot;./build/native/energy.node&quot;); console.log(energy(new Float64Array([1,2,3])))&#39;
+</code></pre></div>
+<p>The Node example on each platform should print <code>14</code>. Set <code>NODE_INCLUDE_DIR</code> to the directory containing <code>node_api.h</code> if the headers are installed elsewhere. Run <code>cargo test --offline node_addon_calls_native_library -- --nocapture</code> to see any discovery skips. The integration test builds and loads a real addon on Linux and macOS when headers and Node are available. On Linux the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/bench/sanitize.py'>sanitizer runner</a> also runs the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/ffi/caller.cjs'>Node fixture</a> with the Clang ASan runtime preloaded. The audited Linux configuration uses Node 22.24.0 and its matching headers.</p>
+<h2 id='argument-limits'>Argument limits<a href='#argument-limits' aria-label='Link to section'>#</a></h2>
+<p>A public export can use up to 128 native argument slots. Scalars take one slot, strings and buffers take two each. The generated Python adapter also rejects indirect memory layouts and inconsistent byte counts. Callers must supply accessible, live memory of the declared extent and must prevent concurrent mutation. See the <a href='../../docs/threat-model/index.html'>threat model</a>.</p>
+</div>
+  <div class="turn"><a href='../backends/index.html'><small>← Previous</small>Native backends</a><a href='../simd-and-c/index.html'><small>Next →</small>Math, SIMD and C imports</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

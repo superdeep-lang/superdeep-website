@@ -1,0 +1,2 @@
+// extern "C" functions import native symbols. link and link_framework select libraries.
+// Ptr MutPtr are opaque C pointers. is_null null_ptr null_mut_ptr handle null.

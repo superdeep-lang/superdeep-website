@@ -1,0 +1,101 @@
+// Build a reusable schema. Parsing only reads the two input vectors.
+pub enum Kind { Flag, Text, Integer }
+pub struct Spec { name: str, short: str, kind: Kind, value: str }
+pub struct Args { options: Vec[Spec], positional: Vec[str], help: bool }
+
+pub fn specs() -> Vec[Spec] { return Vec[Spec]() }
+pub fn flag(name: str, short: str) -> Spec { return Spec(name, short, Kind.Flag, "") }
+pub fn text(name: str, short: str, fallback: str) -> Spec {
+    return Spec(name, short, Kind.Text, fallback)
+}
+pub fn integer(name: str, short: str, fallback: int) -> Spec {
+    return Spec(name, short, Kind.Integer, to_str(fallback))
+}
+
+pub fn usage(command: str, schema: Vec[Spec]) -> str {
+    var out = "Usage: " + command + " [options] [--] [args...]\n  -h, --help\n"
+    for item in schema {
+        out += "  "
+        if len(item.short) > 0 { out += "-" + item.short + ", " }
+        out += "--" + item.name
+        if item.kind == Kind.Text { out += " TEXT" }
+        if item.kind == Kind.Integer { out += " INT" }
+        if len(item.value) > 0 { out += " (default " + item.value + ")" }
+        out += "\n"
+    }
+    return out
+}
+
+fn valid_int(s: str) -> bool {
+    if len(s) == 0 { return false }
+    let neg = s[0] == '-'
+    let start = if neg or s[0] == '+' { 1 } else { 0 }
+    if start == len(s) { return false }
+    var n = 0
+    let last = if neg { 8 } else { 7 }
+    for i in start..len(s) {
+        if not is_digit(s[i]) { return false }
+        let d = s[i] - '0'
+        if n < -922337203685477580 or (n == -922337203685477580 and d > last) { return false }
+        n = n * 10 - d
+    }
+    return true
+}
+
+pub fn parse(schema: Vec[Spec], argv: Vec[str]) -> Result[Args, str] {
+    var options = specs()
+    var rest = Vec[str]()
+    for item in schema { push(inout options, item) }
+    var positional = false
+    var help = false
+    var i = 0
+    while i < len(argv) {
+        let token = argv[i]
+        i += 1
+        if positional or not starts_with(token, "-") or token == "-" {
+            push(inout rest, token)
+            continue
+        }
+        if token == "--" { positional = true continue }
+        if token == "-h" or token == "--help" { help = true continue }
+        let eq = find(token, "=")
+        let key = if eq < 0 { token } else { token[0..eq] }
+        var j = 0
+        while j < len(options) {
+            let item = options[j]
+            if key == "--" + item.name or (len(item.short) > 0 and key == "-" + item.short) { break }
+            j += 1
+        }
+        if j == len(options) { return Result.Err("unknown option " + key) }
+        let kind = options[j].kind
+        if kind == Kind.Flag {
+            if eq >= 0 { return Result.Err("unexpected value for " + key) }
+            options[j].value = "true"
+            continue
+        }
+        var value = ""
+        if eq >= 0 {
+            if eq + 1 == len(token) { return Result.Err("missing value for " + key) }
+            value = token[eq + 1..len(token)]
+        }
+        else {
+            if i == len(argv) or (starts_with(argv[i], "-") and argv[i] != "-" and not valid_int(argv[i])) {
+                return Result.Err("missing value for " + key)
+            }
+            value = argv[i]
+            i += 1
+        }
+        if kind == Kind.Integer and not valid_int(value) { return Result.Err("invalid integer for " + key) }
+        options[j].value = value
+    }
+    return Result.Ok(Args(move(options), move(rest), help))
+}
+
+impl Args {
+    pub fn get(self, name: str) -> str {
+        for option in self.options { if option.name == name { return option.value } }
+        fail("undeclared option " + name)
+    }
+    pub fn enabled(self, name: str) -> bool { return self.get(name) == "true" }
+    pub fn number(self, name: str) -> int { return parse_int(self.get(name)) }
+}

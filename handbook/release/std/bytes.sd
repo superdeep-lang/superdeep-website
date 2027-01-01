@@ -1,0 +1,23 @@
+// Amortized storage belongs to the builder. Snapshots have independent lifetimes.
+pub struct Buf { data: Vec[u8] }
+
+pub verified fn new(capacity: int) -> Buf {
+    var data = Vec[u8]()
+    reserve(inout data, capacity)
+    return Buf(move(data))
+}
+
+impl Buf {
+    pub verified fn push_byte(inout self, value: int) {
+        if value < 0 or value > 255 { fail("byte outside 0..255") }
+        push(inout self.data, u8(value))
+    }
+    pub verified fn push_str(inout self, s: str) {
+        extend_bytes(inout self.data, s)
+    }
+    pub verified fn push_slice(inout self, s: str, lo: int, hi: int) requires(0 <= lo and lo <= hi and hi <= len(s)) {
+        extend_bytes(inout self.data, s[lo..hi])
+    }
+    pub verified fn as_str(self) -> str { return byte_string(self.data) }
+    pub verified fn finish(move self) -> str { return byte_string(self.data) }
+}

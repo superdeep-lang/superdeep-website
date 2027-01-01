@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/offline-tools/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>Offline agent commands · Superdeep documentation</title>
+  <meta name="description" content="Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.">
+  <meta property="og:title" content="Offline agent commands · Superdeep documentation">
+  <meta property="og:description" content="Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/offline-tools/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Offline agent commands · Superdeep documentation">
+  <meta name="twitter:description" content="Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/offline-tools/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"Offline agent commands · Superdeep documentation","url":"https://superdeep-lang.org/docs/offline-tools/","description":"Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details><summary>Reference</summary><a href='../language/index.html'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details open><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html' aria-current='page'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#deep-guide-tools'>deep guide tools</a><a href='#deep-guide-mcp'>deep guide mcp</a><a href='#deep-guide-a2a'>deep guide a2a</a><a href='#deep-guide-loop'>deep guide loop</a><a href='#deep-guide-gateway'>deep guide gateway</a><a href='#deep-guide-repair'>deep guide repair</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Agent tools</a><span>0.1.0-alpha.1</span></div>
+  <h1>Offline agent commands</h1>
+  <p class="doc-lede">Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p>Run <code>deep guide agent</code> for this guide or use the command in each heading to read one section. Begin with <a href='../../docs/first-tool/index.html'>a generated tool</a>.</p>
+<p>Start in the project directory. Edit tools.sd, then run these checks offline.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>deep fmt tools.sd
+deep tools
+deep tools --check
+deep check main.sd --json
+deep verify main.sd --json --min-proofs 1
+deep test main.sd --json
+deep build main.sd --release -o tool
+./tool --help
+./tool schema quota
+./tool quota --requested 125 --json
+</code></pre></div>
+<p>The starter returns {"value":100}. Make the quota return its input unchanged to see a failing obligation, then restore it. Inspect each required rule and the tests. A positive proof count alone cannot establish correctness.</p>
+<h2 id='deep-guide-tools'>deep guide tools<a href='#deep-guide-tools' aria-label='Link to section'>#</a></h2>
+<p>Each public function in tools.sd becomes a command. An adjacent /// line supplies the description. Use int, str, bool or a public flat record of those types. A result may be Result[T, str]. Validate domain rules inside a wrapper and keep helpers private. Use one --field value per parameter, including explicit true or false, or pass the entire object with --input. The CLI emits JSON for tool results and errors. Check the exit code. Use ./tool --completions bash, zsh or fish for a binary named tool.</p>
+<p>Regenerate main.sd with deep tools after changes. The generator refuses to overwrite edited output. If a parsed value has unique ownership, use as_Ok(move(parsed)) when consuming it. Verify after every correction.</p>
+<h2 id='deep-guide-mcp'>deep guide mcp<a href='#deep-guide-mcp' aria-label='Link to section'>#</a></h2>
+<p>Run ./tool mcp for line-delimited JSON-RPC over stdio, or ./tool serve and open the printed local address. The host loads the tool view from an MCP resource, runs it in a sandboxed frame, and requires a user decision for callbacks. The /mcp endpoint accepts the stateless 2026-07-28 profile. Use server/discover and tools/list first. Only run trusted code locally. Direct callers can call tools without the host dialog.</p>
+<p>Declare tasks in the per-request client extension map and set the Superdeep preference superdeep.dev/task to true in params._meta for a deferred call. Keep the taskId. Poll with tasks/get, answer forms with tasks/update or cancel queued work with tasks/cancel. Poll task.changed via events/poll. Store the cursor. A lost reply may mean a tool ran.</p>
+<h2 id='deep-guide-a2a'>deep guide a2a<a href='#deep-guide-a2a' aria-label='Link to section'>#</a></h2>
+<p>The same local server publishes /.well-known/agent-card.json. With A2A-Version 1.0, POST JSON-RPC to /a2a or HTTP+JSON to /a2a/message:send. Send a user message containing one data part with name and arguments. Retain the messageId when retrying an identical request. Reconcile any unknown outcome before making another call. The ./tool a2a command also accepts JSON-RPC lines for local tests.</p>
+<p>Over HTTP use configuration.returnImmediately for early acknowledgement, or SendStreamingMessage for server-sent events. SubscribeToTask watches a task awaiting input for up to 300 polls. Recheck with GetTask if the stream closes. Active tools execute serially and survive client disconnects.</p>
+<p>Keep the .superdeep-jobs directory private. Use SDEEP_STATE_DIR for a dedicated directory. Use one trusted writer per directory. Never commit task data. Keep separate state for different callers and applications.</p>
+<h2 id='deep-guide-loop'>deep guide loop<a href='#deep-guide-loop' aria-label='Link to section'>#</a></h2>
+<p>Run ./tool agent --allow quota "Check a quota" and send the two following lines on stdin, reading the observation before sending the final answer.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>{&quot;id&quot;:&quot;1&quot;,&quot;tool&quot;:&quot;quota&quot;,&quot;arguments&quot;:{&quot;requested&quot;:125}}
+{&quot;final&quot;:&quot;The allowed quota is 100.&quot;}
+</code></pre></div>
+<p>Use unique action IDs. Send {"cancel":true} to stop. The session checks an allowlist and turn, byte and elapsed-time budgets. For a local adapter use --model http://127.0.0.1:PORT/next before the goal. The adapter receives goal, tools and turns, and returns one action object. It receives the transcript, so use a trusted process. The model's final text is a proposal. Validate any change independently.</p>
+<p>For Ollama on the same machine use ./tool agent --allow quota --ollama qwen3.5:9b "Check a quota of 5". The model must already be installed. SDEEP_OLLAMA_PORT selects the local port. A tool may have effects even if the model does not finish.</p>
+<h2 id='deep-guide-gateway'>deep guide gateway<a href='#deep-guide-gateway' aria-label='Link to section'>#</a></h2>
+<p>Run deep tools --gateway --check after generation. Rebuild ./tool whenever tools.sd changes. For durable workers, task subscriptions, events/stream, form and URL elicitation, and A2A streaming, run this optional Python 3.11+ companion in the project directory.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>python3 -B gateway.py --tool ./tool --review quota
+</code></pre></div>
+<p>Use the printed loopback URL for /mcp and /a2a. Keep the operator code separate from the agent. Inspect the exact arguments on the local review page before approving. Return the original request plus requestState and inputResponses, or use tasks/update for a deferred call. Resume event delivery with your saved cursor. Reconcile state after a truncated page.</p>
+<p>Use one private state directory per application. Local callers share access unless you configure --issuer and --introspect. Use --help for TLS, exact callback allowlists and optional A2A gRPC. Keep generated services on trusted loopback. Never expose the native binary as an alternate way around a review requirement.</p>
+<h2 id='deep-guide-repair'>deep guide repair<a href='#deep-guide-repair' aria-label='Link to section'>#</a></h2>
+<p>For a local model, add --verify TOOL PORT before the goal. Example for a read/write editor with a trusted verifier already listening on loopback port 8123.</p>
+<div class='snippet'><div><span>Terminal</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>./tool agent --allow read,write --ollama qwen3.5:9b --verify write 8123 &quot;Repair the file&quot;
+</code></pre></div>
+<p>Only the named tool is checked. Limit every other tool to safe observations. The verifier receives the proposed action at POST /verify and must return JSON with sha256 of the exact request bytes, a boolean ok and nonempty feedback. Failed proposals never run. The model sees the diagnostic and has at most four proposals within the shared limits. A verifier failure stops the session. After acceptance the tool runs once and the model must finish. Inspect the file if the process is interrupted. A check only covers the properties your verifier evaluates.</p>
+</div>
+  <div class="turn"><a href='../agent-tools/index.html'><small>← Previous</small>Generated agent tools</a><a href='../starter-skill/index.html'><small>Next →</small>Project setup for coding agents</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

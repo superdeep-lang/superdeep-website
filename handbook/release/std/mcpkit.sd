@@ -1,0 +1,387 @@
+// Generated providers for the modern profile and local handshake clients.
+import std.json
+import std.http
+import std.mcp
+import std.jobs
+import std.contract
+import std.toolkit
+
+fn info() -> str { return "{\"name\":\"superdeep-tools\",\"version\":\"1\"}" }
+fn extension(caps: str, name: str) -> bool {
+    return toolkit.obj(toolkit.get(toolkit.get(caps, "extensions"), "io.modelcontextprotocol/" + name))
+}
+fn skill_uri() -> str { return "skill://superdeep/using-tools/SKILL.md" }
+fn view_uri() -> str { return "ui://superdeep/tools.html" }
+fn media() -> str { return "text/html;profile=mcp-app" }
+fn summary() -> str { return "Use the local typed tools and inspect their schemas before calling them." }
+fn instructions(kit: toolkit.Kit) -> str {
+    return "---\nname: using-tools\ndescription: " + summary() + "\n---\n\n" + toolkit.usage(kit)
+}
+fn skill(kit: toolkit.Kit) -> str {
+    let uri = json.quote(skill_uri())
+    let data = instructions(kit)
+    return "{\"uri\":" + uri + ",\"frontmatter\":{\"name\":\"using-tools\",\"description\":" + json.quote(summary()) + "},\"resources\":[{\"uri\":" + uri + ",\"size\":" + to_str(len(data)) + ",\"digest\":\"sha256:" + jobs.key(data) + "\"}]}"
+}
+fn capabilities() -> str {
+    return "{\"tools\":{},\"resources\":{},\"prompts\":{},\"completions\":{},\"extensions\":{\"io.modelcontextprotocol/tasks\":{},\"io.modelcontextprotocol/events\":{},\"io.modelcontextprotocol/skills\":{},\"io.modelcontextprotocol/ui\":{\"mimeTypes\":[\"text/html;profile=mcp-app\"]}}}"
+}
+fn prefix(kind: str) -> str {
+    return "\"resultType\":" + json.quote(kind) + ",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":" + info() + "}"
+}
+fn reply(id: str, fields: str, legacy: bool, cache: bool) -> str {
+    var lead = ""
+    if not legacy {
+        lead = prefix("complete")
+        if cache { lead += ",\"ttlMs\":0,\"cacheScope\":\"private\"" }
+        if fields != "" { lead += "," }
+    }
+    return jobs.rpc(id, "{" + lead + fields + "}")
+}
+fn rendered(value: str) -> str {
+    return "\"content\":[{\"type\":\"text\",\"text\":" + json.quote(value) + "}],\"structuredContent\":" + value
+}
+fn form(entry: str) -> str {
+    let schema = toolkit.get(entry, "inputSchema")
+    let requested = "{\"type\":\"object\",\"properties\":" + toolkit.get(schema, "properties") + ",\"required\":" + toolkit.get(schema, "required") + "}"
+    return "{\"fields\":{\"method\":\"elicitation/create\",\"params\":{\"mode\":\"form\",\"message\":" + json.quote(toolkit.string(entry, "description")) + ",\"requestedSchema\":" + requested + "}}}"
+}
+fn task_fields(tid: str, status: str, created: str) -> str {
+    return "\"taskId\":" + json.quote(tid) + ",\"status\":" + json.quote(status) + ",\"createdAt\":" + json.quote(created) + ",\"lastUpdatedAt\":" + json.quote(jobs.now()) + ",\"ttlMs\":null,\"pollIntervalMs\":250"
+}
+fn persist(kit: toolkit.Kit, tid: str, name: str, args: str, status: str, fields: str, create: bool) -> bool {
+    let record = "{\"name\":" + json.quote(name) + ",\"args\":" + args + ",\"task\":{" + fields + "}}"
+    if is_Err(jobs.save(tid, jobs.record(kit, "mcp", "", record), create)) { return false }
+    let sent = jobs.publish(kit, tid, status)
+    return true
+}
+fn task[R: toolkit.Runner](r: R, kit: toolkit.Kit, id: str, method: str, params: str) -> str {
+    let tid = toolkit.string(params, "taskId")
+    let saved = jobs.lookup(kit, "mcp", tid)
+    if is_Err(saved) { return jobs.problem(id, -32602, "task not found") }
+    let record = toolkit.get(as_Ok(saved), "body")
+    let name = toolkit.string(record, "name")
+    var args = toolkit.get(record, "args")
+    let t = toolkit.get(record, "task")
+    let started = toolkit.string(t, "createdAt")
+    let status = toolkit.string(t, "status")
+    var next = status
+    var extra = ""
+    let terminal = status != "input_required" and status != "working"
+    if method == "tasks/get" {
+        if status != "working" {
+            if len(t) < 2 { return jobs.problem(id, -32603, "invalid task record") }
+            return reply(id, t[1..len(t) - 1], false, false)
+        }
+        // Persist uncertainty before calling user code. A crash here must not rerun the tool.
+        let uncertain = task_fields(tid, "failed", started) + ",\"error\":{\"code\":-32603,\"message\":\"outcome unknown, reconcile before retry\"}"
+        let checkpoint = "{\"name\":" + json.quote(name) + ",\"args\":{},\"task\":{" + uncertain + "}}"
+        if is_Err(jobs.save(tid, jobs.record(kit, "mcp", "", checkpoint), false)) { return jobs.problem(id, -32603, "cannot checkpoint") }
+        let value = toolkit.call(r, kit, name, args)
+        if is_Err(value) {
+            next = "failed"
+            extra = ",\"error\":{\"code\":-32603,\"message\":" + json.quote(as_Err(value)) + "}"
+        } else {
+            next = "completed"
+            extra = ",\"result\":{" + prefix("complete") + "," + rendered(as_Ok(value)) + "}"
+        }
+    } else if method == "tasks/cancel" {
+        if terminal { return jobs.problem(id, -32602, "task already ended") }
+        next = "cancelled"
+    } else if method == "tasks/update" {
+        let input = toolkit.get(toolkit.get(params, "inputResponses"), "fields")
+        if status != "input_required" or input == "" { return reply(id, "", false, false) }
+        let action = toolkit.string(input, "action")
+        if action == "accept" {
+            args = toolkit.get(input, "content")
+            let issue = contract.problem(toolkit.get(toolkit.tool(kit, name), "inputSchema"), args)
+            if issue != "" { return jobs.problem(id, -32602, issue) }
+            next = "working"
+        } else if action == "decline" or action == "cancel" { next = "cancelled" }
+        else { return jobs.problem(id, -32602, "invalid elicitation response") }
+    } else { return jobs.problem(id, -32601, "unknown task method") }
+    let fields = task_fields(tid, next, started) + extra
+    if next != "working" { args = "{}" }
+    if not persist(kit, tid, name, args, next, fields, false) { return jobs.problem(id, -32603, "cannot store task") }
+    if method == "tasks/get" { return reply(id, fields, false, false) }
+    return reply(id, "", false, false)
+}
+
+fn execute[R: toolkit.Runner](r: R, kit: toolkit.Kit, id: str, params: str, caps: str, legacy: bool) -> str {
+    let name = toolkit.string(params, "name")
+    let entry = toolkit.tool(kit, name)
+    if entry == "" { return jobs.problem(id, -32602, "unknown tool") }
+    let schema = toolkit.get(entry, "inputSchema")
+    var args = toolkit.get(params, "arguments")
+    if args == "" { args = "{}" }
+    let state = jobs.key(kit.revision + ":" + name + ":" + args)
+    let answer = toolkit.get(toolkit.get(params, "inputResponses"), "fields")
+    if answer != "" {
+        if legacy or toolkit.string(params, "requestState") != state { return jobs.problem(id, -32602, "stale form") }
+        if toolkit.string(answer, "action") != "accept" { return jobs.problem(id, -32000, "input declined") }
+        args = toolkit.get(answer, "content")
+    }
+    let issue = contract.problem(schema, args)
+    let needs = issue != "" and starts_with(issue, "missing required") and find(schema, "\"type\":\"object\"") == 1 and find(toolkit.get(schema, "properties"), "\"type\":\"object\"") < 0 and not legacy and answer == "" and toolkit.obj(toolkit.get(toolkit.get(caps, "elicitation"), "form"))
+    if issue != "" and not needs { return jobs.problem(id, -32602, issue) }
+    if not legacy and toolkit.get(toolkit.get(params, "_meta"), "superdeep.dev/task") == "true" {
+        if not extension(caps, "tasks") { return jobs.problem(id, -32602, "tasks not negotiated") }
+        let tid = jobs.fresh()
+        let status = if needs { "input_required" } else { "working" }
+        let fields = task_fields(tid, status, jobs.now())
+        let extra = if needs { ",\"inputRequests\":" + form(entry) } else { "" }
+        if not persist(kit, tid, name, args, status, fields + extra, true) { return jobs.problem(id, -32603, "cannot create task") }
+        return jobs.rpc(id, "{" + prefix("task") + "," + fields + "}")
+    }
+    if needs {
+        return jobs.rpc(id, "{" + prefix("input_required") + ",\"requestState\":" + json.quote(state) + ",\"inputRequests\":" + form(entry) + "}")
+    }
+    let value = toolkit.call(r, kit, name, args)
+    if is_Err(value) {
+        return reply(id, "\"isError\":true,\"content\":[{\"type\":\"text\",\"text\":" + json.quote(as_Err(value)) + "}]", legacy, false)
+    }
+    return reply(id, rendered(as_Ok(value)), legacy, false)
+}
+
+fn complete(kit: toolkit.Kit, params: str) -> str {
+    let typed = toolkit.string(toolkit.get(params, "argument"), "value")
+    let catalog = as_Ok(json.parse(kit.catalog))
+    var out = ""
+    for i in 0..as_Some(json.size(catalog, 0)) {
+        let item = as_Some(json.raw(catalog, as_Some(json.at(catalog, 0, i))))
+        let name = toolkit.string(item, "name")
+        if starts_with(name, typed) {
+            if out != "" { out += "," }
+            out += json.quote(name)
+        }
+    }
+    return "\"completion\":{\"values\":[" + out + "],\"hasMore\":false}"
+}
+fn catalog(kit: toolkit.Kit, id: str, method: str, params: str, legacy: bool) -> str {
+    if toolkit.get(params, "cursor") != "" { return jobs.problem(id, -32602, "invalid list cursor") }
+    if method == "tools/list" { return reply(id, "\"tools\":" + kit.catalog, legacy, true) }
+    if method == "prompts/list" {
+        return reply(id, "\"prompts\":[{\"name\":\"inspect\",\"description\":\"Review a tool before calling it\",\"arguments\":[{\"name\":\"name\",\"required\":true}]}]", legacy, true)
+    }
+    if method == "prompts/get" and toolkit.string(params, "name") == "inspect" {
+        let item = toolkit.tool(kit, toolkit.string(toolkit.get(params, "arguments"), "name"))
+        if item == "" { return jobs.problem(id, -32602, "expected a known tool") }
+        return reply(id, "\"messages\":[{\"role\":\"user\",\"content\":{\"type\":\"text\",\"text\":" + json.quote("Check inputs and expected effects before using " + item) + "}}]", legacy, false)
+    }
+    if method == "completion/complete" {
+        if toolkit.string(toolkit.get(params, "ref"), "name") != "inspect" or toolkit.string(toolkit.get(params, "argument"), "name") != "name" {
+            return jobs.problem(id, -32602, "unknown completion")
+        }
+        return reply(id, complete(kit, params), legacy, false)
+    }
+    let uri = toolkit.string(params, "uri")
+    if method == "resources/templates/list" { return reply(id, "\"resourceTemplates\":[]", legacy, true) }
+    if method == "resources/list" {
+        return reply(id, "\"resources\":[{\"name\":\"Tools\",\"uri\":" + json.quote(view_uri()) + ",\"mimeType\":" + json.quote(media()) + "},{\"name\":\"using-tools\",\"uri\":" + json.quote(skill_uri()) + ",\"mimeType\":\"text/markdown\"}]", legacy, true)
+    }
+    if method == "resources/read" {
+        if uri != view_uri() and uri != skill_uri() { return jobs.problem(id, -32002, "unknown resource") }
+        let mime = if uri == view_uri() { media() } else { "text/markdown" }
+        let data = if uri == view_uri() { kit.view } else { instructions(kit) }
+        return reply(id, "\"contents\":[{\"uri\":" + json.quote(uri) + ",\"mimeType\":" + json.quote(mime) + ",\"text\":" + json.quote(data) + "}]", legacy, true)
+    }
+    if not legacy and method == "skills/list" { return reply(id, "\"skills\":[" + skill(kit) + "]", false, true) }
+    if not legacy and method == "skills/get" and uri == skill_uri() {
+        return reply(id, "\"skill\":" + skill(kit), false, true)
+    }
+    if not legacy and method == "events/list" {
+        return reply(id, "\"events\":[{\"name\":\"task.changed\",\"description\":\"A local task changed state\",\"delivery\":[\"poll\"],\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"payloadSchema\":{\"type\":\"object\",\"properties\":{\"taskId\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"}},\"required\":[\"taskId\",\"status\"]}}]", false, true)
+    }
+    return jobs.problem(id, -32601, "method not available")
+}
+
+pub fn dispatch[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str, legacy: bool) -> str {
+    if not toolkit.obj(wire) { return jobs.problem("null", -32600, "expected JSON-RPC request") }
+    let d = as_Ok(json.parse(wire))
+    let id = jobs.request_id(d)
+    let method = toolkit.text(d, "method")
+    if toolkit.text(d, "jsonrpc") != "2.0" or method == "" or toolkit.field(d, "result") >= 0 or toolkit.field(d, "error") >= 0 {
+        return jobs.problem("null", -32600, "invalid request")
+    }
+    if id == "" {
+        if toolkit.field(d, "id") < 0 { return "" }
+        return jobs.problem("null", -32600, "bad request id")
+    }
+    var params = toolkit.raw(d, "params")
+    if params == "" and legacy { params = "{}" }
+    if not toolkit.obj(params) { return jobs.problem(id, -32602, "expected params object") }
+    let meta = toolkit.get(params, "_meta")
+    let caps = toolkit.get(meta, "io.modelcontextprotocol/clientCapabilities")
+    if legacy {
+        if method == "initialize" {
+            let v = toolkit.string(params, "protocolVersion")
+            if v != "2025-11-25" and v != "2025-06-18" { return jobs.problem(id, -32602, "unsupported handshake profile") }
+            return reply(id, "\"protocolVersion\":" + json.quote(v) + ",\"serverInfo\":" + info() + ",\"capabilities\":{\"tools\":{},\"resources\":{},\"prompts\":{},\"completions\":{}}", true, false)
+        }
+        if method == "ping" { return jobs.rpc(id, "{}") }
+    } else {
+        if toolkit.string(meta, "io.modelcontextprotocol/protocolVersion") != mcp.version() {
+            return jobs.problem(id, -32022, "unsupported protocol version")
+        }
+        if not toolkit.obj(caps) { return jobs.problem(id, -32602, "expected client capabilities") }
+        if method == "server/discover" {
+            return reply(id, "\"supportedVersions\":[" + json.quote(mcp.version()) + "],\"capabilities\":" + capabilities(), false, true)
+        }
+        if starts_with(method, "tasks/") {
+            if not extension(caps, "tasks") { return jobs.problem(id, -32602, "tasks not negotiated") }
+            return task(r, kit, id, method, params)
+        }
+        if method == "events/poll" {
+            let page = jobs.poll(kit, params)
+            if is_Err(page) { return jobs.problem(id, -32602, as_Err(page)) }
+            return reply(id, as_Ok(page), false, false)
+        }
+    }
+    if method == "tools/call" { return execute(r, kit, id, params, caps, legacy) }
+    return catalog(kit, id, method, params, legacy)
+}
+
+// One negotiated stdio task subscription per connection. Cancellation
+// ends the subscription, independent of cancellation of any underlying job.
+pub struct Watch { id: str, ids: str, last: str }
+pub fn watch() -> Watch { return Watch("", "[]", "") }
+fn watching(s: Watch, tid: str) -> bool {
+    if s.id == "" or not jobs.valid(tid) { return false }
+    return find(s.ids, json.quote(tid)) >= 0
+}
+fn notice(method: str, fields: str) -> str {
+    return "{\"jsonrpc\":\"2.0\",\"method\":" + json.quote(method) + ",\"params\":{" + fields + "}}"
+}
+fn subscription(id: str) -> str {
+    return "\"_meta\":{\"io.modelcontextprotocol/subscriptionId\":" + id + "}"
+}
+pub fn before(inout s: Watch, kit: toolkit.Kit, wire: str) -> str {
+    if not toolkit.obj(wire) { return "" }
+    let d = as_Ok(json.parse(wire))
+    let id = jobs.request_id(d)
+    let method = toolkit.text(d, "method")
+    let params = toolkit.raw(d, "params")
+    if toolkit.text(d, "jsonrpc") != "2.0" or toolkit.field(d, "error") >= 0 or toolkit.field(d, "result") >= 0 { return "" }
+    if method == "notifications/cancelled" and s.id != "" and toolkit.field(d, "id") < 0 and toolkit.get(params, "requestId") == s.id {
+        let done = jobs.rpc(s.id, "{\"resultType\":\"complete\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":" + info() + ",\"io.modelcontextprotocol/subscriptionId\":" + s.id + "}}")
+        s.id = ""
+        s.ids = "[]"
+        return done
+    }
+    if id == "" { return "" }
+    if id == s.id { return jobs.problem(id, -32600, "subscription id already active") }
+    let meta = toolkit.get(params, "_meta")
+    let caps = toolkit.get(meta, "io.modelcontextprotocol/clientCapabilities")
+    if toolkit.string(meta, "io.modelcontextprotocol/protocolVersion") != mcp.version() or not toolkit.obj(caps) { return "" }
+    if method == "subscriptions/listen" {
+        if s.id != "" or not extension(caps, "tasks") { return jobs.problem(id, -32602, "expected one negotiated subscription") }
+        let filter = toolkit.get(params, "notifications")
+        let ids = toolkit.get(filter, "taskIds")
+        if toolkit.first(ids) == "" { return jobs.problem(id, -32602, "expected taskIds") }
+        let items = as_Ok(json.parse(ids))
+        let n = as_Some(json.size(items, 0))
+        if n > 32 { return jobs.problem(id, -32602, "taskIds limit") }
+        var accepted = ""
+        for i in 0..n {
+            let tid = json.string(items, as_Some(json.at(items, 0, i)))
+            if is_None(tid) or is_Err(jobs.lookup(kit, "mcp", as_Some(tid))) { return jobs.problem(id, -32602, "unknown task") }
+            if accepted != "" { accepted += "," }
+            accepted += json.quote(as_Some(tid))
+        }
+        s.id = id
+        s.ids = "[" + accepted + "]"
+        s.last = ""
+        return notice("notifications/subscriptions/acknowledged", subscription(id) + ",\"notifications\":{\"taskIds\":" + s.ids + "}")
+    }
+    if method == "tools/call" and toolkit.obj(meta) {
+        let md = as_Ok(json.parse(meta))
+        let p = toolkit.field(md, "progressToken")
+        if is_Some(json.integer(md, p)) or is_Some(json.string(md, p)) {
+            println(notice("notifications/progress", "\"progressToken\":" + toolkit.raw(md, "progressToken") + ",\"progress\":0,\"total\":1"))
+            flush()
+        }
+    }
+    return ""
+}
+pub fn changed(inout s: Watch, kit: toolkit.Kit, wire: str) -> str {
+    if s.id == "" or not starts_with(toolkit.string(wire, "method"), "tasks/") { return "" }
+    let tid = toolkit.string(toolkit.get(wire, "params"), "taskId")
+    if not watching(s, tid) { return "" }
+    let row = jobs.lookup(kit, "mcp", tid)
+    if is_Err(row) { return "" }
+    let t = toolkit.get(toolkit.get(as_Ok(row), "body"), "task")
+    if len(t) < 2 or t == s.last { return "" }
+    s.last = t
+    return notice("notifications/tasks", subscription(s.id) + "," + t[1..len(t) - 1])
+}
+
+// Keep transport uncertainty distinct from a remote rejection. A caller must
+// reconcile an unknown outcome before issuing another non-idempotent request.
+pub enum Delivery { NotSent, Unknown, Rejected, Complete, Task, InputRequired }
+pub struct Reply { delivery: Delivery, data: str }
+pub fn decode(wire: str, id: int) -> Reply {
+    if not toolkit.obj(wire) { return Reply(Delivery.Unknown, "invalid reply") }
+    let d = as_Ok(json.parse(wire))
+    let result = toolkit.raw(d, "result")
+    let error = toolkit.raw(d, "error")
+    if toolkit.raw(d, "id") != to_str(id) or toolkit.text(d, "jsonrpc") != "2.0" or toolkit.field(d, "method") >= 0 {
+        return Reply(Delivery.Unknown, "uncorrelated reply")
+    }
+    if error != "" {
+        if result != "" or not toolkit.obj(error) { return Reply(Delivery.Unknown, "ambiguous reply") }
+        let e = as_Ok(json.parse(error))
+        if is_None(json.integer(e, toolkit.field(e, "code"))) or toolkit.text(e, "message") == "" { return Reply(Delivery.Unknown, "invalid error") }
+        return Reply(Delivery.Rejected, error)
+    }
+    let meta = toolkit.get(result, "_meta")
+    if not toolkit.obj(toolkit.get(meta, "io.modelcontextprotocol/serverInfo")) { return Reply(Delivery.Unknown, "missing server identity") }
+    let kind = toolkit.string(result, "resultType")
+    if kind == "complete" { return Reply(Delivery.Complete, result) }
+    if kind == "task" and toolkit.string(result, "taskId") != "" and toolkit.string(result, "status") != "" { return Reply(Delivery.Task, result) }
+    if kind == "input_required" and toolkit.obj(toolkit.get(result, "inputRequests")) { return Reply(Delivery.InputRequired, result) }
+    return Reply(Delivery.Unknown, "unsupported result type")
+}
+pub fn send(url: str, id: int, method: str, params: str, caps: str, ca: str, timeout: int) -> Reply {
+    let wire = mcp.request(id, method, params, caps)
+    return transmit(url, id, method, params, wire, ca, timeout)
+}
+pub fn task_caps() -> str {
+    return "{\"extensions\":{\"io.modelcontextprotocol/tasks\":{},\"io.modelcontextprotocol/events\":{}},\"elicitation\":{\"form\":{},\"url\":{}}}"
+}
+pub fn start_task(url: str, id: int, name: str, args: str, ca: str, timeout: int) -> Reply {
+    if not toolkit.obj(args) { return Reply(Delivery.NotSent, "expected arguments object") }
+    let params = "{\"name\":" + json.quote(name) + ",\"arguments\":" + args + "}"
+    return transmit(url, id, "tools/call", params, mcp.request_task(id, params, task_caps()), ca, timeout)
+}
+pub fn get_task(url: str, id: int, key: str, ca: str, timeout: int) -> Reply {
+    return send(url, id, "tasks/get", "{\"taskId\":" + json.quote(key) + "}", task_caps(), ca, timeout)
+}
+pub fn update_task(url: str, id: int, key: str, responses: str, ca: str, timeout: int) -> Reply {
+    if not toolkit.obj(responses) { return Reply(Delivery.NotSent, "expected input responses") }
+    let p = "{\"taskId\":" + json.quote(key) + ",\"inputResponses\":" + responses + "}"
+    return send(url, id, "tasks/update", p, task_caps(), ca, timeout)
+}
+pub fn cancel_task(url: str, id: int, key: str, ca: str, timeout: int) -> Reply {
+    return send(url, id, "tasks/cancel", "{\"taskId\":" + json.quote(key) + "}", task_caps(), ca, timeout)
+}
+pub fn poll_events(url: str, id: int, name: str, cursor: str, ca: str, timeout: int) -> Reply {
+    let after = if cursor == "" { "null" } else { json.quote(cursor) }
+    let p = "{\"name\":" + json.quote(name) + ",\"cursor\":" + after + "}"
+    return send(url, id, "events/poll", p, task_caps(), ca, timeout)
+}
+fn transmit(url: str, id: int, method: str, params: str, wire: Result[str, str], ca: str, timeout: int) -> Reply {
+    if is_Err(wire) or timeout <= 0 { return Reply(Delivery.NotSent, "invalid request") }
+    var headers = Vec[http.Header]()
+    push(inout headers, http.Header("Content-Type", "application/json"))
+    push(inout headers, http.Header("Accept", "application/json, text/event-stream"))
+    push(inout headers, http.Header("Mcp-Method", method))
+    push(inout headers, http.Header("MCP-Protocol-Version", mcp.version()))
+    if method == "tools/call" or method == "prompts/get" or (starts_with(method, "events/") and method != "events/list") { push(inout headers, http.Header("Mcp-Name", toolkit.string(params, "name"))) }
+    if method == "resources/read" or method == "skills/get" { push(inout headers, http.Header("Mcp-Name", toolkit.string(params, "uri"))) }
+    let answer = http.request("POST", url, headers, as_Ok(wire), ca, timeout)
+    if is_Err(answer) { return Reply(Delivery.Unknown, as_Err(answer)) }
+    let res = as_Ok(move(answer))
+    if res.status != 200 or not http.unique_header(res.headers, "Content-Type", "application/json") {
+        return Reply(Delivery.Unknown, "unexpected HTTP response")
+    }
+    return decode(res.body, id)
+}

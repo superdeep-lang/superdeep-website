@@ -1,0 +1,39 @@
+Superdeep 0.1.0-alpha.1 · Compiling Fast and Deep
+  deep (alias: superdeep)
+
+  deep lsp
+  deep doctor [--game] [--json]
+  deep init [DIR] [--agent|--game]
+  deep game
+  deep tools [tools.sd] [--gateway] [--check]
+  deep guide [list|skill|agent|tools|mcp|a2a|loop|gateway|repair]
+  deep fetch
+  deep lock
+  deep fmt FILE.sd [--check]
+  deep fmt --stdout FILE.sd ...
+  deep verify [FILE.sd] [--json [--session] [--min-proofs N] | --certificate | --check-certificate PATH]
+  deep check [FILE.sd] [--json] [--lib]
+  deep run [FILE.sd] [--release|--fast] [--no-cache] [-- ARGS...]
+  deep build [FILE.sd] [--json] [--target wasm32] [-o PATH] [--release|--fast] [--lib] [--no-cache]
+  deep bind FILE.sd --c|--python|--ts|--node|--wasm [-o PATH]
+  deep bench [FILE.sd] [--filter SUBSTRING [--allow-empty]] [--rounds N] [--json] [--release]
+  deep qa --mutate SUITE.sd MODULE.sd [--function NAME] [--timeout-ms N] [--json]
+  deep qa --verify-repair SUITE.sd POLICY.json SHA256 [--timeout-ms N] [--json]
+  deep qa --trials SUITE.sd N K [--timeout-ms N] [--json]
+  deep qa [FILE.sd] [--filter TEXT | --exact ID] [--list] [--main] [--json]
+           [--proof FILE.sd] [--require ID] [--require-event NAME]
+           [--pin FILE.sd SHA256] [--timeout-ms N] [--fast|--release]
+           [--save FILE] [--replay FILE | --failed FILE | --changed FILE]
+           [--provider NAME] [--fixture FILE] [--require-row CASE/ROW]
+           [--deterministic] [--reverse] [--isolated]
+           [--adapter BIN SHA256 --adapter-case ID [--adapter-capability NAME]]
+           [--webdriver BIN SHA256] [--adapter-input NAME FILE SHA256]
+           [--golden NAME PNG SHA256] [--artifacts NEW_DIR]
+  deep test [FILE.sd] [--filter SUBSTRING [--allow-empty]] [--json] [--release|--fast]
+  deep sdir FILE.sd
+  deep asm FILE.sd [-o PATH] [--lib]
+  deep ir FILE.sd [--target wasm32] [-o PATH] [--lib]
+  deep describe [FILE.sd] --json
+  deep explain FILE.sd [--json]
+  Development builds, runs and tests: --backend=native|llvm [--strict-native|--no-llvm-fallback]
+  Code generation options: --workers 1..32 (default 10), --no-pipeline

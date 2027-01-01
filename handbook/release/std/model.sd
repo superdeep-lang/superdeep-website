@@ -1,0 +1,203 @@
+// Bounded, seeded exploration. The machine owns both the implementation
+// under test and its independent reference state. Reset must restore both.
+import std.replay
+
+pub trait Machine {
+    fn reset(inout self)
+    fn enabled(self, action: int) -> bool
+    fn step(inout self, action: int) -> str
+    fn invariant(self) -> str
+}
+
+@derive(Json)
+struct Actions { actions: Vec[int] }
+
+fn encode(actions: Vec[int]) -> str {
+    var text = "["
+    for i in 0..len(actions) {
+        if i > 0 { text += "," }
+        text += to_str(actions[i])
+    }
+    return text + "]"
+}
+
+fn decode(text: str, size: int, limit: int) -> Vec[int] {
+    let parsed = Actions.from_json("{\"actions\":" + text + "}")
+    if is_Err(parsed) { fail("SDEEP_INCOMPATIBLE action encoding") }
+    let path = as_Ok(move(parsed))
+    if len(path.actions) > limit or encode(path.actions) != text { fail("SDEEP_INCOMPATIBLE action sequence") }
+    var copy = Vec[int]()
+    for a in path.actions {
+        if a < 0 or a >= size { fail("SDEEP_INCOMPATIBLE action domain") }
+        push(inout copy, a)
+    }
+    return move(copy)
+}
+
+fn rule(kind: str, reason: str) -> str {
+    if reason == "" { return "" }
+    if len(reason) > 128 { fail("model rule exceeds 128 bytes") }
+    for c in reason { if c < 33 or c > 126 { fail("expected printable rule name") } }
+    return kind + "/" + reason
+}
+
+fn apply[M: Machine](inout m: M, action: int) -> str {
+    let post = m.step(action)
+    if post != "" { return rule("post", post) }
+    return rule("invariant", m.invariant())
+}
+
+// A directed plan can fail before reaching its final action. Preserve
+// the observed prefix without scheduling work past a failed invariant.
+struct Stop { reason: str, count: int }
+fn follow[M: Machine](inout m: M, path: Vec[int]) -> Stop {
+    m.reset()
+    var why = rule("invariant", m.invariant())
+    var count = 0
+    for action in path {
+        if why != "" { break }
+        if not m.enabled(action) { return Stop("invalid-path", count) }
+        why = apply(inout m, action)
+        count += 1
+    }
+    return Stop(why, count)
+}
+
+// Minimized paths must still execute in full. A disabled action or an
+// earlier failure invalidates the candidate, even for the same rule.
+fn run_path[M: Machine](inout m: M, path: Vec[int]) -> str {
+    let stop = follow(inout m, path)
+    if stop.count != len(path) { return "invalid-path" }
+    return stop.reason
+}
+
+fn omit(path: Vec[int], start: int, width: int) -> Vec[int] {
+    var out = Vec[int]()
+    for i in 0..len(path) {
+        if i < start or i >= start + width { push(inout out, path[i]) }
+    }
+    return move(out)
+}
+
+// End at a single-deletion fixed point for the same named violation.
+fn minimize[M: Machine](inout m: M, original: Vec[int], reason: str) -> Vec[int] {
+    var path = omit(original, 0, 0)
+    if run_path(inout m, path) != reason { fail("model failure did not reproduce") }
+    var width = len(path)
+    while width > 0 {
+        var i = 0
+        while i + width <= len(path) {
+            let attempt = omit(path, i, width)
+            if run_path(inout m, attempt) == reason {
+                path = move(attempt)
+                i = 0
+            } else { i += 1 }
+        }
+        width = width / 2
+    }
+    if run_path(inout m, path) != reason { fail("unstable minimized model failure") }
+    return move(path)
+}
+
+fn replay_path[M: Machine](inout m: M, saved: replay.Input, size: int, depth: int) {
+    let first = decode(saved.original, size, depth)
+    let last = decode(saved.reduced, size, depth)
+    let a = run_path(inout m, first)
+    let b = run_path(inout m, last)
+    if a == "invalid-path" or b == "invalid-path" { fail("SDEEP_INCOMPATIBLE disabled model action") }
+    qa_record("\x01" + saved.to_json())
+    if a != "" or b != "" {
+        fail(f"model rule={saved.rule} original={a} reduced={b} actions={saved.reduced}")
+    }
+}
+
+// Action IDs are 0..size. A stable rank per (seed, draw, action) selects
+// among currently enabled actions without rejection loops at dead ends.
+pub fn check[M: Machine](inout m: M, size: int, seed: int, trials: int, depth: int) {
+    if size < 1 or size > 256 or depth < 1 or depth > 256 or trials < 1 { fail("invalid model bounds") }
+    let ordinal = qa_next()
+    let token = qa_arg(0)
+    if len(token) > 0 {
+        let parsed = replay.decode(token)
+        if is_Err(parsed) { fail("SDEEP_INCOMPATIBLE model token") }
+        let saved = as_Ok(move(parsed))
+        if saved.ordinal == ordinal {
+            if saved.kind != "model" or saved.low != 0 or saved.high != size - 1 or saved.limit != depth or saved.seed != seed or saved.trials != trials {
+                fail("SDEEP_INCOMPATIBLE model configuration changed")
+            }
+            replay_path(inout m, saved, size, depth)
+            return
+        }
+    }
+    var draw = seed
+    for trial in 0..trials {
+        qa_record("")
+        m.reset()
+        var reason = rule("invariant", m.invariant())
+        var path = Vec[int]()
+        for n in 0..depth {
+            if reason != "" { break }
+            var choice = -1
+            var best = 0
+            for a in 0..size {
+                draw += 6364136223846793005
+                let score = hash(draw)
+                if m.enabled(a) and (choice < 0 or score > best) { best = score choice = a }
+            }
+            if choice < 0 { break }
+            push(inout path, choice)
+            reason = apply(inout m, choice)
+        }
+        if reason != "" {
+            let reduced = minimize(inout m, path, reason)
+            let saved = replay.Input(1, "model", ordinal, seed, trials, trial, 0, size - 1, depth, encode(path), encode(reduced), reason)
+            if ordinal > 0 { qa_record("\x01" + saved.to_json()) }
+            fail(f"model {reason} seed={seed} trial={trial} actions={saved.reduced}")
+        }
+    }
+}
+
+// Directed schedules share the seeded machine's validity and shrink rules.
+// Model callbacks must be deterministic and resettable, without external I/O.
+@derive(Json)
+struct Plan { version: int, model: str, inputs: str, faults: str, actions: str }
+
+pub fn schedule[M: Machine](inout m: M, name: str, inputs: str, faults: str, size: int, actions: Vec[int]) {
+    if size < 1 or size > 256 or name == "" or len(actions) < 1 or len(actions) > 256 { fail("invalid schedule") }
+    for a in actions { if a < 0 or a >= size { fail("invalid schedule domain") } }
+    let ordinal = qa_next()
+    let original = Plan(1, name, inputs, faults, encode(actions)).to_json()
+    let token = qa_arg(0)
+    if len(token) > 0 {
+        let parsed = replay.decode(token)
+        if is_Err(parsed) { fail("SDEEP_INCOMPATIBLE schedule token") }
+        let saved = as_Ok(move(parsed))
+        if saved.ordinal == ordinal {
+            if saved.kind != "schedule" or saved.low != 0 or saved.high != size - 1 or saved.limit != len(actions) or saved.original != original or saved.seed != 0 or saved.trials != 1 {
+                fail("SDEEP_INCOMPATIBLE schedule changed")
+            }
+            let reduced = decode(saved.reduced, size, len(actions))
+            // Leave a successful replay at the end of the full schedule,
+            // just like a fresh run. The witness may be a shorter prefix.
+            let b = run_path(inout m, reduced)
+            let a = follow(inout m, actions).reason
+            if a == "invalid-path" or b == "invalid-path" or (a != "" and a != saved.rule) or (b != "" and b != saved.rule) {
+                fail("SDEEP_INCOMPATIBLE disabled action or changed rule")
+            }
+            qa_record("\x01" + saved.to_json())
+            if a != "" or b != "" { fail("schedule " + saved.rule) }
+            return
+        }
+    }
+    qa_record("")
+    let stop = follow(inout m, actions)
+    let why = stop.reason
+    if why == "invalid-path" { fail("SDEEP_INCOMPATIBLE invalid schedule") }
+    if why != "" {
+        let prefix = omit(actions, stop.count, len(actions) - stop.count)
+        let reduced = minimize(inout m, prefix, why)
+        let saved = replay.Input(1, "schedule", ordinal, 0, 1, 0, 0, size - 1, len(actions), original, encode(reduced), why)
+        if ordinal > 0 { qa_record("\x01" + saved.to_json()) }
+        fail(f"schedule {why} actions={saved.reduced}")
+    }
+}

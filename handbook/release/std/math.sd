@@ -1,0 +1,9 @@
+// PI TAU E INF NAN and PI32 TAU32 E32 INF32 NAN32 are float and f32 constants.
+// sin cos tan asin acos atan atan2 exp exp2 log log2 log10 pow sqrt cbrt hypot take matching floats.
+// floor ceil round trunc abs min max clamp fma preserve float or f32 precision.
+// is_nan is_inf is_finite classify float or f32 values.
+// f32_to_bits f32_from_bits f64_to_bits f64_from_bits preserve IEEE bits.
+// rotl32 rotr32 rotl64 rotr64 take an unsigned value and an int distance.
+// clz32 ctz32 popcnt32 bswap32 clz64 ctz64 popcnt64 bswap64 return the input width.
+pub verified fn radians(deg: float) -> float { return deg * 0.017453292519943295 }
+pub verified fn degrees(rad: float) -> float { return rad * 57.29577951308232 }

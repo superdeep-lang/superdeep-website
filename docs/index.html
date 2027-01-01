@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="canonical" href="https://superdeep-lang.org/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="llms.txt">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#000000">
@@ -18,6 +19,9 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Superdeep · Compiling Fast and Deep">
+  <meta name="twitter:description" content="A furiously fast programming language for building agent-native software. Verification, testing and evals built in.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
   <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -27,7 +31,7 @@
   <link rel="stylesheet" href="superdeep.css">
   <script src="demos.js" defer></script>
   <script src="experience.js" defer></script>
-<link rel='stylesheet' href='benchmarks.css'><script src='lab.js' defer></script><script src='film.js' defer></script><script src='benchmarks.js' defer></script>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/","inLanguage":"en"}</script><link rel='stylesheet' href='benchmarks.css'><script src='lab.js' defer></script><script src='film.js' defer></script><script src='benchmarks.js' defer></script>
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
@@ -35,7 +39,7 @@
   <header><div class="wrap">
     <a href="index.html" aria-label="Superdeep home"><img class="wordmark" src="superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
-    <nav id="nav" aria-label="Main"><a href='start/index.html'>Install</a><a href='language/index.html'>Language</a><a href='tools/index.html'>Agent tools</a><a href='verification/index.html'>Verification</a><a href='benchmarks/index.html'>Benchmarks</a><a href='index.html#studio'>Creative coding</a>
+    <nav id="nav" aria-label="Main"><a href='start/index.html'>Install</a><a href='docs/index.html'>Docs</a><a href='tools/index.html'>Agent tools</a><a href='verification/index.html'>Verification</a><a href='benchmarks/index.html'>Benchmarks</a><a href='index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -57,7 +61,7 @@
         <a class="secondary" href="benchmarks/index.html">41 Mac benchmarks <span>→</span></a>
       </div>
       <div class="setup launch-start" >
-        <a href="build/index.html#level">Play without installing</a><span>·</span><a href="#repair-lab">Try a repair</a><span>·</span><a href="start/index.html#install">Install on Apple Silicon</a>
+        <a href="docs/index.html">Read the docs</a><span>·</span><a href="build/index.html#level">Play without installing</a><span>·</span><a href="#repair-lab">Try a repair</a><span>·</span><a href="start/index.html#install">Install on Apple Silicon</a>
       </div>
     </div>
   </div>
@@ -141,9 +145,9 @@
   <div class="wrap score">
     <div class="section-intro">
       <div><div class="kicker">Benchmarks <span>/</span> Apple M4 Max</div><h2>Superdeep <em>vs</em> Blood</h2></div>
-      <a class="inline" href="benchmarks/index.html">All 41 workloads <span>→</span></a>
+      <a class="inline" href="benchmarks/index.html">All 41 Mac workloads <span>→</span></a>
     </div>
-    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters. No Linux timings.</p>
+    <p class="scope">We compared Superdeep revision <a href="reproduce/index.html#fresh">5c3885c</a> with Blood 0.0.29 on one Mac. The measured build predates the new project starters.</p>
     <div class="tradeoffs">
       <a href="benchmarks/index.html#superdeep"><strong>Superdeep led on 19 workloads ↗</strong><span>Including cold and warm compiler checks, gzip, the ray tracer and SQL.</span></a>
       <a href="benchmarks/index.html#blood"><strong>Blood led on 5 workloads ↗</strong><span>Nested directories, inference, fresh and persistent HTTPS with eight clients, and particles on Bun.</span></a>
@@ -173,7 +177,12 @@
         </div>
       </div>
     </div>
-    <div class="summaryline"><span>19 favor Superdeep</span><span>5 favor Blood</span><span>15 inconclusive</span><span>2 noisy</span><a href="reproduce/index.html">Reproduce the results ↗</a></div>
+    <div class="summaryline"><span>19 favor Superdeep</span><span>5 favor Blood</span><span>15 inconclusive</span><span>2 noisy</span><a href="reproduce/index.html">Reproduce on Mac ↗</a></div>
+    <a class="linux-news" href="benchmarks/linux/index.html">
+      <strong>Linux x86-64 <span>Diagnostic</span></strong>
+      <span>Explore 41 workloads on a shared host. Release validation remains on hold.</span>
+      <b aria-hidden="true">↗</b>
+    </a>
   </div>
 </section>
 
@@ -283,9 +292,9 @@
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="index.html"><img src="superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="build/index.html">Build with your agent</a><a href="start/index.html">Install</a><a href="language/index.html">Language</a><a href="tools/index.html">Agent tools</a></div>
-    <div><b>Explore</b><a href="benchmarks/index.html">Benchmarks</a><a href="reproduce/index.html">Reproduce results</a><a href="verification/index.html">Verification</a><a href="index.html#studio">Creative coding</a><a href="start/index.html#safety">Safety notes</a><a href="field.sd" download>Light field source ↓</a></div>
-    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="site.sd" download>Site generator ↓</a></div>
+    <div><b>Learn</b><a href="docs/index.html">Documentation</a><a href="build/index.html">Build with your agent</a><a href="start/index.html">Install</a><a href="language/index.html">Language</a><a href="tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="docs/index.html#agent-files">Agent reference</a><a href="benchmarks/index.html">Benchmarks</a><a href="reproduce/index.html">Reproduce results</a><a href="verification/index.html">Verification</a><a href="index.html#studio">Creative coding</a><a href="start/index.html#safety">Safety notes</a><a href="field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="docs/contributing/index.html">Contribute ↗</a><a href="site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
   </footer>
 </body>

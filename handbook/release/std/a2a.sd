@@ -1,0 +1,380 @@
+// A2A 1.0 JSON-RPC binding. One structured part per typed tool request.
+import std.json
+import std.toolkit
+import std.jobs
+import std.contract
+import std.http
+import std.bytes
+import std.net
+import std.time
+
+pub fn card(kit: toolkit.Kit, url: str) -> str {
+    let items = as_Ok(json.parse(kit.catalog))
+    var skills = ""
+    for i in 0..as_Some(json.size(items, 0)) {
+        let e = as_Some(json.raw(items, as_Some(json.at(items, 0, i))))
+        let name = toolkit.get(e, "name")
+        if skills != "" { skills += "," }
+        skills += "{\"id\":" + name + ",\"name\":" + name + ",\"description\":" + toolkit.get(e, "description") + ",\"tags\":[\"tool\"]}"
+    }
+    return "{\"name\":\"Superdeep tools\",\"description\":\"Invoke a skill with a data part containing name and arguments\",\"version\":\"1\",\"supportedInterfaces\":[{\"url\":" + json.quote(url) + ",\"protocolBinding\":\"JSONRPC\",\"protocolVersion\":\"1.0\"},{\"url\":" + json.quote(url) + ",\"protocolBinding\":\"HTTP+JSON\",\"protocolVersion\":\"1.0\"}],\"capabilities\":{\"streaming\":true,\"pushNotifications\":false},\"defaultInputModes\":[\"application/json\"],\"defaultOutputModes\":[\"application/json\"],\"skills\":[" + skills + "]}"
+}
+pub fn message(mid: str, name: str, args: str) -> Result[str, str] {
+    if mid == "" or name == "" or not toolkit.obj(args) { return Result.Err("expected message ID, name and arguments") }
+    return Result.Ok("{\"message\":{\"messageId\":" + json.quote(mid) + ",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"name\":" + json.quote(name) + ",\"arguments\":" + args + "}}]}}")
+}
+pub fn request(url: str, method: str, params: str, ca: str, timeout: int) -> Result[str, str] {
+    if not toolkit.obj(params) { return Result.Err("invalid A2A arguments") }
+    var headers = Vec[http.Header]()
+    push(inout headers, http.Header("Content-Type", "application/json"))
+    push(inout headers, http.Header("A2A-Version", "1.0"))
+    let wire = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":" + json.quote(method) + ",\"params\":" + params + "}"
+    let response = http.request("POST", url, headers, wire, ca, timeout)
+    if is_Err(response) { return Result.Err("outcome unknown, reconcile by messageId") }
+    let peer = as_Ok(move(response))
+    let answer = peer.body
+    if peer.status != 200 or not toolkit.obj(answer) or toolkit.string(answer, "jsonrpc") != "2.0" or toolkit.get(answer, "id") != "1" {
+        return Result.Err("unconfirmed A2A response")
+    }
+    let result = toolkit.get(answer, "result")
+    let error = toolkit.get(answer, "error")
+    if error != "" { return Result.Err(error) }
+    if not toolkit.obj(result) { return Result.Err("incomplete A2A response") }
+    return Result.Ok(result)
+}
+fn state(t: str) -> str { return toolkit.string(toolkit.get(t, "status"), "state") }
+fn snapshot(tid: str, ctx: str, phase: str, extra: str) -> str {
+    return "{\"id\":" + json.quote(tid) + ",\"contextId\":" + json.quote(ctx) + ",\"status\":{\"state\":\"TASK_STATE_" + phase + "\",\"timestamp\":" + json.quote(jobs.now()) + "}" + extra + "}"
+}
+fn detail(name: str) -> str {
+    return ",\"metadata\":{\"tool\":" + json.quote(name) + "}"
+}
+// Protobuf Value carries numbers as doubles. Python encodes integer 12 as
+// 12.0. Strip zero fractional digits on numeric tokens only, before checking
+// the unchanged signed integer schema. Never round a fractional input.
+fn arguments(data: str) -> Result[str, str] {
+    if find(data, ".") < 0 { return Result.Ok(data) }
+    let doc = json.parse_limited(data, 1048576, 16384)?
+    var out = bytes.new(len(data))
+    var pos = 0
+    for t in doc.tape {
+        if t.kind != json.Kind.Number { continue }
+        let end = t.end
+        let start = t.start
+        if start < pos or start >= end or end > len(data) { return Result.Err("bad number") }
+        var dot = -1
+        for i in start..end {
+            let c = data[i]
+            if c == '.' { dot = i }
+            else if dot >= 0 and c != '0' { return Result.Err("expected a whole number") }
+        }
+        if dot < 0 { continue }
+        if pos < 0 or dot < pos or dot >= len(data) { return Result.Err("bad decimal") }
+        out.push_str(data[pos..dot])
+        pos = end
+    }
+    if pos < 0 or pos > len(data) { return Result.Err("invalid arguments") }
+    out.push_str(data[pos..len(data)])
+    return Result.Ok(out.finish())
+}
+// HTTP acknowledges a checkpoint before starting a nonblocking or streamed
+// tool. The host consumes pending work once, even when the peer disconnects.
+pub struct Exchange {
+    http_peer: bool, rpc_id: str, stream: bool, watch: str,
+    tid: str, ctx: str, name: str, args: str, fingerprint: str
+}
+pub fn exchange() -> Exchange { return Exchange(true, "", false, "", "", "", "", "", "") }
+fn execute[R: toolkit.Runner](r: R, kit: toolkit.Kit, tid: str, ctx: str, name: str, args: str, fp: str) -> Result[str, str] {
+    let result = toolkit.call(r, kit, name, args)
+    var body = ""
+    if is_Err(result) {
+        body = snapshot(tid, ctx, "FAILED", ",\"metadata\":{\"error\":" + json.quote(as_Err(result)) + "}")
+    } else {
+        let artifact = "{\"artifactId\":" + json.quote(tid) + ",\"name\":" + json.quote(name) + ",\"parts\":[{\"mediaType\":\"application/json\",\"data\":" + as_Ok(result) + "}]}"
+        body = snapshot(tid, ctx, "COMPLETED", detail(name) + ",\"artifacts\":[" + artifact + "]")
+    }
+    let committed = jobs.save(tid, jobs.record(kit, "a2a", fp, body), false)?
+    return Result.Ok(body)
+}
+pub fn finish[R: toolkit.Runner](r: R, kit: toolkit.Kit, inout e: Exchange) -> Result[str, str] {
+    let tid = e.tid
+    if tid == "" { return Result.Err("no queued tool") }
+    e.tid = ""
+    return execute(r, kit, tid, e.ctx, e.name, e.args, e.fingerprint)
+}
+fn send[R: toolkit.Runner](r: R, kit: toolkit.Kit, id: str, p: str, inout e: Exchange) -> str {
+    let m = toolkit.get(p, "message")
+    let mid = toolkit.string(m, "messageId")
+    let cfg = toolkit.get(p, "configuration")
+    if toolkit.get(cfg, "taskPushNotificationConfig") != "" { return jobs.problem(id, -32003, "push unavailable") }
+    let immediate = toolkit.get(cfg, "returnImmediately")
+    if immediate != "" and immediate != "true" and immediate != "false" { return jobs.problem(id, -32602, "expected boolean returnImmediately") }
+    if immediate == "true" and not e.http_peer { return jobs.problem(id, -32004, "HTTP required") }
+    if mid == "" or len(mid) > 256 or toolkit.string(m, "role") != "ROLE_USER" {
+        return jobs.problem(id, -32602, "expected user message with messageId")
+    }
+    let parts = toolkit.get(m, "parts")
+    let part = toolkit.first(parts)
+    let data = toolkit.get(part, "data")
+    let name = toolkit.string(data, "name")
+    let entry = toolkit.tool(kit, name)
+    if entry == "" or part == "" or toolkit.get(part, "text") != "" or toolkit.get(part, "raw") != "" or toolkit.get(part, "url") != "" {
+        return jobs.problem(id, -32005, "expected one named data part")
+    }
+    let array = as_Ok(json.parse(parts))
+    if as_Some(json.size(array, 0)) != 1 { return jobs.problem(id, -32005, "one data part required") }
+    let fp = jobs.key(m)
+    let prior = toolkit.string(m, "taskId")
+    var tid = jobs.key("a2a:" + kit.revision + ":" + mid)
+    var ctx = toolkit.string(m, "contextId")
+    if prior != "" { tid = prior }
+    let saved = jobs.lookup(kit, "a2a", tid)
+    if is_Ok(saved) {
+        let record = as_Ok(saved)
+        let old = toolkit.get(record, "body")
+        if toolkit.string(record, "fingerprint") == fp { return jobs.rpc(id, "{\"task\":" + old + "}") }
+        if prior == "" or state(old) != "TASK_STATE_INPUT_REQUIRED" { return jobs.problem(id, -32004, "closed task or reused messageId") }
+        if toolkit.string(toolkit.get(old, "metadata"), "tool") != name { return jobs.problem(id, -32602, "different tool") }
+        if ctx != "" and ctx != toolkit.string(old, "contextId") { return jobs.problem(id, -32602, "different context") }
+        ctx = toolkit.string(old, "contextId")
+    } else if prior != "" { return jobs.problem(id, -32001, "task not found") }
+    if ctx == "" { ctx = jobs.fresh() }
+    if len(ctx) > 256 { return jobs.problem(id, -32602, "contextId too long") }
+    var args = toolkit.get(data, "arguments")
+    if args == "" { args = "{}" }
+    let normalized = arguments(args)
+    if is_Err(normalized) { return jobs.problem(id, -32602, as_Err(normalized)) }
+    args = as_Ok(normalized)
+    let schema = toolkit.get(entry, "inputSchema")
+    let issue = contract.problem(schema, args)
+    var body = ""
+    if starts_with(issue, "missing required") {
+        body = snapshot(tid, ctx, "INPUT_REQUIRED", ",\"metadata\":{\"tool\":" + json.quote(name) + ",\"inputSchema\":" + schema + "}")
+        if is_Err(jobs.save(tid, jobs.record(kit, "a2a", fp, body), prior == "")) { return jobs.problem(id, -32603, "cannot persist input request") }
+    } else {
+        if issue != "" { return jobs.problem(id, -32602, issue) }
+        let pending = snapshot(tid, ctx, "FAILED", ",\"metadata\":{\"outcome\":\"unknown\"}")
+        if is_Err(jobs.save(tid, jobs.record(kit, "a2a", fp, pending), prior == "")) { return jobs.problem(id, -32603, "could not checkpoint") }
+        if immediate == "true" or e.stream {
+            e.tid = tid
+            e.ctx = ctx
+            e.name = name
+            e.args = args
+            e.fingerprint = fp
+            body = snapshot(tid, ctx, "WORKING", detail(name))
+        } else {
+            let done = execute(r, kit, tid, ctx, name, args, fp)
+            if is_Err(done) { return jobs.problem(id, -32603, "outcome unknown") }
+            body = as_Ok(done)
+        }
+    }
+    return jobs.rpc(id, "{\"task\":" + body + "}")
+}
+fn listed(kit: toolkit.Kit, id: str, params: str) -> str {
+    let p = as_Ok(json.parse(params))
+    let ctx = toolkit.text(p, "contextId")
+    let phase = toolkit.text(p, "status")
+    let page = toolkit.text(p, "pageToken")
+    let with_data = toolkit.raw(p, "includeArtifacts") == "true"
+    var size = 50
+    if toolkit.field(p, "pageSize") >= 0 {
+        let number = json.integer(p, toolkit.field(p, "pageSize"))
+        if is_None(number) or as_Some(number) < 1 or as_Some(number) > 100 { return jobs.problem(id, -32602, "invalid pageSize") }
+        size = as_Some(number)
+    }
+    let list = jobs.keys()
+    if is_Err(list) { return jobs.problem(id, -32603, "task directory unavailable") }
+    let ids = as_Ok(move(list))
+    var items = ""
+    var found = page == ""
+    var total = 0
+    var sent = 0
+    var prev = ""
+    var token = ""
+    for tid in ids {
+        let record = jobs.lookup(kit, "a2a", tid)
+        if is_Err(record) { continue }
+        let t = toolkit.get(as_Ok(record), "body")
+        if ctx != "" and ctx != toolkit.string(t, "contextId") { continue }
+        if phase != "" and phase != state(t) { continue }
+        total += 1
+        if not found { found = tid == page continue }
+        if sent == size or len(items) > 524288 { token = prev continue }
+        var value = t
+        if not with_data { value = "{\"id\":" + json.quote(tid) + ",\"contextId\":" + toolkit.get(t, "contextId") + ",\"status\":" + toolkit.get(t, "status") + "}" }
+        if items != "" { items += "," }
+        items += value
+        sent += 1
+        prev = tid
+    }
+    if not found { return jobs.problem(id, -32602, "invalid page token") }
+    return jobs.rpc(id, "{\"tasks\":[" + items + "],\"nextPageToken\":" + json.quote(token) + ",\"pageSize\":" + to_str(size) + ",\"totalSize\":" + to_str(total) + "}")
+}
+pub fn dispatch[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str) -> str {
+    var e = exchange()
+    e.http_peer = false
+    return accept(r, kit, wire, inout e)
+}
+pub fn accept[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str, inout e: Exchange) -> str {
+    if not toolkit.obj(wire) { return jobs.problem("null", -32600, "bad request") }
+    let d = as_Ok(json.parse(wire))
+    let id = jobs.request_id(d)
+    let method = toolkit.text(d, "method")
+    let params = toolkit.raw(d, "params")
+    if id == "" or toolkit.text(d, "jsonrpc") != "2.0" or method == "" or toolkit.field(d, "result") >= 0 or toolkit.field(d, "error") >= 0 {
+        return jobs.problem("null", -32600, "bad request")
+    }
+    if not toolkit.obj(params) or toolkit.string(params, "tenant") != "" { return jobs.problem(id, -32602, "expected local params") }
+    if e.http_peer and (method == "SendStreamingMessage" or method == "SubscribeToTask") {
+        e.stream = true
+        e.rpc_id = id
+    }
+    if method == "SendMessage" or (e.stream and method == "SendStreamingMessage") { return send(r, kit, id, params, inout e) }
+    if method == "ListTasks" { return listed(kit, id, params) }
+    if method == "GetTask" or method == "CancelTask" or (method == "SubscribeToTask" and e.stream) {
+        let tid = toolkit.string(params, "id")
+        let saved = jobs.lookup(kit, "a2a", tid)
+        if is_Err(saved) { return jobs.problem(id, -32001, "task not found") }
+        let record = as_Ok(saved)
+        let t = toolkit.get(record, "body")
+        if method == "GetTask" { return jobs.rpc(id, t) }
+        if method == "SubscribeToTask" {
+            if state(t) != "TASK_STATE_INPUT_REQUIRED" { return jobs.problem(id, -32004, "terminal task") }
+            e.watch = tid
+            return jobs.rpc(id, "{\"task\":" + t + "}")
+        }
+        if state(t) != "TASK_STATE_INPUT_REQUIRED" { return jobs.problem(id, -32002, "terminal task") }
+        let body = snapshot(tid, toolkit.string(t, "contextId"), "CANCELED", "")
+        let data = jobs.record(kit, "a2a", toolkit.string(record, "fingerprint"), body)
+        if is_Err(jobs.save(tid, data, false)) { return jobs.problem(id, -32603, "cannot cancel") }
+        return jobs.rpc(id, body)
+    }
+    if find(method, "PushNotification") >= 0 { return jobs.problem(id, -32003, "push unavailable") }
+    return jobs.problem(id, -32601, "unsupported method")
+}
+
+// The HTTP+JSON binding and JSON-RPC binding share task state and handlers.
+fn http_params(path: str) -> Result[str, str] {
+    if path == "/a2a/tasks" { return Result.Ok("{}") }
+    var kv = ""
+    var i = len("/a2a/tasks?")
+    while i < len(path) {
+        let sep = find_byte(path, '&', i)
+        let end = if sep < 0 { len(path) } else { sep }
+        let eq = find_byte(path, '=', i)
+        if i < 0 or eq <= i or eq >= end or end > len(path) { return Result.Err("bad query") }
+        let name = path[i..eq]
+        let value = path[eq + 1..end]
+        var encoded = json.quote(value)
+        if name == "includeArtifacts" {
+            if value != "true" and value != "false" { return Result.Err("bad includeArtifacts") }
+            encoded = value
+        } else if name == "pageSize" {
+            let n = json.parse_limited(value, 5, 1)?
+            if is_None(json.integer(n, 0)) { return Result.Err("bad pageSize") }
+            encoded = value
+        } else if name != "pageToken" and name != "status" and name != "contextId" { return Result.Err("unsupported filter") }
+        if kv != "" { kv += "," }
+        kv += json.quote(name) + ":" + encoded
+        i = end + 1
+    }
+    let data = "{" + kv + "}"
+    if not toolkit.obj(data) { return Result.Err("duplicate filter") }
+    return Result.Ok(data)
+}
+pub fn rest[R: toolkit.Runner](r: R, kit: toolkit.Kit, req: http.Request, inout e: Exchange) -> http.Response {
+    let path = req.path
+    if not http.unique_header(req.headers, "A2A-Version", "1.0") { return http.status(400, "") }
+    var method = ""
+    var params = "{}"
+    if req.method == "POST" and (path == "/a2a/message:send" or path == "/a2a/message:stream") {
+        if not http.unique_header(req.headers, "Content-Type", "application/json") { return http.status(415, "") }
+        method = if path == "/a2a/message:stream" { "SendStreamingMessage" } else { "SendMessage" }
+        if not toolkit.obj(req.body) { return http.status(400, "") }
+        params = req.body
+    } else if req.method == "GET" and (path == "/a2a/tasks" or starts_with(path, "/a2a/tasks?")) {
+        let query = http_params(path)
+        if is_Err(query) { return http.status(400, "") }
+        method = "ListTasks"
+        params = as_Ok(query)
+    } else if starts_with(path, "/a2a/tasks/") and len(path) >= 75 {
+        let tid = path[11..75]
+        if not jobs.valid(tid) { return http.status(400, "") }
+        if req.method == "GET" and len(path) == 75 { method = "GetTask" }
+        if (req.method == "GET" or req.method == "POST") and path[75..len(path)] == ":subscribe" and req.body == "" { method = "SubscribeToTask" }
+        if req.method == "POST" and path[75..len(path)] == ":cancel" {
+            if req.body != "" {
+                if not toolkit.obj(req.body) { return http.status(400, "") }
+                let body = as_Ok(json.parse(req.body))
+                let n = as_Some(json.size(body, 0))
+                if n > 1 or (n == 1 and toolkit.text(body, "id") != tid) { return http.status(400, "") }
+            }
+            method = "CancelTask"
+        }
+        params = "{\"id\":" + json.quote(tid) + "}"
+    }
+    if method == "" { return http.status(404, "") }
+    let reply = accept(r, kit, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":" + json.quote(method) + ",\"params\":" + params + "}", inout e)
+    e.rpc_id = ""
+    let error = toolkit.get(reply, "error")
+    if error != "" {
+        let code = toolkit.get(error, "code")
+        let status = if code == "-32001" { 404 } else if code == "-32603" { 500 } else { 400 }
+        let problem = "{\"type\":\"about:blank\",\"title\":" + toolkit.get(error, "message") + ",\"status\":" + to_str(status) + "}"
+        var response = http.status(status, problem)
+        push(inout response.headers, http.Header("Content-Type", "application/problem+json"))
+        return move(response)
+    }
+    let body = toolkit.get(reply, "result")
+    if not toolkit.obj(body) { return http.status(500, "") }
+    return as_Ok(http.json_response(200, body))
+}
+
+// Chunk framing for server-generated compact JSON and scalar request IDs.
+fn chunk(data: str) -> str {
+    var n = len(data)
+    var hex = ""
+    let digits = "0123456789abcdef"
+    while n > 0 {
+        let d = n & 15
+        if d < 0 or d >= len(digits) { return "" }
+        hex = digits[d..d + 1] + hex
+        n = n >> 4
+    }
+    return hex + "\r\n" + data + "\r\n"
+}
+fn event(id: str, data: str) -> str {
+    let wire = if id == "" { data } else { jobs.rpc(id, data) }
+    return chunk("data: " + wire + "\n\n")
+}
+pub fn open_stream(first: str) -> str {
+    return "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n" + event("", first)
+}
+pub fn end_stream() -> str { return "0\r\n\r\n" }
+pub fn changes(id: str, task: str) -> str {
+    let keys = "\"taskId\":" + toolkit.get(task, "id") + ",\"contextId\":" + toolkit.get(task, "contextId")
+    let artifact = toolkit.first(toolkit.get(task, "artifacts"))
+    var updates = ""
+    if artifact != "" {
+        updates = event(id, "{\"artifactUpdate\":{" + keys + ",\"artifact\":" + artifact + ",\"lastChunk\":true}}")
+    }
+    return updates + event(id, "{\"statusUpdate\":{" + keys + ",\"status\":" + toolkit.get(task, "status") + "}}")
+}
+// Only interrupted tasks remain open across HTTP requests. Subscribers are
+// read-only and disconnect after 30 seconds. Reconnect using the task ID.
+pub async fn follow(fd: int, revision: str, id: str, tid: str) {
+    let kit = toolkit.Kit("[]", "", "", revision)
+    for i in 0..300 {
+        let slept = await time.async_sleep_ms(100)
+        if is_Err(slept) { break }
+        let record = jobs.lookup(kit, "a2a", tid)
+        if is_Err(record) { break }
+        let t = toolkit.get(as_Ok(record), "body")
+        if state(t) == "TASK_STATE_INPUT_REQUIRED" { continue }
+        if toolkit.string(toolkit.get(t, "metadata"), "outcome") == "unknown" { continue }
+        let sent = await net.async_write(fd, changes(id, t), 5000)
+        break
+    }
+    let closed = await net.async_write(fd, end_stream(), 5000)
+    net.close(fd)
+}

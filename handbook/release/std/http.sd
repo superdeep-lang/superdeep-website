@@ -1,0 +1,733 @@
+// HTTP/1.1, close by default. Enforce limits before allocating
+// payload space. No redirects, implicit decompression or protocol upgrades.
+import std.net
+import std.bytes
+import std.tls
+import std.json
+import std.time
+
+pub struct Header { name: str, value: str }
+pub struct Request { method: str, path: str, headers: Vec[Header], body: str }
+pub struct Response { status: int, headers: Vec[Header], body: str }
+pub struct Route { method: str, pattern: str, id: int }
+pub struct Router { routes: Vec[Route] }
+
+fn lower(s: str) -> str {
+    var b = bytes.new(len(s))
+    for i in 0..len(s) {
+        let c = s[i]
+        b.push_byte(if c >= 'A' and c <= 'Z' { c + 32 } else { c })
+    }
+    return b.finish()
+}
+
+fn clean(s: str, field: bool) -> bool {
+    for i in 0..len(s) {
+        let c = s[i]
+        if field and (c == 9 or c == 32) { continue }
+        if c <= 32 or c == 127 { return false }
+    }
+    return true
+}
+
+fn token(s: str) -> bool {
+    for i in 0..len(s) {
+        let c = s[i]
+        if is_digit(c) or (c >= 'a' and c <= 'z') or (c >= 'A' and c <= 'Z') { continue }
+        if find("!#$%&'*+-.^_\x60|~", s[i..i + 1]) < 0 { return false }
+    }
+    return len(s) > 0
+}
+
+fn number(s: str, base: int, limit: int) -> int {
+    if len(s) == 0 { return -1 }
+    var value = 0
+    for i in 0..len(s) {
+        var d = s[i] - '0'
+        if s[i] >= 'a' and s[i] <= 'f' { d = s[i] - 'a' + 10 }
+        else if s[i] >= 'A' and s[i] <= 'F' { d = s[i] - 'A' + 10 }
+        else if not is_digit(s[i]) { return -1 }
+        if d >= base { return -1 }
+        value = value * base + d
+        if value > limit { return -1 }
+    }
+    return value
+}
+
+pub fn header(headers: Vec[Header], name: str) -> Option[str] {
+    let key = lower(name)
+    for h in headers { if lower(h.name) == key { return Option.Some(h.value) } }
+    return Option.None
+}
+
+fn field(line: str) -> Result[Header, str] {
+    let colon = find_byte(line, ':', 0)
+    if colon <= 0 or not token(line[0..colon]) or not clean(line, true) {
+        return Result.Err("invalid HTTP header")
+    }
+    var at = colon + 1
+    var end = len(line)
+    while at < end and is_space(line[at]) { at += 1 }
+    while end > at and is_space(line[end - 1]) { end -= 1 }
+    return Result.Ok(Header(lower(line[0..colon]), line[at..end]))
+}
+
+struct Message {
+    method: str, path: str, status: int, headers: Vec[Header],
+    start: int, at: int, length: int, chunked: bool, trailers: bool, body: str
+}
+
+fn empty() -> Message { return Message("", "", 0, Vec[Header](), 0, 0, -1, false, false, "") }
+
+fn head(inout m: Message, s: str, end: int, client: bool, no_body: bool, limit: int) -> Result[bool, str] {
+    let start = m.start
+    let split = find_from(s, "\r\n", start)
+    if start < 0 or split < start { return Result.Err("invalid HTTP start line") }
+    let line = s[start..split]
+    if not clean(line, true) { return Result.Err("invalid start line") }
+    if client {
+        if not starts_with(line, "HTTP/1.1 ") or len(line) < 12 or (len(line) > 12 and line[12] != ' ') {
+            return Result.Err("invalid HTTP/1.1 status")
+        }
+        m.status = number(line[9..12], 10, 599)
+        if m.status < 100 or m.status == 101 { return Result.Err("invalid or unsupported HTTP status") }
+    } else {
+        let a = find_byte(line, ' ', 0)
+        let b = find_byte(line, ' ', a + 1)
+        if a < 1 or b <= a + 1 or line[b..len(line)] != " HTTP/1.1" { return Result.Err("invalid HTTP request") }
+        m.method = line[0..a]
+        m.path = line[a + 1..b]
+        if not token(m.method) or not starts_with(m.path, "/") or not clean(m.path, false) or find(m.path, "#") >= 0 {
+            return Result.Err("invalid method or request target")
+        }
+    }
+    var pos = split + 2
+    var host = false
+    while pos < end {
+        let next = find_from(s, "\r\n", pos)
+        if pos < 0 or next < pos or next > end { return Result.Err("invalid HTTP header boundary") }
+        let h = field(s[pos..next])?
+        if h.name == "content-length" {
+            if m.length >= 0 or m.chunked { return Result.Err("ambiguous HTTP framing") }
+            m.length = number(h.value, 10, limit)
+            if m.length < 0 { return Result.Err("invalid or oversized Content-Length") }
+        }
+        if h.name == "transfer-encoding" {
+            if m.length >= 0 or m.chunked or lower(h.value) != "chunked" { return Result.Err("unsupported or ambiguous Transfer-Encoding") }
+            m.chunked = true
+        }
+        if h.name == "host" {
+            if host or len(h.value) == 0 or not clean(h.value, false) { return Result.Err("invalid Host") }
+            host = true
+        }
+        push(inout m.headers, h)
+        pos = next + 2
+    }
+    if not client and not host { return Result.Err("missing Host") }
+    if not client and not m.chunked and m.length < 0 { m.length = 0 }
+    if client and (no_body or m.status < 200 or m.status == 204 or m.status == 304) {
+        m.chunked = false
+        m.length = 0
+    }
+    m.at = end + 4
+    return Result.Ok(true)
+}
+
+// Retain a cursor at the first unconsumed chunk. A short frame requests
+// another read, while EOF in any declared field is a protocol error.
+fn feed(inout m: Message, s: str, client: bool, no_body: bool, eof: bool) -> Result[bool, str] {
+    if len(s) > 9437184 { return Result.Err("HTTP wire limit") }
+    while m.at == 0 {
+        let end = find_from(s, "\r\n\r\n", m.start)
+        if end > 32764 or (end < 0 and len(s) >= 32768) { return Result.Err("HTTP headers too large") }
+        if end < 0 { break }
+        let ok = head(inout m, s, end, client, no_body, 8388608)?
+        if not client or m.status >= 200 { break }
+        // Discard interim headers. The combined header budget also bounds
+        // a stream of 100 Continue or 103 Early Hints responses.
+        m.start = m.at
+        m.at = 0
+        m.headers = Vec[Header]()
+        m.length = -1
+    }
+    if m.at > 0 and not m.chunked {
+        let start = m.at
+        if start < 0 or start > len(s) { return Result.Err("invalid body offset") }
+        let size = len(s) - start
+        if size > 8388608 { return Result.Err("HTTP body too large") }
+        if m.length < 0 and eof { m.length = size }
+        if m.length >= 0 and size >= m.length {
+            let stop = start + m.length
+            if stop < start or stop > len(s) { return Result.Err("invalid body length") }
+            m.body = s[start..stop]
+            return Result.Ok(true)
+        }
+    }
+    while m.chunked {
+        let start = m.at
+        let end = find_from(s, "\r\n", start)
+        if end < 0 {
+            if len(s) - m.at > 8192 { return Result.Err("chunk line too long") }
+            break
+        }
+        if end - m.at > 8192 { return Result.Err("chunk line too long") }
+        if start < 0 or end < start { return Result.Err("invalid chunk offset") }
+        let line = s[start..end]
+        if m.trailers {
+            if len(line) == 0 { return Result.Ok(true) }
+            let h = field(line)?
+            if h.name == "content-length" or h.name == "transfer-encoding" or h.name == "host" { return Result.Err("invalid trailer") }
+            m.at = end + 2
+            continue
+        }
+        let semi = find_byte(line, ';', 0)
+        let digits = if semi < 0 { line } else { line[0..semi] }
+        let n = number(digits, 16, 8388608)
+        if n < 0 or len(m.body) + n > 8388608 or not clean(line, true) { return Result.Err("invalid or oversized chunk") }
+        if n == 0 { m.trailers = true m.at = end + 2 continue }
+        let data = end + 2
+        let tail = data + n
+        let stop = tail + 2
+        if data < 0 or tail < data or stop < tail { return Result.Err("invalid chunk length") }
+        if stop > len(s) { break }
+        if s[tail..stop] != "\r\n" { return Result.Err("invalid chunk delimiter") }
+        m.body += s[data..tail]
+        m.at = stop
+    }
+    if eof { return Result.Err("truncated HTTP message") }
+    return Result.Ok(false)
+}
+
+fn copy_fields(headers: Vec[Header]) -> Vec[Header] {
+    var out = Vec[Header]()
+    for h in headers { push(inout out, h) }
+    return move(out)
+}
+
+fn incoming(m: Message) -> Request { return Request(m.method, m.path, copy_fields(m.headers), m.body) }
+
+pub fn parse_request(data: str) -> Result[Request, str] {
+    var m = empty()
+    let ok = feed(inout m, data, false, false, true)?
+    return Result.Ok(incoming(m))
+}
+
+pub fn parse_response(data: str) -> Result[Response, str] {
+    var m = empty()
+    let ok = feed(inout m, data, true, false, true)?
+    return Result.Ok(Response(m.status, copy_fields(m.headers), m.body))
+}
+
+struct Url { secure: bool, host: str, port: int, authority: str, path: str }
+
+fn parse_url(url: str) -> Result[Url, str] {
+    let secure = starts_with(url, "https://")
+    if not secure and not starts_with(url, "http://") { return Result.Err("expected http:// or https://") }
+    if len(url) > 16384 or not clean(url, false) or find(url, "#") >= 0 { return Result.Err("invalid URL") }
+    let start = if secure { 8 } else { 7 }
+    if start < 0 or start > len(url) { return Result.Err("invalid URL prefix") }
+    var stop = start
+    while stop < len(url) and url[stop] != '/' and url[stop] != '?' { stop += 1 }
+    let authority = url[start..stop]
+    var path = url[stop..len(url)]
+    if not starts_with(path, "/") { path = "/" + path }
+    if find(authority, "@") >= 0 or find(authority, "\\") >= 0 { return Result.Err("invalid authority") }
+    var host = authority
+    var port = if secure { 443 } else { 80 }
+    var colon = find_byte(authority, ':', 0)
+    if starts_with(authority, "[") {
+        let end = find_byte(authority, ']', 0)
+        if end < 2 { return Result.Err("invalid IPv6 host") }
+        host = authority[1..end]
+        colon = if end + 1 == len(authority) { -1 } else { end + 1 }
+    } else if colon >= 0 { host = authority[0..colon] }
+    if colon >= 0 {
+        if colon >= len(authority) or authority[colon] != ':' { return Result.Err("invalid authority") }
+        port = number(authority[colon + 1..len(authority)], 10, 65535)
+    }
+    if port <= 0 or len(host) == 0 { return Result.Err("invalid host or port") }
+    return Result.Ok(Url(secure, host, port, authority, path))
+}
+
+fn encode(first: str, headers: Vec[Header], body: str, no_body: bool, reuse: bool) -> Result[str, str] {
+    if len(body) > 8388608 { return Result.Err("HTTP body too large") }
+    var s = first
+    for h in headers {
+        if not token(h.name) or not clean(h.value, true) { return Result.Err("invalid HTTP field") }
+        let name = lower(h.name)
+        if name == "host" or name == "connection" or name == "content-length" or name == "transfer-encoding" {
+            return Result.Err("reserved HTTP header")
+        }
+        s += h.name + ": " + h.value + "\r\n"
+    }
+    s += if reuse { "Connection: keep-alive\r\n" } else { "Connection: close\r\n" }
+    if no_body {
+        if len(body) > 0 { return Result.Err("status forbids a body") }
+        s += "\r\n"
+    } else { s += "Content-Length: " + to_str(len(body)) + "\r\n\r\n" }
+    if len(s) > 32768 { return Result.Err("HTTP headers too large") }
+    return Result.Ok(s + body)
+}
+
+fn remaining(end: int) -> int { return (end - time.monotonic_ns()) / 1000000 }
+
+fn exchange(conn: tls.Conn, wire: str, end: int, no_body: bool) -> Result[Response, str] {
+    let sent = tls.write(conn, wire, remaining(end))?
+    var s = ""
+    var m = empty()
+    while true {
+        let part = tls.read(conn, 16384, remaining(end))?
+        s += part
+        let done = feed(inout m, s, true, no_body, len(part) == 0)?
+        if done { return Result.Ok(Response(m.status, copy_fields(m.headers), m.body)) }
+    }
+    return Result.Err("HTTP read failed")
+}
+
+fn send(method: str, url: str, headers: Vec[Header], body: str, ca_file: str, timeout_ms: int, tls13: bool, config: Option[tls.Client]) -> Result[Response, str] {
+    let u = parse_url(url)?
+    if tls13 and not u.secure { return Result.Err("HTTPS required") }
+    if not token(method) or timeout_ms <= 0 or timeout_ms > 2147483647 { return Result.Err("invalid method or timeout") }
+    let wire = encode(method + " " + u.path + " HTTP/1.1\r\nHost: " + u.authority + "\r\n", headers, body, false, false)?
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    let opened = if is_Some(config) { tls.connect_with(as_Some(config), u.host, u.port, u.host, timeout_ms) } else if u.secure { tls.connect(u.host, u.port, u.host, ca_file, timeout_ms) } else { tls.connect_plain(u.host, u.port, timeout_ms) }
+    if is_Err(opened) { return Result.Err(as_Err(opened)) }
+    let conn = as_Ok(opened)
+    if tls13 {
+        let version = tls.version(conn)
+        if is_Err(version) or as_Ok(version) != "TLSv1.3" {
+            tls.close(conn)
+            return Result.Err("TLS 1.3 required")
+        }
+    }
+    let response = exchange(conn, wire, end, method == "HEAD")
+    tls.close(conn)
+    return move(response)
+}
+
+pub fn request(method: str, url: str, headers: Vec[Header], body: str, ca_file: str, timeout_ms: int) -> Result[Response, str] {
+    return send(method, url, headers, body, ca_file, timeout_ms, false, Option[tls.Client].None)
+}
+
+// Require a verified TLS 1.3 negotiation before sending any HTTP bytes.
+pub fn request_tls13(method: str, url: str, headers: Vec[Header], body: str, ca_file: str, timeout_ms: int) -> Result[Response, str] {
+    return send(method, url, headers, body, ca_file, timeout_ms, true, Option[tls.Client].None)
+}
+
+pub fn request_tls13_with(config: tls.Client, method: str, url: str, headers: Vec[Header], body: str, timeout_ms: int) -> Result[Response, str] {
+    return send(method, url, headers, body, "", timeout_ms, true, Option.Some(config))
+}
+
+pub fn get(url: str, timeout_ms: int) -> Result[Response, str] {
+    return request("GET", url, Vec[Header](), "", "", timeout_ms)
+}
+
+pub fn post_json(url: str, body: str, timeout_ms: int) -> Result[Response, str] {
+    if is_Err(json.parse(body)) { return Result.Err("invalid JSON body") }
+    var headers = Vec[Header]()
+    push(inout headers, Header("Content-Type", "application/json"))
+    return request("POST", url, headers, body, "", timeout_ms)
+}
+
+pub fn router() -> Router { return Router(Vec[Route]()) }
+
+pub fn add(inout r: Router, method: str, pattern: str, id: int) {
+    if not token(method) or not starts_with(pattern, "/") or id < 0 { fail("invalid route") }
+    push(inout r.routes, Route(method, pattern, id))
+}
+
+fn resource(path: str) -> str {
+    let q = find_byte(path, '?', 0)
+    if q < 0 { return path }
+    return path[0..q]
+}
+
+fn segment_end(s: str, start: int) -> int {
+    let slash = find_from(s, "/", start)
+    if slash < 0 { return len(s) }
+    return slash
+}
+
+fn match_path(pattern: str, path: str, key: str) -> Option[str] {
+    var i = 0
+    var j = 0
+    var capture = ""
+    while i <= len(pattern) and j <= len(path) {
+        let a = segment_end(pattern, i)
+        let b = segment_end(path, j)
+        if i < 0 or a < i or a > len(pattern) or j < 0 or b < j or b > len(path) { return Option.None }
+        let part = pattern[i..a]
+        let value = path[j..b]
+        if starts_with(part, ":") and len(part) > 1 {
+            if len(value) == 0 { return Option.None }
+            if part[1..len(part)] == key { capture = value }
+        } else if part != value { return Option.None }
+        i = a + 1
+        j = b + 1
+    }
+    if i <= len(pattern) or j <= len(path) or (key != "" and capture == "") { return Option.None }
+    return Option.Some(capture)
+}
+
+// Exact routes take priority. Parameterized routes use registration order.
+pub fn resolve(r: Router, req: Request) -> int {
+    let path = resource(req.path)
+    for route in r.routes {
+        if route.method == req.method and route.pattern == path { return route.id }
+    }
+    for route in r.routes {
+        if route.method == req.method and is_Some(match_path(route.pattern, path, "")) { return route.id }
+    }
+    return -1
+}
+
+pub fn param(pattern: str, req: Request, key: str) -> Option[str] {
+    return match_path(pattern, resource(req.path), key)
+}
+
+pub fn status(code: int, body: str) -> Response {
+    return Response(code, Vec[Header](), body)
+}
+
+pub fn json_response(code: int, body: str) -> Result[Response, str] {
+    if is_Err(json.parse(body)) { return Result.Err("invalid JSON response") }
+    var r = status(code, body)
+    push(inout r.headers, Header("Content-Type", "application/json"))
+    return Result.Ok(move(r))
+}
+
+fn response_wire(r: Response, reuse: bool) -> Result[str, str] {
+    if r.status < 200 or r.status > 599 { return Result.Err("invalid final status") }
+    let reason = if r.status == 200 { "OK" } else { "" }
+    return encode("HTTP/1.1 " + to_str(r.status) + " " + reason + "\r\n", r.headers, r.body, r.status == 204 or r.status == 304, reuse)
+}
+
+pub fn serialize(r: Response) -> Result[str, str] { return response_wire(r, false) }
+
+pub async fn read_request(fd: int, timeout_ms: int) -> Result[Request, str] {
+    if timeout_ms <= 0 or timeout_ms > 2147483647 { return Result.Err("invalid deadline") }
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    var s = ""
+    var m = empty()
+    while true {
+        let part = await net.async_read(fd, 16384, remaining(end))?
+        s += part
+        let done = feed(inout m, s, false, false, len(part) == 0)?
+        if done { return Result.Ok(incoming(m)) }
+    }
+    return Result.Err("request failed")
+}
+
+pub async fn write_response(fd: int, move r: Response, timeout_ms: int) -> Result[int, str] {
+    let wire = serialize(r)?
+    return await net.async_write(fd, wire, timeout_ms)
+}
+
+pub fn read_tls(conn: tls.Conn, timeout_ms: int) -> Result[Request, str] {
+    if timeout_ms <= 0 or timeout_ms > 2147483647 { return Result.Err("invalid deadline") }
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    var s = ""
+    var m = empty()
+    while true {
+        let part = tls.read(conn, 16384, remaining(end))?
+        s += part
+        let done = feed(inout m, s, false, false, len(part) == 0)?
+        if done { return Result.Ok(incoming(m)) }
+    }
+    return Result.Err("request failed")
+}
+
+pub fn write_tls(conn: tls.Conn, r: Response, timeout_ms: int) -> Result[int, str] {
+    let wire = serialize(r)?
+    return tls.write(conn, wire, timeout_ms)
+}
+
+// A required header must be unambiguous even across case variants.
+pub fn unique_header(headers: Vec[Header], name: str, value: str) -> bool {
+    let key = lower(name)
+    var found = false
+    for h in headers {
+        if lower(h.name) == key {
+            if found or h.value != value { return false }
+            found = true
+        }
+    }
+    return found
+}
+
+// @on-demand
+// Concurrent, bounded whole-message helpers, using the same parser as TCP.
+pub async fn async_read_tls(conn: tls.Conn, timeout_ms: int) -> Result[Request, str] {
+    if timeout_ms <= 0 or timeout_ms > 86400000 { return Result.Err("invalid deadline") }
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    var s = ""
+    var m = empty()
+    while true {
+        let part = await tls.async_read(conn, 16384, remaining(end))?
+        s += part
+        let done = feed(inout m, s, false, false, len(part) == 0)?
+        if done { return Result.Ok(incoming(m)) }
+    }
+    return Result.Err("request failed")
+}
+
+pub async fn async_write_tls(conn: tls.Conn, move r: Response, timeout_ms: int) -> Result[int, str] {
+    let wire = serialize(r)?
+    return await tls.async_write(conn, wire, timeout_ms)
+}
+
+// A connection can carry a bounded series of requests. Preserve any
+// read-ahead bytes exactly. Reuse requires a single explicit keep-alive
+// header and an unambiguous, non-chunked HTTP/1.1 message.
+pub struct Exchange { request: Request, pending: bytes, reuse: bool }
+
+fn reusable(m: Message) -> bool {
+    if m.chunked or m.length < 0 or m.method == "CONNECT" or m.method == "HEAD" { return false }
+    var keep = false
+    for h in m.headers {
+        if h.name == "upgrade" or h.name == "expect" { return false }
+        if h.name == "connection" {
+            if keep or lower(h.value) != "keep-alive" { return false }
+            keep = true
+        }
+    }
+    return keep
+}
+
+pub async fn async_next_tls(conn: tls.Conn, pending: bytes, remaining_requests: int, timeout_ms: int) -> Result[Exchange, str] {
+    if timeout_ms <= 0 or timeout_ms > 86400000 or remaining_requests < 1 or remaining_requests > 65536 {
+        return Result.Err("invalid connection budget")
+    }
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    var s = pending
+    var m = empty()
+    var eof = false
+    while true {
+        if len(s) > 0 or eof {
+            let done = feed(inout m, s, false, false, eof)?
+            if done {
+                let keep = remaining_requests > 1 and not eof and reusable(m)
+                var tail = ""
+                if keep {
+                    let at = m.at + m.length
+                    if at < 0 or at > len(s) { return Result.Err("invalid HTTP frame boundary") }
+                    tail = s[at..len(s)]
+                }
+                return Result.Ok(Exchange(incoming(m), tail, keep))
+            }
+        }
+        let part = await tls.async_read(conn, 16384, remaining(end))?
+        s += part
+        eof = len(part) == 0
+    }
+    return Result.Err("request failed")
+}
+
+pub async fn async_reply_tls(conn: tls.Conn, move r: Response, reuse: bool, timeout_ms: int) -> Result[int, str] {
+    let wire = response_wire(r, reuse)?
+    return await tls.async_write(conn, wire, timeout_ms)
+}
+
+// One message per stream. A reader keeps only the header and a bounded
+// read-ahead window. Payload chunks never accumulate in the parser.
+pub struct Stream {
+    fd: int, conn: tls.Conn, ms: int, pending: bytes, left: int, chunked: bool,
+    delimiter: bool, state: int
+}
+pub struct Head { method: str, path: str, status: int, headers: Vec[Header], length: int, chunked: bool }
+
+pub fn stream_tcp(fd: int) -> Stream { return Stream(fd, tls.Conn(0), 0, "", 0, false, false, 0) }
+pub fn stream_tls(c: tls.Conn, ms: int) -> Stream { return Stream(-1, c, ms, "", 0, false, false, 0) }
+
+fn more(inout s: Stream) -> Result[bool, str] {
+    let result = if s.fd >= 0 { net.read(s.fd, 16384) } else { tls.read(s.conn, 16384, s.ms) }
+    let data = result?
+    s.pending += data
+    return Result.Ok(len(data) > 0)
+}
+
+fn line_until(inout s: Stream, delimiter: str, max: int) -> Result[str, str] {
+    while true {
+        let p = find(s.pending, delimiter)
+        if p > max or (p < 0 and len(s.pending) >= max + len(delimiter)) { return Result.Err("HTTP line limit") }
+        if p >= 0 {
+            let data = s.pending
+            let end = p + len(delimiter)
+            if p > len(data) or end < 0 or end > len(data) { return Result.Err("invalid HTTP offset") }
+            s.pending = data[end..len(data)]
+            return Result.Ok(data[0..p])
+        }
+        let read = more(inout s)?
+        if not read { return Result.Err("incomplete HTTP line") }
+    }
+    return Result.Err("missing delimiter")
+}
+
+fn begin(inout s: Stream, wire: str, response: bool, no_body: bool, writing: bool) -> Result[Head, str] {
+    let end = find(wire, "\r\n\r\n")
+    if end < 0 or end > 32764 or end + 4 != len(wire) { return Result.Err("expected only HTTP headers") }
+    var m = empty()
+    let parsed = head(inout m, wire, end, response, no_body, 576460752303423487)?
+    if response and m.status < 200 { return Result.Err("expected final HTTP response") }
+    if writing and not m.chunked and m.length < 0 { return Result.Err("explicit body framing required") }
+    s.left = if m.chunked { 0 } else { m.length }
+    s.chunked = m.chunked
+    s.state = if writing { 2 } else { 1 }
+    return Result.Ok(Head(m.method, m.path, m.status, copy_fields(m.headers), m.length, m.chunked))
+}
+
+pub fn read_head(inout s: Stream, response: bool, no_body: bool) -> Result[Head, str] {
+    if s.state != 0 { return Result.Err("message already started") }
+    let fields = line_until(inout s, "\r\n\r\n", 32764)?
+    return begin(inout s, fields + "\r\n\r\n", response, no_body, false)
+}
+
+fn next_chunk(inout s: Stream) -> Result[int, str] {
+    if s.delimiter {
+        let sep = line_until(inout s, "\r\n", 0)?
+    }
+    let line = line_until(inout s, "\r\n", 8192)?
+    let semi = find_byte(line, ';', 0)
+    let digits = if semi < 0 { line } else { line[0..semi] }
+    let n = number(digits, 16, 576460752303423487)
+    if n < 0 or not clean(line, true) { return Result.Err("invalid chunk length") }
+    if n == 0 {
+        var budget = 32768
+        while true {
+            let trailer = line_until(inout s, "\r\n", budget)?
+            if len(trailer) == 0 { break }
+            budget -= len(trailer) + 2
+            let h = field(trailer)?
+            if budget < 0 or h.name == "host" or h.name == "content-length" or h.name == "transfer-encoding" { return Result.Err("invalid trailer") }
+        }
+    }
+    s.delimiter = true
+    return Result.Ok(n)
+}
+
+// Empty bytes mark a complete message. EOF before a declared length fails.
+pub fn read_body(inout s: Stream, max: int) -> Result[bytes, str] {
+    if s.state == 3 { return Result.Ok("") }
+    if s.state != 1 or max <= 0 { return Result.Err("invalid body read") }
+    if s.chunked and s.left == 0 {
+        let n = next_chunk(inout s)?
+        s.left = n
+    }
+    if s.left == 0 { s.state = 3 return Result.Ok("") }
+    if len(s.pending) == 0 {
+        let read = more(inout s)?
+        if not read {
+            if s.left > 0 { return Result.Err("truncated body") }
+            s.state = 3
+            return Result.Ok("")
+        }
+    }
+    let data = s.pending
+    var n = len(data)
+    if n > max { n = max }
+    if s.left > 0 and n > s.left { n = s.left }
+    if n <= 0 or n > len(data) { return Result.Err("invalid body size") }
+    if s.left > 0 { s.left -= n }
+    s.pending = data[n..len(data)]
+    return Result.Ok(data[0..n])
+}
+
+fn transmit(s: Stream, data: bytes) -> Result[int, str] {
+    if s.fd >= 0 { return net.write(s.fd, data) }
+    return tls.write(s.conn, data, s.ms)
+}
+
+pub fn write_head(inout s: Stream, wire: str, response: bool, no_body: bool) -> Result[int, str] {
+    if s.state != 0 { return Result.Err("message already started") }
+    let h = begin(inout s, wire, response, no_body, true)?
+    return transmit(s, wire)
+}
+
+pub fn write_body(inout s: Stream, data: bytes) -> Result[int, str] {
+    if s.state != 2 or len(data) > 16777216 { return Result.Err("invalid body write") }
+    if len(data) == 0 { return Result.Ok(0) }
+    if s.chunked {
+        var n = len(data)
+        var hex = ""
+        let digits = "0123456789abcdef"
+        while n > 0 {
+            let d = n & 15
+            if d < 0 or d >= len(digits) { return Result.Err("invalid digit") }
+            hex = digits[d..d + 1] + hex
+            n = n >> 4
+        }
+        let start = transmit(s, hex + "\r\n")?
+        let written = transmit(s, data)?
+        let end = transmit(s, "\r\n")?
+        return Result.Ok(written)
+    }
+    if len(data) > s.left { return Result.Err("body exceeds Content-Length") }
+    let n = transmit(s, data)?
+    s.left -= n
+    return Result.Ok(n)
+}
+
+pub fn finish_body(inout s: Stream) -> Result[int, str] {
+    if s.state != 2 or s.left != 0 { return Result.Err("incomplete HTTP message") }
+    s.state = 3
+    if s.chunked { return transmit(s, "0\r\n\r\n") }
+    return Result.Ok(0)
+}
+
+// One verified TLS session for a bounded sequence of same-origin GETs.
+// Validate every URL before opening the connection. Never pipeline or
+// retry after a partial exchange. Preserve the caller's total deadline.
+pub fn get_many_tls13(config: tls.Client, urls: Vec[str], timeout_ms: int) -> Result[Vec[Response], str] {
+    if timeout_ms < 1 or timeout_ms > 2147483647 or len(urls) < 1 or len(urls) > 64 {
+        return Result.Err("invalid HTTPS batch budget")
+    }
+    let end = time.monotonic_ns() + timeout_ms * 1000000
+    let origin = parse_url(urls[0])?
+    var wires = Vec[str]()
+    for url in urls {
+        let u = parse_url(url)?
+        if not u.secure or u.authority != origin.authority { return Result.Err("single HTTPS origin required") }
+        let first = "GET " + u.path + " HTTP/1.1\r\nHost: " + u.authority + "\r\n"
+        let wire = encode(first, Vec[Header](), "", false, len(wires) + 1 < len(urls))?
+        push(inout wires, wire)
+    }
+    let conn = tls.connect_with(config, origin.host, origin.port, origin.host, remaining(end))?
+    let result = receive_many(conn, wires, end)
+    tls.close(conn)
+    return move(result)
+}
+
+fn receive_many(conn: tls.Conn, wires: Vec[str], end: int) -> Result[Vec[Response], str] {
+    let version = tls.version(conn)?
+    if version != "TLSv1.3" { return Result.Err("TLS 1.3 required") }
+    var replies = Vec[Response]()
+    var total = 0
+    for wire in wires {
+        let written = tls.write(conn, wire, remaining(end))?
+        var data = ""
+        var m = empty()
+        while true {
+            let part = tls.read(conn, 16384, remaining(end))?
+            data += part
+            let complete = feed(inout m, data, true, false, len(part) == 0)?
+            if complete {
+                var framed = false
+                for field in m.headers {
+                    if field.name == "content-length" { framed = true }
+                    if field.name == "transfer-encoding" { return Result.Err("expected Content-Length") }
+                }
+                if not framed or m.chunked or m.length < 0 or m.at + m.length != len(data) {
+                    return Result.Err("expected one length-delimited response")
+                }
+                if len(replies) + 1 < len(wires) and (len(part) == 0 or not reusable(m) or m.status == 204 or m.status == 304) {
+                    return Result.Err("HTTPS session cannot be reused")
+                }
+                total += len(data)
+                if total > 16777216 { return Result.Err("HTTPS batch response budget exceeded") }
+                push(inout replies, Response(m.status, copy_fields(m.headers), m.body))
+                break
+            }
+        }
+    }
+    return Result.Ok(move(replies))
+}

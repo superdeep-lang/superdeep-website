@@ -1,0 +1,39 @@
+// Observable outcomes are explicit. A runner can require an event even
+// when a test's ordinary assertions all pass.
+pub fn event(name: str) {
+    if len(name) == 0 or len(name) > 128 { fail("invalid QA event length") }
+    for c in name { if c < 33 or c > 126 { fail("expected a printable ASCII event name") } }
+    qa_record(name)
+}
+
+pub fn skip(reason: str) {
+    if len(reason) == 0 { fail("missing skip reason") }
+    fail("SDEEP_SKIP " + reason)
+}
+
+pub fn equal(label: str, actual: int, expected: int) {
+    if actual != expected { fail(f"{label} expected {expected}, actual {actual}") }
+}
+
+pub fn unchanged(label: str, before: int, after: int) {
+    equal(label, after, before)
+}
+
+pub fn text(label: str, actual: str, expected: str) {
+    if actual != expected { fail(f"{label} expected {expected}, actual {actual}") }
+}
+
+// A provider is an explicit choice by the caller. Never substitute a fake.
+pub fn provider() -> str { return qa_arg(1) }
+
+pub fn example(id: str) {
+    if len(id) == 0 or len(id) > 128 { fail("invalid example id") }
+    for c in id { if c < 33 or c > 126 { fail("invalid example id") } }
+    qa_record("\x03" + id)
+}
+
+// Compare every target to the caller's independent oracle, even when all
+// implementations would agree with one another on the same wrong answer.
+pub fn compare_int(target: str, input: int, observed: int, expected: int) {
+    equal(f"{target} input={input}", observed, expected)
+}

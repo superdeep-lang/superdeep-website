@@ -1,0 +1,39 @@
+pub fn exit(code: int) { os_exit(code) }
+
+pub struct Output { code: int, stdout: str, stderr: str, timed_out: bool }
+
+fn decode(program: str, data: str) -> Result[Output, str] {
+    if len(data) == 1 { return Result.Err("process output exceeds 16 MiB per stream") }
+    if len(data) < 6 { return Result.Err("cannot execute or capture " + program) }
+    let end = 6 + data[2] + data[3] * 256 + data[4] * 65536 + data[5] * 16777216
+    if end < 6 or end > len(data) { return Result.Err("invalid process result") }
+    return Result.Ok(Output(data[0], data[6..end], data[end..len(data)], data[1] != 0))
+}
+
+pub fn run(program: str, args: Vec[str]) -> Result[Output, str] {
+    return decode(program, os_run(program, args, 0))
+}
+
+pub fn run_timeout(program: str, args: Vec[str], timeout_ms: int) -> Result[Output, str] {
+    if timeout_ms <= 0 { return Result.Err("timeout must be positive") }
+    return decode(program, os_run(program, args, timeout_ms))
+}
+
+// Explicit cwd, empty environment and /dev/null stdin. This is process
+// hygiene only. Absolute paths and network access are still available.
+pub fn run_clean(program: str, args: Vec[str], timeout_ms: int, cwd: str) -> Result[Output, str] {
+    if timeout_ms <= 0 or not starts_with(program, "/") or not starts_with(cwd, "/") {
+        return Result.Err("clean execution needs a deadline and absolute paths")
+    }
+    return decode(program, os_run_clean(program, args, timeout_ms, cwd))
+}
+
+// Start a service in a private directory for exactly one clean child run.
+// The first service argument is its absolute executable. The child's exit,
+// a timeout or a broken capture all release the service process group.
+pub fn run_service(program: str, args: Vec[str], timeout_ms: int, cwd: str, service: Vec[str]) -> Result[Output, str] {
+    if timeout_ms <= 0 or not starts_with(program, "/") or not starts_with(cwd, "/") or len(service) < 1 or not starts_with(service[0], "/") {
+        return Result.Err("service execution needs a deadline and absolute paths")
+    }
+    return decode(program, os_run_service(program, args, timeout_ms, cwd, service))
+}

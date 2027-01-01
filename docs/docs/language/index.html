@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/docs/language/">
+  <link rel="alternate" type="text/plain" title="Superdeep agent index" href="../../llms.txt">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#000000">
+  <title>Language reference · Superdeep documentation</title>
+  <meta name="description" content="Look up functions, types, generics, ownership, expressions, contracts, traits and async code.">
+  <meta property="og:title" content="Language reference · Superdeep documentation">
+  <meta property="og:description" content="Look up functions, types, generics, ownership, expressions, contracts, traits and async code.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/docs/language/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Language reference · Superdeep documentation">
+  <meta name="twitter:description" content="Look up functions, types, generics, ownership, expressions, contracts, traits and async code.">
+  <meta name="twitter:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../../favicon.svg">
+  <link rel="apple-touch-icon" href="../../touch-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../superdeep.css">
+  <script src="../../demos.js" defer></script>
+  <script src="../../experience.js" defer></script>
+<link rel='stylesheet' href='../manual.css'>
+<link rel='alternate' type='text/markdown' href='https://superdeep-lang.org/docs/language/index.md'>
+<script type='application/ld+json'>{"@context":"https://schema.org","@type":"TechArticle","headline":"Language reference · Superdeep documentation","url":"https://superdeep-lang.org/docs/language/","description":"Look up functions, types, generics, ownership, expressions, contracts, traits and async code.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"Superdeep","url":"https://superdeep-lang.org/"},"about":{"@type":"ComputerLanguage","name":"Superdeep"}}</script>
+<script defer src='../search-data.js'></script>
+<script defer src='../manual.js'></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../../index.html" aria-label="Superdeep home"><img class="wordmark" src="../../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../../start/index.html'>Install</a><a href='../../docs/index.html' aria-current='page'>Docs</a><a href='../../tools/index.html'>Agent tools</a><a href='../../verification/index.html'>Verification</a><a href='../../benchmarks/index.html'>Benchmarks</a><a href='../../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><div class="book book-layout">
+ <aside class="doc-shelf" aria-label="Documentation chapters">
+  <a class="shelf-title" href="../index.html">← All documentation</a>
+  <button class="doc-search" data-open-search aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search docs<kbd>⌘ K</kbd></button>
+  <details class="shelf-list" open><summary>Browse chapters</summary><details><summary>Learn</summary><a href='../first-program/index.html'>Your first Superdeep program</a><a href='../values/index.html'>Values, functions and loops</a><a href='../ownership/index.html'>Ownership and error handling</a><a href='../contracts/index.html'>Contracts and unit tests</a><a href='../first-tool/index.html'>Build an agent tool</a><a href='../coding-agents/index.html'>Start with a coding agent</a></details><details open><summary>Reference</summary><a href='../language/index.html' aria-current='page'>Language reference</a><a href='../commands/index.html'>Command reference</a><a href='../standard-library/index.html'>Standard library</a><a href='../collections-and-callbacks/index.html'>Collections and callbacks</a><a href='../json/index.html'>JSON</a><a href='../regex/index.html'>Regular expressions</a><a href='../packages/index.html'>Packages and verification records</a><a href='../system/index.html'>Files, processes and sockets</a><a href='../threads-and-streams/index.html'>Threads and streams</a></details><details><summary>Agent tools</summary><a href='../agent-tools/index.html'>Generated agent tools</a><a href='../offline-tools/index.html'>Offline agent commands</a><a href='../starter-skill/index.html'>Project setup for coding agents</a><a href='../gateway/index.html'>Local gateway</a><a href='../mcp/index.html'>MCP profiles</a><a href='../mcp-events/index.html'>MCP event streams</a><a href='../verified-edits/index.html'>Verifying agent edits</a><a href='../cli-json/index.html'>JSON diagnostics</a><a href='../skill/index.html'>Agent language guide</a></details><details><summary>Verification</summary><a href='../qa/index.html'>Test suites and QA</a><a href='../replay/index.html'>Replaying failures</a><a href='../repair/index.html'>Repair evaluation</a><a href='../verification-policies/index.html'>Verification policies</a><a href='../model-checking/index.html'>Model checking</a><a href='../application-testing/index.html'>Application testing</a><a href='../service-verification/index.html'>Service verification</a><a href='../browser-testing/index.html'>Browser testing</a></details><details><summary>Compilation</summary><a href='../compiler/index.html'>Compiler architecture</a><a href='../incremental-builds/index.html'>Incremental compilation</a><a href='../backends/index.html'>Native backends</a><a href='../native/index.html'>C, Python and TypeScript bindings</a><a href='../simd-and-c/index.html'>Math, SIMD and C imports</a><a href='../gpu/index.html'>GPU compute</a><a href='../webassembly/index.html'>WebAssembly</a></details><details><summary>Services</summary><a href='../project-checks/index.html'>Project checks and services</a><a href='../services/index.html'>Tracing and HTTP services</a><a href='../postgres/index.html'>PostgreSQL parameters</a><a href='../aws-lc/index.html'>Optional AWS-LC transport</a></details><details><summary>Examples</summary><a href='../sdeepdb/index.html'>Database example</a><a href='../flate/index.html'>Compression from Python</a><a href='../migrate/index.html'>Migrating a Python hot path</a><a href='../pycli/index.html'>A command-line jobs tool</a><a href='../wasm-demo/index.html'>Particle simulation</a><a href='../selfhost/index.html'>Superdeep frontend</a></details><details><summary>Project</summary><a href='../install/index.html'>Installation and source builds</a><a href='../security/index.html'>Security guidance</a><a href='../threat-model/index.html'>Threat model</a><a href='../changelog/index.html'>Release notes</a><a href='../contributing/index.html'>Contributing</a><a href='../development/index.html'>Compiler development</a><a href='../validation/index.html'>Release validation</a><a href='../conduct/index.html'>Code of conduct</a><a href='../notices/index.html'>Credits and notices</a><a href='../overview/index.html'>Release overview</a><a href='../guide-index/index.html'>Release guide index</a></details><details><summary>Standard library</summary><a href='../std-a2a/index.html'>std.a2a</a><a href='../std-adapter/index.html'>std.adapter</a><a href='../std-agent/index.html'>std.agent</a><a href='../std-agenthost/index.html'>std.agenthost</a><a href='../std-bytes/index.html'>std.bytes</a><a href='../std-cli/index.html'>std.cli</a><a href='../std-contract/index.html'>std.contract</a><a href='../std-core/index.html'>std.core</a><a href='../std-crypto/index.html'>std.crypto</a><a href='../std-dbtest/index.html'>std.dbtest</a><a href='../std-env/index.html'>std.env</a><a href='../std-explore/index.html'>std.explore</a><a href='../std-flate/index.html'>std.flate</a><a href='../std-fs/index.html'>std.fs</a><a href='../std-gpu/index.html'>std.gpu</a><a href='../std-http/index.html'>std.http</a><a href='../std-io/index.html'>std.io</a><a href='../std-jobs/index.html'>std.jobs</a><a href='../std-json/index.html'>std.json</a><a href='../std-load/index.html'>std.load</a><a href='../std-map/index.html'>std.map</a><a href='../std-math/index.html'>std.math</a><a href='../std-mcp/index.html'>std.mcp</a><a href='../std-mcpkit/index.html'>std.mcpkit</a><a href='../std-model/index.html'>std.model</a><a href='../std-mutation/index.html'>std.mutation</a><a href='../std-native/index.html'>std.native</a><a href='../std-net/index.html'>std.net</a><a href='../std-ollama/index.html'>std.ollama</a><a href='../std-path/index.html'>std.path</a><a href='../std-postgres/index.html'>std.postgres</a><a href='../std-process/index.html'>std.process</a><a href='../std-prop/index.html'>std.prop</a><a href='../std-qa/index.html'>std.qa</a><a href='../std-regex/index.html'>std.regex</a><a href='../std-reliability/index.html'>std.reliability</a><a href='../std-replay/index.html'>std.replay</a><a href='../std-service/index.html'>std.service</a><a href='../std-set/index.html'>std.set</a><a href='../std-sim/index.html'>std.sim</a><a href='../std-simd/index.html'>std.simd</a><a href='../std-sync/index.html'>std.sync</a><a href='../std-thread/index.html'>std.thread</a><a href='../std-time/index.html'>std.time</a><a href='../std-tls/index.html'>std.tls</a><a href='../std-toolkit/index.html'>std.toolkit</a><a href='../std-tty/index.html'>std.tty</a><a href='../std-ui/index.html'>std.ui</a><a href='../std-visual/index.html'>std.visual</a><a href='../std-webdriver/index.html'>std.webdriver</a><a href='../std-ws/index.html'>std.ws</a></details></details>
+ </aside>
+ <aside class="doc-rail" aria-label="Page navigation"><details class='outline' open><summary>On this page</summary><a href='#math-fixed-width-vectors-and-c-imports'>Math, fixed-width vectors and C imports</a><a href='#derives-and-interpolation'>Derives and interpolation</a><a href='#microbenchmarks'>Microbenchmarks</a><a href='#files-and-functions'>Files and functions</a><a href='#values-and-mutation'>Values and mutation</a><a href='#generics-ownership-and-errors'>Generics, ownership and errors</a><a href='#scoped-parallel-loops'>Scoped parallel loops</a><a href='#column-storage'>Column storage</a><a href='#json'>JSON</a><a href='#expressions-and-statements'>Expressions and statements</a><a href='#byte-regular-expressions'>Byte regular expressions</a><a href='#built-ins-and-library-functions'>Built-ins and library functions</a><a href='#testing-and-inspecting-code'>Testing and inspecting code</a><a href='#contracts-and-verification'>Contracts and verification</a><a href='#editor-integration'>Editor integration</a><a href='#static-traits'>Static traits</a><a href='#deflate-and-gzip'>DEFLATE and gzip</a><a href='#building-byte-strings'>Building byte strings</a><a href='#structured-async-functions'>Structured async functions</a></details><a href="#main">Back to top ↑</a></aside>
+ <article class="doc-article">
+  <div class="book-flag"><a href="../index.html">Reference</a><span>0.1.0-alpha.1</span></div>
+  <h1>Language reference</h1>
+  <p class="doc-lede">Look up functions, types, generics, ownership, expressions, contracts, traits and async code.</p>
+  <div class="doc-actions"><button data-copy-page>Copy for agent</button><a href="index.md">Markdown ↗</a><a href="../index.html#agent-files">Offline files ↗</a></div>
+  <div class="doc-body"><p>Save source files with the <code>.sd</code> extension. <code>deep</code> is the primary command and <code>superdeep</code> is an alias. Run <code>deep --help</code> for commands. An executable defines <code>fn main()</code> returning <code>void</code> or <code>int</code>. An integer return becomes the process status. Native executables have no Python dependency. A <a href='../../docs/native/index.html'>shared library</a> instead exports public functions and may omit <code>main</code>.</p>
+<h2 id='math-fixed-width-vectors-and-c-imports'>Math, fixed-width vectors and C imports<a href='#math-fixed-width-vectors-and-c-imports' aria-label='Link to section'>#</a></h2>
+<p><a href='../../docs/simd-and-c/index.html'>Native math, SIMD and C imports</a> covers <code>std.math</code>, <code>std.simd</code>, primitive vector types, lane masks and reductions, and <code>extern &quot;C&quot;</code> declarations. Vectors use width-masked shift counts and saturating float-to-integer vector conversion. The scalar shift and conversion rules below still apply to scalar values. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step30.sd'>the combined example</a> for a verified vector loop.</p>
+<h2 id='derives-and-interpolation'>Derives and interpolation<a href='#derives-and-interpolation' aria-label='Link to section'>#</a></h2>
+<p>Place <code>@derive</code> before a concrete or generic struct or enum. Select <code>Eq</code>, <code>Debug</code> and <code>Json</code> in any order without repeats.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>@derive(Eq, Debug, Json)
+<b>struct</b> Point { x: int, y: int }
+
+@derive(Json, Eq, Debug)
+<b>enum</b> Position { Unknown, Known(Point) }
+
+<b>fn</b> main() {
+    <b>let</b> p = Point(1, 2)
+    <b>let</b> value = Position.Known(p)
+    <b>let</b> encoded = value.to_json()
+    <b>assert</b>(value == as_Ok(Position.from_json(encoded)))
+    <b>assert</b>(is_Err(Point.from_json(<i>&quot;{}&quot;</i>)))
+    <b>assert</b>(f<i>&quot;{{{p}}} total={p.x + p.y}&quot;</i> == <i>&quot;{Point(x=1, y=2)} total=3&quot;</i>)
+}
+</code></pre></div>
+<ul><li><code>Eq</code> compares fields and active payloads recursively. Vector lengths and ordered elements must agree. Both <code>==</code> and <code>!=</code> borrow the operands. Scalar equality follows ordinary language rules.</li>
+<li><code>Debug</code> adds <code>x.debug() -&gt; str</code>. A variant prints as <code>Position.Known(Point(x=1, y=2))</code>. Debug strings are intended for people. Use <code>Json</code> for interchange.</li>
+<li><code>Json</code> adds <code>x.to_json() -&gt; str</code> and <code>Type.from_json(text: str) -&gt; Result[Type, str]</code>. Struct keys follow declaration order on output and may arrive in any order. Every declared field is required. Extra keys are ignored. As in <code>json.get</code>, the first matching key wins. Invalid JSON, missing fields, wrong kinds, out-of-range integers and unknown variants produce <code>Err</code>. Use finite numbers and valid UTF-8 text. String controls, quotes and backslashes are escaped. The builder uses <code>std.bytes</code> and the reader uses <code>std.json</code>.</li>
+<li>Vectors use JSON arrays. All sums, including <code>Option</code> and <code>Result</code>, use a single-key object. For example, <code>{&quot;Known&quot;:{&quot;x&quot;:1,&quot;y&quot;:2}}</code>, <code>{&quot;None&quot;:null}</code> and <code>{&quot;Some&quot;:{&quot;Ok&quot;:3}}</code> preserve the tags unambiguously. Unit variants require <code>null</code>. Nested records must support the requested operation. Generic derives specialize at use. See <a href='../../docs/collections-and-callbacks/index.html#represent-a-tree'>recursive generic examples</a>.</li>
+<li>Interpolate a string, scalar or debug-capable value with <code>f&quot;hello {name}&quot;</code>. Each expression runs once from left to right. Use <code>{{</code> and <code>}}</code> for literal braces and the ordinary backslash escapes for text. A literal stays on one line. Both formatters preserve its spelling. The editor resolves calls inside holes and links derived methods to their attributes.</li>
+</ul><h2 id='microbenchmarks'>Microbenchmarks<a href='#microbenchmarks' aria-label='Link to section'>#</a></h2>
+<p><code>deep bench [FILE.sd] [--filter SUBSTRING] [--rounds N] [--json] [--release]</code> discovers non-generic <code>fn bench_*()</code> functions without parameters or a return value. Omit the file for the project entry. The default is 31 timed calls, with an allowed range of 1 to 100,000. Each selected function runs in a separate process after compilation. The runner warms it once, then times each call with a monotonic clock. Keep results observable with an assertion. An empty function can be optimized away. Side effects persist between rounds.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>fn</b> bench_encode() {
+    <b>let</b> text = f<i>&quot;batch={42}&quot;</i>
+    <b>assert</b>(len(text) == 8)
+}
+<b>fn</b> main() { bench_encode() }
+</code></pre></div>
+<p>The report includes minimum, median and nearest-rank p95 nanoseconds and operations per second based on the median. <code>--json</code> emits <code>benchmarks</code>, <code>rounds</code> and <code>failed</code>. A failed function produces a nonzero exit after the remaining benchmarks run. Program stdout is discarded.</p>
+<p>See <a href='../../docs/packages/index.html'>packages</a> for relative paths, transitive Git pins, offline checking, conflict errors and <code>sdeep.lock</code> identity.</p>
+<h2 id='files-and-functions'>Files and functions<a href='#files-and-functions' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn distance(x: float, y: float) -&gt; float {
+    return sqrt(x * x + y * y)
+}
+
+fn main() {
+    println(distance(3.0, 4.0))
+}
+</code></pre></div>
+<p>Each source file is a module. <code>import parser</code> loads a sibling <code>parser.sd</code>. A quoted relative path such as <code>import &quot;lib/parser.sd&quot;</code> also uses the file stem as the qualifier. Each canonical path loads once. Refer to exported declarations by their qualified name, such as <code>parser.expression</code> or <code>parser.Parser</code>. Declarations are private unless preceded by <code>pub</code>. Public signatures and public record fields may only name visible public types or type parameters. Public structs expose their fields and constructor. The built-in collection representations are opaque. The compiler collects signatures before checking bodies, so functions may refer to later definitions and recurse. See the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/calc/main.sd'>calculator</a> for a two-file example. <a href='../../docs/std-core/index.html'>The core library</a> is included automatically. The entry module shares the prelude names.</p>
+<p>Function parameter types are mandatory. Omitting the result type means <code>void</code>. A non-void function must return on every path. Loops alone do not establish that a return is guaranteed. A bare <code>return</code> ends a void function. It may end at a newline, a semicolon or a closing brace.</p>
+<p>Identifiers use ASCII letters, underscores and digits and cannot start with a digit. <code>//</code> comments continue to the end of a line. A newline after a complete expression terminates it outside parentheses and brackets. Put a binary operator at the end of the previous line to continue an expression. A line beginning with a minus cannot silently extend the preceding binding. Semicolons can separate same-line statements.</p>
+<h2 id='values-and-mutation'>Values and mutation<a href='#values-and-mutation' aria-label='Link to section'>#</a></h2>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Type</th><th>Semantics</th></tr></thead><tbody><tr><td><code>int</code> or <code>i64</code></td><td>Signed 64-bit integer. Decimal literals. Single quotes denote one byte as an integer.</td></tr><tr><td><code>i32</code></td><td>Signed 32-bit integer.</td></tr><tr><td><code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code></td><td>Unsigned integers with the stated storage width.</td></tr><tr><td><code>f32</code></td><td>Single precision.</td></tr><tr><td><code>float</code> or <code>f64</code></td><td>Double precision. Use <code>1.0</code> or <code>1e0</code> to distinguish a float from an integer.</td></tr><tr><td><code>bool</code></td><td><code>true</code> and <code>false</code>. Conditions require a Boolean.</td></tr><tr><td><code>str</code> or <code>bytes</code></td><td>Immutable, length-delimited sequence of bytes. Source literals are UTF-8. Indexing gives an integer in 0 through 255. <code>s[lo..hi]</code> is a zero-copy, half-open byte slice.</td></tr><tr><td><code>[T]</code></td><td>Fixed-length buffer of scalars, strings, structs or enum values. Its length can be determined at runtime.</td></tr><tr><td><code>Vec[T]</code></td><td>Uniquely owned, growable sequence.</td></tr><tr><td><code>SoA[T]</code></td><td>Uniquely owned structure of arrays, with one contiguous scalar column per field of struct <code>T</code>.</td></tr><tr><td><code>Map[K,V]</code></td><td>Insertion-ordered table from <code>import std.map</code>. Integer and byte-string keys.</td></tr><tr><td><code>Option[T]</code>, <code>Result[T,E]</code></td><td>Prelude enums for optional values and recoverable errors.</td></tr><tr><td><code>void</code></td><td>Absence of a function result.</td></tr></tbody></table></div><p>String and byte escapes include <code>\xNN</code> (exactly two hexadecimal digits), <code>\n</code>, <code>\r</code>, <code>\t</code>, <code>\0</code>, <code>\\</code>, <code>\&#39;</code> and <code>\&quot;</code>. Strings can contain zero bytes. File paths containing zero bytes are rejected.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>enum Status { Pending, Done }
+struct Task { label: str, status: Status }
+
+fn finish(inout tasks: [Task]) {
+    for i in 0..len(tasks) {
+        tasks[i].status = Status.Done
+    }
+}
+
+fn main() {
+    let task = Task(&quot;compile&quot;, Status.Pending)
+    var tasks = [task, Task(&quot;run&quot;, Status.Pending)]
+    finish(inout tasks)
+    assert(task.status == Status.Pending)
+    assert(tasks[0].status == Status.Done)
+}
+</code></pre></div>
+<ul><li><code>let</code> declares an immutable local. <code>var</code> permits reassignment. Both require initial values and can include a type, as in <code>var sum: float = 0.0</code>. Names cannot shadow an active local.</li>
+<li>Struct constructors take positional arguments in field order. Structs have value semantics. Fields use dot notation. Enum variants can be empty or hold one value. Use a struct for multiple fields. Recursive types must pass through <code>Box[T]</code> or <code>Vec[T]</code> on every cycle. Read or mutate <code>b.value</code> and transfer its payload with <code>unbox(move(b))</code>.</li>
+<li>Ordinary parameters are immutable. <code>inout</code> at both declaration and call sites allows mutation of a whole mutable variable. The checker rejects a second use of that variable anywhere in another argument to the same call. The assignment target also reserves its whole root variable while its indices and right side are evaluated. For example, <code>a[i] += change(inout a)</code> is rejected. Fields and indexed elements can be assigned directly. An <code>inout</code> argument can name a variable or a chain of fields rooted in one. It cannot refer to a collection element.</li>
+<li>Construct a buffer with <code>var a = [8, 3, 5]</code> or <code>var a = buffer(n, 0)</code>. The initializer is evaluated once. Use <code>buffer(0, value)</code> for an empty buffer. The owner must be a local binding. Buffers can be passed to functions and cannot be copied, nested, returned, stored inside structs or rebound.</li>
+<li>Fixed scalar buffers can use up to 4 KiB of stack storage per function, accounting for element width and alignment. Other buffers use scoped heap storage. Normal block exit, <code>break</code>, <code>continue</code> and <code>return</code> release scoped allocations. A buffer initialized with integer zero, positive floating zero or false can reuse fresh zeroed storage.</li>
+<li>Inside <code>arena { ... }</code>, buffers exceeding the stack budget and dynamically sized buffers use a shared bump allocator. Each nested arena has its own lifetime. The chunks are reclaimed when execution leaves the arena, including an early exit. Put the arena <strong>inside</strong> a loop to reclaim its storage each iteration. The arena does not encompass buffers created inside called functions.</li>
+<li>Dynamic strings and byte views retain shared storage. Literals and argument strings borrow process storage. Slices keep the entire backing allocation alive. Rebinding or dropping the last reference frees the memory or unmaps the file. An unshared <code>s += chunk</code> can reuse capacity. A live alias forces a copy before mutation.</li>
+</ul><div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn main() {
+    arena {
+        var data = buffer(1024, u8(0))
+        data[0] = u8(255)
+        println(u32(data[0]) + u32(1))
+    }
+}
+</code></pre></div>
+<h3 id='methods'>Methods<a href='#methods' aria-label='Link to section'>#</a></h3>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>struct Box[T] { value: T }
+
+impl[T] Box[T] {
+    fn get(self) -&gt; T { return self.value }
+    fn set(inout self, next: T) { self.value = next }
+    fn take(move self) -&gt; T { return self.value }
+}
+
+fn main() {
+    var box = Box(41)
+    box.set(42)
+    println(box.get(), box.take())
+}
+</code></pre></div>
+<p>Define an <code>impl</code> in the same file as its struct or enum. For a generic type, repeat the implementation's parameter names in the same order on the receiver type. A method takes its first parameter without a type annotation. Call it with dot syntax. The compiler resolves the method from the receiver's concrete type, including its defining module, and emits an ordinary specialized function call.</p>
+<ul><li><code>self</code> borrows the receiver read-only.</li>
+<li><code>inout self</code> requires a writable whole variable or field. The call borrows it exclusively. Passing the same receiver as a second argument is an overlap error.</li>
+<li><code>move self</code> consumes a local receiver. Further uses of that local fail checking. For unique data, the usual move rules also apply inside the method. Bind an owned parent before taking a field or consume the entire parent.</li>
+</ul><p>Use <code>pub fn</code> inside the implementation for methods callable from other modules. Public methods stay internal to the native library. Export a free function with ABI-compatible parameters for a host caller. Method-specific parameters are inferred from arguments. Implementations require local receiver types.</p>
+<h2 id='generics-ownership-and-errors'>Generics, ownership and errors<a href='#generics-ownership-and-errors' aria-label='Link to section'>#</a></h2>
+<p>Declarations use <code>fn name[T](...)</code>, <code>struct Pair[T] { left: T, right: T }</code> or <code>enum Entry[T] { Empty, Value(T) }</code>. Generic bodies are type-checked when instantiated. At a call or constructor, type arguments can be inferred from a declared binding type, an assignment target, a return type, or arguments processed from left to right. For example, <code>let x: Option[int] = Option.None</code> and <code>let y = Option.Some(3)</code> both infer <code>Option[int]</code>. Array literals use the first element as a hint for subsequent elements unless an outer element type was provided. A bare <code>Result.Ok(3)</code> with no expected type leaves the error type unknown. Supply all type arguments explicitly in an ambiguous call. Use <a href='#static-traits'>static traits</a> for interface bounds. Inference does not use later statements.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>import std.map
+
+struct Batch[T] { values: Vec[T] }
+
+fn collect[T](move value: T) -&gt; Batch[T] {
+    var xs = Vec[T]()
+    push(inout xs, move(value))
+    return Batch[T](move(xs))
+}
+
+fn main() {
+    let batch = collect(42)
+    var counts: Map[str,int] = Map()
+    for n in batch.values { map.put(inout counts, &quot;answer&quot;, n) }
+    match map.get(counts, &quot;answer&quot;) {
+        Some(n) =&gt; { println(n) }
+        None =&gt; { fail(&quot;missing key&quot;) }
+    }
+}
+</code></pre></div>
+<ul><li>See <a href='../../docs/collections-and-callbacks/index.html#edit-collections'>collection edits</a> for <code>pop</code>, <code>insert</code>, <code>remove</code>, <code>truncate</code>, <code>clear</code>, map key iteration and <code>std.set</code>.</li>
+<li><code>Vec[T]()</code> starts empty. Use <code>push(inout v, value)</code>, <code>v[i]</code>, <code>v[i] = value</code>, <code>len(v)</code> or <code>for x in v</code>. <code>replace_at(inout v, i, value)</code> returns the previous value. The compiler rejects mutations of the iterated vector. No element address can escape.</li>
+<li>A vector, a map or any value containing one has a single owner. Use <code>move(local)</code> to transfer a whole owned binding, including a <code>let</code> binding. Further use of the old name is an error. An explicit move also ends use of a copyable local, so a generic body can use the same syntax for both kinds of value. Ordinary parameters borrow. A <code>move</code> parameter takes ownership of unique arguments. Copyable arguments keep ordinary value semantics, so generic code may use <code>move(parameter)</code> for both. An <code>inout</code> parameter permits mutation but cannot be moved out.</li>
+<li>Moves of outer bindings inside a loop are conservatively rejected. A possible move on either continuing branch prevents subsequent use. Drop runs on normal scope exit, loop exits, return and error propagation. Scoped buffers cannot contain unique elements. Vectors and maps own heap storage even inside <code>arena</code>.</li>
+<li><code>import std.map</code> provides <code>Map[K,V]()</code> and qualified functions. <code>map.put[K,V](inout m, k, v)</code> inserts or replaces. <code>map.exchange[K,V](inout m, k, v)</code> transfers the previous value as <code>Option[V]</code>, including unique values. <code>map.contains[K,V](m,k)</code> tests membership. <code>map.get[K,V](m,k)</code> returns <code>Option[V]</code> for copyable values. <code>map.key_at[K,V](m,i)</code> and <code>map.value_at[K,V](m,i)</code> read insertion-order entries by value. <code>len(m)</code> counts distinct keys.</li>
+<li><code>Option[T].Some(x)</code>, <code>Option[T].None</code>, <code>Result[T,E].Ok(x)</code> and <code>Result[T,E].Err(e)</code> construct alternatives. Every enum supports <code>is_Variant(x)</code> and checked <code>as_Variant(x)</code> projections for nonempty alternatives. Projecting the wrong case terminates execution. Extracting a unique payload requires consuming the parent, for example <code>as_Some(move(option))</code>.</li>
+<li>A trailing <code>?</code> is supported on a direct <code>let</code> or <code>var</code> initializer. Success yields its payload. Failure returns <code>None</code> or <code>Err</code> from the enclosing function. The function must return the same enum family and, for <code>Result</code>, the same error type. The success type can differ.</li>
+</ul><div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>import std.io
+
+fn length(path: str) -&gt; Result[int,str] {
+    let fd = io.open(path)?
+    let chunk = io.read(fd, 4096)
+    io.finish(fd)
+    let text = chunk?
+    return Result[int,str].Ok(len(text))
+}
+
+fn main() {
+    let n = length(arg(0))
+    if is_Ok(n) { println(as_Ok(n)) }
+    else { println(as_Err(n)) }
+}
+</code></pre></div>
+<p>This example reads at most 4096 bytes. A descriptor is an integer and must be closed explicitly, including before propagating a read error. <code>io.read</code> returns an empty string at EOF. The lower-level <code>read_chunk(fd,n)</code> returns <code>Option[str]</code> and requires a positive limit.</p>
+<h3 id='exhaustive-matching'>Exhaustive matching<a href='#exhaustive-matching' aria-label='Link to section'>#</a></h3>
+<p>A <code>match</code> statement evaluates its enum input once. List each variant exactly once, using its unqualified name, <code>=&gt;</code> and a block. A payload requires a binding or <code>(_)</code> to discard it. Unit variants take no binding. The binding is immutable and scoped to its arm. A match returns on every path when all its arms do. A unique local must be transferred explicitly, as in <code>match move(value)</code>. This version supports up to 128 arms and one level of pattern per match. Use nested matches for nested enums.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn unwrap[T](move value: Option[T]) -&gt; T {
+    match move(value) {
+        Some(x) =&gt; { return move(x) }
+        None =&gt; { fail(&quot;missing value&quot;) }
+    }
+}
+
+fn main() {
+    let v = Option.Some(Vec[int]())
+    let items = unwrap(move(v))
+    println(len(items))
+}
+</code></pre></div>
+<h3 id='expressions-with-branches'>Expressions with branches<a href='#expressions-with-branches' aria-label='Link to section'>#</a></h3>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn describe(n: Option[int]) -&gt; str {
+    let label = match n {
+        Some(value) =&gt; {
+            let kind = if value &lt; 0 { &quot;negative&quot; } else { &quot;nonnegative&quot; }
+            kind + &quot; &quot; + to_str(value)
+        },
+        None =&gt; &quot;missing&quot;
+    }
+    return label
+}
+</code></pre></div>
+<p>A value-producing <code>if</code> requires an <code>else</code>. A value-producing <code>match</code> checks every variant exactly once and accepts an expression or a block after each arrow. Each block ends in an expression. All arms must yield the same storable type. A binding annotation or a function's expected result can supply generic type arguments. If the first arm needs a type hint, as with <code>Option.None</code>, specify one on the binding or constructor.</p>
+<p>Only the selected branch runs. Its result survives the cleanup of branch locals. Transfer unique local results with <code>move(local)</code>. A value block cannot return a scoped buffer or jump out via <code>return</code>, <code>break</code>, <code>continue</code> or <code>?</code>. Use statement forms for early exits.</p>
+<h2 id='scoped-parallel-loops'>Scoped parallel loops<a href='#scoped-parallel-loops' aria-label='Link to section'>#</a></h2>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn scale(i: int, input: [int], inout out: int) {
+    out = 2 * input[i]
+}
+
+fn main() {
+    let input = [3, 5, 7]
+    var output = buffer(len(input), 0)
+    par_for(scale, input, inout output)
+    for x in output { println(x) }
+}
+</code></pre></div>
+<p><code>par_for(worker, shared, inout items)</code> calls a named, nongeneric function with signature <code>fn worker(i: int, shared: S, inout item: T)</code> once for each index of a buffer or vector. The second argument is read-only. Each worker receives exclusive access to its own element. The destination cannot overlap the shared argument. Workers finish before the caller proceeds. Empty collections do no work. The caller participates, and nested parallel calls run serially inside a worker.</p>
+<p>The compile-time setting <code>--workers N</code> limits concurrency to 1 through 32 workers per call. The default is 10. Use <code>worker_count()</code> to read this limit. Parallelism does not order external effects. To produce stable output, collect results by index and print them after joining. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/spectral.sd'>spectral norm example</a> uses parallel rows above a size threshold.</p>
+<h3 id='scoped-lambdas'>Scoped lambdas<a href='#scoped-lambdas' aria-label='Link to section'>#</a></h3>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn main() {
+    let input = [3, 5, 7]
+    let factor = 2
+    var output = buffer(len(input), 0)
+    par_for(|i| input[i] * factor, inout output)
+    par_for(|i, inout item| { item += i }, inout output)
+    for x in output { println(x) }
+}
+</code></pre></div>
+<p>The first call computes a new value for each destination element. The second has exclusive access to the current element and can update it. Both use an <code>int</code> index. Captures such as <code>input</code> and <code>factor</code> are read-only borrows through the join. Capturing the destination, mutating captured variables and moving out of captures fail checking.</p>
+<p>For <code>par_for</code>, supply a literal worker as its first argument. Use the named three-argument form to reuse a worker. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/records.sd'>ordered log example</a> combines scoped parallelism, methods and value-producing branches.</p>
+<h3 id='local-closures-and-iterator-reductions'>Local closures and iterator reductions<a href='#local-closures-and-iterator-reductions' aria-label='Link to section'>#</a></h3>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>fn</b> main() {
+    <b>let</b> values = [3, -1, 5, 0]
+    <b>var</b> scale = 2
+    <b>let</b> times = |x| x * scale
+    scale = 10
+    println(times(4), values.filter(|x| x &gt; 0).map(times).sum())
+}
+</code></pre></div>
+<p>This prints <code>8 16</code>. Bind a single expression with <code>let</code> and call it in scope. The closure captures scalar and string values at definition. Each argument is evaluated once, in order. Multiple parameters are allowed, as in <code>let plus = |a, b| a + b</code>. Types are inferred at each direct use. Give a closure a function type such as <code>fn(int) -&gt; int</code> to pass, store or return it. <a href='../../docs/collections-and-callbacks/index.html#store-a-callback'>First-class callbacks</a> also support block bodies, explicit move capture and typed parameters.</p>
+<p>Use <code>filter</code> and <code>map</code> with single-parameter expressions or local closures on strings, buffers and vectors. End with <code>sum()</code> for an <code>int</code> total, or <code>count()</code> for the number of surviving items. Empty reductions produce zero. Stages run in source order for each element. There is no intermediate collection. A returned byte reduction can use SIMD and parallel file input. Check <code>deep explain bench/step13/score.sd</code> to inspect the selected plan. <code>--no-pipeline</code> retains the single loop and disables automatic scan planning.</p>
+<h2 id='column-storage'>Column storage<a href='#column-storage' aria-label='Link to section'>#</a></h2>
+<p><code>SoA[Point]()</code> creates an empty structure of arrays for a struct with numeric or Boolean fields. Use <code>push(inout points, Point(...))</code> to add a row, <code>len(points)</code> for the row count, and <code>points[i]</code> to read a row by value. Column access such as <code>points.x[i] += 1.0</code> updates one element. Independent column replacement, resizing and ordinary <code>inout</code> calls are rejected.</p>
+<p><code>par_for(step, points.velocity, inout points.x)</code> is allowed. This operation gives each worker access to one element and cannot change a column descriptor. The shared argument may be a scalar, an unrelated input or a distinct column of the same direct local owner. Using the same column twice is an error. An in-scope local that shadows the named worker or module is rejected.</p>
+<p>Use <code>reserve(inout points, n)</code> or <code>reserve(inout vector, n)</code> to preallocate a minimum <strong>total</strong> capacity without changing the length or existing elements. It has no effect when the capacity already suffices. Negative and overflowing sizes terminate execution. A single column cannot reserve independently. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/particles.sd'>particles.sd</a>.</p>
+<p>Use <code>resize(inout points, n)</code> or <code>resize(inout vector, n)</code> to set the length of a whole SoA or a numeric or Boolean vector. Existing elements up to the new length survive. Newly exposed values are zero or false, including after a shrink. A shrink retains capacity. Allocated data begins at a 64-byte boundary. Negative lengths and byte-size overflow terminate execution. An individual SoA column cannot be resized separately.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>struct Point { x: float, y: float }
+fn main() {
+    var points = SoA[Point]()
+    resize(inout points, 1000)
+    for i in 0..len(points) { points.x[i] = float(i) }
+    for i in 0..len(points) { points.y[i] = points.x[i] * 2.0 }
+    println(points.y[999])
+}
+</code></pre></div>
+<h2 id='json'>JSON<a href='#json' aria-label='Link to section'>#</a></h2>
+<p><code>import std.json</code> provides <code>json.parse(text) -&gt; Result[json.Doc,str]</code> and optional queries over a flat token tape. The root token has index zero. See the <a href='../../docs/json/index.html'>JSON guide</a> for object and array lookup, numeric conversion, UTF-8 validation and the 128-container nesting limit.</p>
+<h2 id='expressions-and-statements'>Expressions and statements<a href='#expressions-and-statements' aria-label='Link to section'>#</a></h2>
+<p>Operators in order of decreasing precedence follow. Binary operators associate to the left. Use parentheses to group operations.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Group</th><th>Operators</th></tr></thead><tbody><tr><td>Access</td><td><code>a[i]</code>, <code>s[lo..hi]</code>, <code>p.field</code></td></tr><tr><td>Unary</td><td><code>-</code>, <code>~</code>, <code>not</code>, <code>!</code></td></tr><tr><td>Multiplicative</td><td><code>*</code>, <code>/</code>, <code>%</code></td></tr><tr><td>Additive</td><td><code>+</code>, <code>-</code></td></tr><tr><td>Shifts</td><td><code>&lt;&lt;</code>, <code>&gt;&gt;</code></td></tr><tr><td>Bitwise in decreasing order</td><td><code>&amp;</code> then <code>^</code> then <code>|</code></td></tr><tr><td>Ordering</td><td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td></tr><tr><td>Equality</td><td><code>==</code>, <code>!=</code></td></tr><tr><td>Logical AND</td><td><code>and</code>, <code>&amp;&amp;</code></td></tr><tr><td>Logical OR</td><td><code>or</code>, <code>||</code></td></tr></tbody></table></div><p>Logical operators short-circuit. Evaluation proceeds left to right. Types must agree. Literals default to <code>int</code> or <code>float</code>. Use explicit casts such as <code>u8(255)</code>, <code>i32(-1)</code> and <code>f32(1.5)</code>. Integer narrowing discards high bits. Widening extends according to the source signedness. Boolean to integer yields zero or one. Float to integer requires a value in the destination range before truncation toward zero. Strings support concatenation and byte equality. Equality on enums requires the same unit-only enum type. Integer addition, subtraction, negation, left shift and multiplication wrap at the operand width. Only signed integers and floats permit unary minus. Signed right shift is arithmetic and unsigned right shift is logical. Integer division truncates toward zero. Division and remainder reject a zero divisor and the signed minimum divided by −1. Invalid shifts, out-of-range conversions and invalid indices or slices terminate the program with an error. Floating-point operations use LLVM's ordinary floating-point semantics without fast-math flags.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>fn sum_positive(xs: [int]) -&gt; int {
+    var sum = 0
+    for x in xs {
+        if x &lt;= 0 { continue }
+        sum += x
+    }
+    return sum
+}
+</code></pre></div>
+<p>Assignments use <code>=</code> or the compound forms of arithmetic and bitwise operators. Use <code>if</code>, <code>else if</code>, <code>else</code>, <code>while</code>, <code>break</code> and <code>continue</code>. A range loop <code>for i in start..stop</code> evaluates each bound once and excludes <code>stop</code>. Iterating over strings yields bytes. Iterating over buffers loads each element by value. The iteration variable is immutable.</p>
+<h2 id='byte-regular-expressions'>Byte regular expressions<a href='#byte-regular-expressions' aria-label='Link to section'>#</a></h2>
+<p><code>import std.regex</code> loads the <a href='../../docs/regex/index.html'>regular expression module</a>. <code>regex.compile(pattern)</code> returns <code>Result[regex.Regex, str]</code>. A compiled regex owns its program and borrows the input on each call. Compile it once outside a loop.</p>
+<div class='snippet'><div><span>text</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>import std.regex
+
+fn main() {
+    match regex.compile(&quot;order-[0-9]+&quot;) {
+        Err(message) =&gt; { println(message) }
+        Ok(pattern) =&gt; {
+            let text = &quot;order-93 shipped&quot;
+            if pattern.is_match(text) {
+                let span = as_Some(pattern.find(text))
+                println(text[span.start..span.end])
+            }
+        }
+    }
+}
+</code></pre></div>
+<p><code>find</code> returns an optional half-open byte span. <code>find_all</code> returns a vector of non-overlapping spans with leftmost, ordered alternatives and greedy repetition. Classes and <code>\\w</code> in string literals use byte semantics. Matching takes O((input bytes + 1) × program size) time, including for nested repetitions. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/apps/sgrep.sd'>sgrep</a> for line-oriented <code>-E</code> search.</p>
+<h2 id='built-ins-and-library-functions'>Built-ins and library functions<a href='#built-ins-and-library-functions' aria-label='Link to section'>#</a></h2>
+<p>The termination behavior below applies to executables. A <a href='../../docs/native/index.html#recovering-from-a-runtime-error'>shared library</a> returns control to the host on a checked runtime failure.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Function</th><th>Result</th></tr></thead><tbody><tr><td><code>print(...)</code>, <code>println(...)</code></td><td>Write scalar or string arguments separated by spaces. The latter adds a newline.</td></tr><tr><td><code>to_str(value)</code></td><td>Convert any integer width, float or Boolean to an owned string value. Decimal integers cover the full signed and unsigned ranges. Floats use the same 17-significant-digit formatting as print. Booleans use the literals <code>true</code> and <code>false</code>.</td></tr><tr><td><code>flush()</code></td><td>Send buffered stdout bytes to the operating system.</td></tr><tr><td><code>arg_count()</code>, <code>arg(i)</code></td><td>Number of user arguments and zero-based argument. The executable name is excluded.</td></tr><tr><td><code>stdin()</code>, <code>read_file(path)</code></td><td>Read all bytes into an immutable string.</td></tr><tr><td><code>open_read(path)</code>, <code>read_all(fd)</code>, <code>close(fd)</code>, <code>write(fd, s)</code></td><td>POSIX descriptor operations. Open returns a negative value on failure. Other I/O failures terminate execution.</td></tr><tr><td><code>file_size(fd)</code></td><td>Length of a regular file in bytes or −1 for other descriptors and stat errors.</td></tr><tr><td><code>read_at(fd, offset, n)</code></td><td><code>Option[str]</code> with up to <code>n</code> bytes, without moving the file cursor. Positive size and nonnegative offset required. Retries interrupted and short reads. EOF gives an empty string and an I/O failure gives <code>None</code>.</td></tr><tr><td><code>len(s)</code>, <code>len(xs)</code></td><td>Byte or element count.</td></tr><tr><td><code>parse_int(s)</code>, <code>is_digit(c)</code>, <code>is_space(c)</code></td><td>Checked signed decimal conversion and ASCII classification.</td></tr><tr><td><code>try_float(s)</code></td><td><code>Option[float]</code> from a complete, finite C-locale conversion. This accepts the system’s numeric syntax including leading whitespace and hex floats. The JSON parser validates its stricter grammar first. Ordinary decimals with up to 15 significant digits and adjusted power from −22 to 22 use one binary64 multiply or divide. Other forms use the system C-locale parser.</td></tr><tr><td><code>find(s, needle)</code>, <code>starts_with(s, prefix)</code></td><td>First byte offset or −1, and a Boolean prefix test.</td></tr><tr><td><code>find_from(s, needle, start)</code>, <code>find_byte(s, byte, start)</code></td><td>First absolute byte offset at or after <code>start</code>, or −1 for a miss or invalid start.</td></tr><tr><td><code>compare(a,b)</code></td><td>Negative, zero or positive integer for lexicographic byte order.</td></tr><tr><td><code>hash(key)</code></td><td>Unkeyed integer hash for string or integer keys. The representation can change.</td></tr><tr><td><code>sqrt(x)</code></td><td>Floating-point square root.</td></tr><tr><td><code>assert(condition)</code>, <code>fail(message)</code></td><td>A failed assertion or explicit failure prints a diagnostic to stderr and exits with status 1.</td></tr></tbody></table></div><p>See <a href='../../docs/system/index.html'>projects, files and sockets</a> for the <code>std.fs</code>, <code>std.path</code>, <code>std.env</code>, <code>std.time</code>, <code>std.process</code> and <code>std.net</code> modules, including error handling and descriptor ownership.</p>
+<h3 id='standard-output'>Standard output<a href='#standard-output' aria-label='Link to section'>#</a></h3>
+<p>The print functions use a thread-local 64 KiB stdout buffer. Integers are converted to decimal directly, including the signed minimum and unsigned maximum. Floating-point output and <code>to_str(float)</code> use the C numeric locale even when the calling thread uses a different decimal separator. The runtime restores the previous thread locale before checking the formatted length. The buffer drains when full, on terminal line endings, before descriptor operations, on normal exit and before reporting a runtime failure. Call <code>flush()</code> when a reader on a pipe needs an immediate response. Raw writes still go straight to the chosen descriptor after pending output is drained.</p>
+<h3 id='file-lifetimes'>File lifetimes<a href='#file-lifetimes' aria-label='Link to section'>#</a></h3>
+<p>Regular files of at least 64 KiB at offset zero can use a private, read-only mapping. Keep those files stable until all views are dropped. External truncation can fault the process. A successful mapped read advances the descriptor to EOF. Small files, pipes and nonzero offsets use aligned reads. On eligible single-pass file reductions of at least 8 MiB the compiler can instead stream disjoint ranges through private buffers.</p>
+<h2 id='testing-and-inspecting-code'>Testing and inspecting code<a href='#testing-and-inspecting-code' aria-label='Link to section'>#</a></h2>
+<p>Use <a href='../../docs/system/index.html#start-a-project'><code>deep init</code> and <code>superdeep.toml</code></a> for project defaults. <a href='../../docs/system/index.html#format-a-source-file'><code>deep fmt FILE.sd --check</code></a> verifies formatting without writing the file.</p>
+<p>Use <a href='../../docs/qa/index.html'><code>deep qa file.sd</code></a> for required tests and proof roots. It reports missing work, shows assertion locations and supports independent source pins. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step24.sd'>example suite</a> includes typed fixtures, a retry check, property trials and an async timer.</p>
+<p><code>deep test file.sd</code> builds and runs all <code>fn test_*()</code> functions in the file and its imports. Tests require zero parameters and a void result. Each runs under an isolated recovery boundary. The runner reports all failures. Use <code>--filter SUBSTRING</code> and <code>--json</code> for <a href='../../docs/webassembly/index.html#test-isolation-and-properties'>selection and machine-readable results</a>. The normal program entry point is skipped. A test-only file may omit <code>main</code>.</p>
+<p><code>deep check</code> runs the front end without generating code. <code>deep sdir</code> prints the typed Superdeep intermediate representation (SDIR). <code>deep explain</code> shows decisions made by the Superdeep compiler. <code>deep ir</code> writes pre-optimization LLVM IR. <code>deep asm</code> writes optimized host assembly. <code>deep run</code> and <code>deep build</code> use <code>-O0</code> by default and <code>-O3</code> with <code>--release</code>.</p>
+<p>The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/build.rs'>Cargo build script</a> caches the host target and POSIX layout constants. The <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/lib.rs'>compiler driver</a> uses a single Clang invocation on a normal cache miss. With <code>--fast</code> it caches separate runtime and application objects. Use <code>--no-cache</code> with <code>build</code> or <code>run</code> to skip lookup and publication. Release builds target the current CPU. On x86-64, debug builds also enable native features for the selected vector instructions. Use <code>--workers 1</code> through <code>--workers 32</code> to set the worker count at compile time. The default is ten. <code>--no-pipeline</code> keeps ordinary loops and disables automatic parallel scans and input fusion. Explicit <code>par_for</code> calls remain enabled. <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/src/runtime.ll'>Runtime primitives</a> call the system library for I/O, memory and formatting. Parsing and type checking run on each invocation. Native execution has been validated on Linux x86-64 and previously on Apple Silicon.</p>
+<h3 id='machine-readable-reports'>Machine-readable reports<a href='#machine-readable-reports' aria-label='Link to section'>#</a></h3>
+<p><code>deep check file.sd --json</code> returns one schema-1 object on stdout with <code>ok</code>, <code>file</code>, <code>line</code>, <code>column</code>, <code>message</code> and <code>source</code>. Successful checks have null line and column and empty message and source strings. Failures exit with status 1. The first source diagnostic uses one-based lines and character columns in the originating file. A missing entry file or invalid invocation has no source line and uses position 1,1. Add <code>--lib</code> to check the exported C interface instead of requiring a program entry point.</p>
+<p><code>deep describe --json</code> returns the compiler version, target, commands and worker settings. With a file, <code>deep describe file.sd --json</code> also lists parsed declarations, including imports and the prelude. Methods have kind <code>method</code>, a source-level <code>name</code>, an <code>owner</code> type name and a first parameter named <code>self</code> with a <code>borrow</code>, <code>inout</code> or <code>move</code> mode. A true <code>prelude</code> flag marks the automatic core module. Traits and required methods have kinds <code>trait</code> and <code>trait_method</code>. Function reports include verified status, contracts, bounds and implemented traits. It reports names, visibility, generic parameters, fields, function signatures and source locations. It can describe a library without a main function. Use <code>check</code> for semantic validation.</p>
+<p><code>deep explain file.sd --json</code> runs the same analysis as the text form. It reports the worker limit, automatic pipeline setting, bounds totals including loop-header proofs and events with a file, one-based line and column, kind and message. The kinds <code>bounds.checked</code> and <code>bounds.proven</code> distinguish runtime checks from omitted checks. Other events have kind <code>codegen</code>. The <code>describe</code> and <code>explain</code> commands also use schema version 1. A failed request for either command exits with status 1 and emits a JSON error on stderr.</p>
+<h2 id='contracts-and-verification'>Contracts and verification<a href='#contracts-and-verification' aria-label='Link to section'>#</a></h2>
+<p>A function or method may have any number of <code>requires(condition)</code> and <code>ensures(condition)</code> clauses before its body. Write <code>pub verified fn</code> or <code>verified fn</code> to reject any remaining proof obligations in that body.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>pub</b> <b>verified</b> <b>fn</b> byte_at(text: bytes, i: int) -&gt; int
+    <b>requires</b>(0 &lt;= i and i &lt; len(text))
+    <b>ensures</b>(result &gt;= 0 and result &lt; 256) {
+    <b>return</b> text[i]
+}
+</code></pre></div>
+<p>Clauses use boolean expressions, parameters, constants, fields, indexing, <code>len</code>, collection predicates, snapshots and operators. User function calls, I/O, moves, allocations and string operations are rejected. <code>result</code> names a non-void return value. Postconditions see the return-time values of <code>inout</code> parameters. Use explicit returns in a function with postconditions. Propagation with <code>?</code> is rejected there.</p>
+<p>Put <code>invariant(condition)</code> first inside a loop. A loop header checks it before the first test, including an empty loop, and on every backedge, including <code>continue</code>. A <code>break</code> uses the actual state at the exit. Clauses mentioning a <code>for</code> item apply on each taken iteration when the item exists. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/contracts.sd'>the runnable example</a>.</p>
+<p><code>deep verify FILE.sd --json</code> checks all instantiated user code, including imports, without needing main. Embedded standard library functions appear in the report and are strict when marked verified. Ordinary compilation keeps unproven checks in ordinary functions. A caller can rely on a postcondition because every normal return proves or checks it. An exported entry always checks its preconditions, even on verified functions. Native failures follow <a href='../../docs/native/index.html'>the existing recovery protocol</a>.</p>
+<p>The default proof target covers collection indexing, slices, integer division and remainder, call preconditions, postconditions and loop invariants. Arbitrary nonlinear arithmetic, fields, floats and narrow integer operations can require runtime guards.</p>
+<h3 id='collection-specifications'>Collection specifications<a href='#collection-specifications' aria-label='Link to section'>#</a></h3>
+<p>Use <code>forall i in lo..hi =&gt; condition</code> and <code>exists i in lo..hi =&gt; condition</code> in <code>requires</code>, <code>ensures</code>, <code>invariant</code> and <code>assert</code>. Both endpoints have type <code>int</code>. The binder is local to the boolean body. Parenthesize the quantifier when combining it with another condition. The range includes <code>lo</code> and excludes <code>hi</code>. When <code>hi &lt;= lo</code>, a universal is true and an existential is false. Nested quantifiers and snapshots inside a quantifier body are unsupported.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>verified</b> <b>fn</b> first(xs: [int]) -&gt; int
+<b>requires</b>(len(xs) &gt; 0)
+<b>requires</b>(sorted(xs))
+<b>ensures</b>(exists i <b>in</b> 0..len(xs) =&gt; xs[i] == result) {
+    <b>return</b> xs[0]
+}
+
+<b>verified</b> <b>fn</b> main() {
+    <b>let</b> xs = [2, 4, 4]
+    <b>assert</b>(forall i <b>in</b> 0..len(xs) =&gt; xs[i] &gt; 0)
+    println(first(xs))
+}
+</code></pre></div>
+<p>For a named integer array or vector, <code>sorted(xs)</code> means <code>forall i in 0..len(xs)-1 =&gt; xs[i] &lt;= xs[i+1]</code>. Equal neighbors are allowed. For <code>[float]</code>, use the explicit adjacency quantifier. It retains ordinary floating-point comparisons. A point write at the lower bound of a nonempty universal range can leave its suffix proved. For instance, if <code>a[i] == 0</code> for every <code>i</code> in <code>0..len(a)</code> and <code>len(a) &gt; 0</code>, assigning <code>a[0] = 1</code> leaves the same fact for <code>1..len(a)</code>. An existential witness could have been overwritten, so this rule applies only to universal facts.</p>
+<p><code>sorted(xs, n)</code> requires a valid prefix length and orders only those first <code>n</code> elements. <code>preserved(old(xs), xs, n)</code> compares a parameter to its contents on function entry. It requires <code>0 &lt;= n</code> and <code>n</code> at most both the original and current lengths. It can appear in a postcondition, loop invariant or specification assertion. No copy of the buffer is made.</p>
+<p>Collection assertions, invariants and postconditions must be proved during compilation. Successful proofs leave no traversal in the emitted code. A precondition still protects a public entry or a call without a static proof. Such a boundary can scan the range. An internal caller with a proof skips that work. The verifier is conservative. For example, a write inside a preserved prefix can invalidate a proof even if it restores the same value. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step15.sd'>binary search and insertion sort</a> for an ordered prefix, search partitions and a proof of absence. The sort contract states order and length only. It makes no permutation or stability guarantee.</p>
+<h3 id='entry-snapshots-and-struct-invariants'>Entry snapshots and struct invariants<a href='#entry-snapshots-and-struct-invariants' aria-label='Link to section'>#</a></h3>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>struct</b> Percent { value: int invariant(value &gt;= 0 and value &lt;= 100) }
+
+checked total <b>fn</b> bump(<b>inout</b> n: int)
+    <b>requires</b>(n &gt;= 0 and n &lt; 100)
+    <b>ensures</b>(n == old(n) + 1) {
+    n += 1
+}
+
+<b>verified</b> <b>fn</b> main() {
+    <b>var</b> n = 98
+    bump(<b>inout</b> n)
+    <b>let</b> p = Percent(n)
+    println(p.value)
+}
+</code></pre></div>
+<p>An <code>ensures</code> clause may snapshot an <code>int</code> or <code>bool</code> expression on entry after preconditions pass. Use <code>old(len(v))</code> to describe growth or shrinkage. Snapshots are eager even under a short circuit. They cannot reference <code>result</code>, contain another snapshot or copy an owned collection.</p>
+<p>Concrete structs of <code>int</code> and <code>bool</code> fields may end with one or more <code>invariant(...)</code> clauses after the last field. Constructors check them as preconditions. Immutable parameters retain their field facts during proof. Replace the whole record to change it. Field mutation and <code>SoA</code> storage for these records are rejected. See <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step13.sd'>the combined example</a>.</p>
+<h3 id='optional-function-guarantees'>Optional function guarantees<a href='#optional-function-guarantees' aria-label='Link to section'>#</a></h3>
+<p>Place modifiers before <code>fn</code> and after <code>pub</code>. Trait implementations inherit the modifiers on their required methods.</p>
+<div class='matrix' tabindex='0'><table><thead><tr><th>Modifier</th><th>Guarantee and scope</th></tr></thead><tbody><tr><td><code>pure</code></td><td>Rejects <code>inout</code> parameters, external effects and calls to functions without the same guarantee. Local mutation is allowed.</td></tr><tr><td><code>checked</code></td><td>Implies <code>verified</code>. Checks integer addition, subtraction, multiplication, negation, compound updates and shift distances in this body. The arithmetic proof currently requires <code>int</code>. Casts and bits discarded by a shift retain ordinary semantics.</td></tr><tr><td><code>no_panic</code></td><td>Implies <code>verified</code>. Also checks supported assertions and shifts and requires <code>no_panic</code> callees. Rejects explicit failure, unchecked projections, potentially failing conversions and unsupported builtins.</td></tr><tr><td><code>total</code></td><td>Implies <code>no_panic</code> and requires total callees, an acyclic call graph and finite loops. A <code>while</code> needs a bounded value proved strictly increasing or strictly decreasing on every backedge, including <code>continue</code>.</td></tr></tbody></table></div><p><code>no_panic</code> and <code>total</code> reject string concatenation (<code>+</code> and <code>+=</code>), <code>arena</code> blocks and <strong>all array literals</strong>, including small ones. Literal storage may spill to the heap as a function uses its stack budget. Passing an existing array as a borrowed parameter is still allowed. These restrictions apply inside loops and value-producing expressions too.</p>
+<p><code>no_panic</code> and <code>total</code> allow <code>let value = x?</code> on <code>Option</code> and <code>Result</code> under the usual propagation rules. The compiler evaluates the operand once and checks the tag before reading the payload. Explicit <code>as_Some</code>, <code>as_Ok</code> and <code>as_Err</code> projections remain disallowed in these functions.</p>
+<p>The guarantees assume valid arguments and adequate machine resources. They do not cover allocation or stack exhaustion, native caller violations, the correctness of LLVM or the behavior of the operating system. Unknown obligations in a strict function stop compilation. Ordinary integer operations keep their wrapping semantics.</p>
+<h3 id='replaying-a-failure'>Replaying a failure<a href='#replaying-a-failure' aria-label='Link to section'>#</a></h3>
+<p><code>verify --json</code> and <code>explain --json</code> include <code>suggestion</code> and <code>counterexample</code> on each proof. A counterexample is a replayed assignment for that function. Collection inputs give a length and can include entries such as <code>xs[0]</code>. Booleans use 0 or 1 and integers use exact signed decimal values. Parse large integers without conversion to a float. A <code>null</code> model means no witness was produced. The search includes boundary values and a limited set of constants. It stops at unsupported calls, unknown collection contents or a replay limit on loops. A failed search cannot discharge a proof.</p>
+<p>Use <code>deep verify FILE.sd --certificate</code> to write a deterministic SHA-256 verification record to stdout. Use <code>deep verify FILE.sd --check-certificate PATH</code> to verify again and compare against a trusted record. See <a href='../../docs/packages/index.html'>packages and verification records</a> for proof scope, locked imports and examples. Review the <a href='../../docs/threat-model/index.html'>input limits</a> when integrating with an editor.</p>
+<p>Keep <code>deep verify FILE.sd --json --session</code> open for repeated edits. Write a newline to stdin to re-read the project and receive one JSON line on stdout. Check <code>ok</code> per response. The session survives invalid edits and ends at EOF. <code>reused_functions</code> counts functions whose successful proofs were reused. Changes invalidate connected callers and callees. Builds always recheck the source.</p>
+<h2 id='editor-integration'>Editor integration<a href='#editor-integration' aria-label='Link to section'>#</a></h2>
+<p>Configure a language client to launch <code>deep lsp</code> for <code>.sd</code> files. The server speaks JSON-RPC 2.0 over stdin and stdout with <code>Content-Length</code> framing. Use local <code>file://</code> URIs and UTF-16 character positions. Send <code>initialize</code>, then <code>initialized</code>. Send the complete buffer on <code>textDocument/didOpen</code> and each <code>textDocument/didChange</code> with increasing versions. A <code>textDocument/didSave</code> can include the full text. <code>textDocument/didClose</code> drops the buffer and restores disk resolution for open importers.</p>
+<p>Read <code>textDocument/publishDiagnostics</code> for syntax, type and ownership errors and proof obligations. Required failures are errors. Unproved checks that can fall back to runtime tests are warnings. A proof diagnostic includes a suggested repair and a concrete counterexample when replay can find one. An unavailable example leaves the obligation unresolved. The optional <code>sdeepReusedFunctions</code> count reports proof reuse per root.</p>
+<p>Use <code>textDocument/hover</code> for signatures, contracts, modifiers and proof status, <code>textDocument/definition</code> for local or imported declarations and methods, and <code>textDocument/documentSymbol</code> for the outline. Apply the edits from <code>textDocument/formatting</code> to obtain the same output as <code>deep fmt</code>. The server never writes editor buffers. Finish with a <code>shutdown</code> request and an <code>exit</code> notification. See the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/lsp.py'>stdio client</a>.</p>
+<h2 id='static-traits'>Static traits<a href='#static-traits' aria-label='Link to section'>#</a></h2>
+<p>A trait declares methods with optional default bodies. End each signature with a semicolon or start the next method. A receiver can be <code>self</code>, <code>inout self</code> or <code>move self</code>. Use <code>impl Reader for File</code> to implement a local receiver. Use <code>impl[T] Reader[T] for Cell[T]</code> for a generic receiver. Method-specific type parameters follow the method name and are inferred from arguments.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>trait</b> Reader {
+    <b>verified</b> <b>fn</b> read(self, i: int) -&gt; int <b>requires</b>(i &gt;= 0) <b>ensures</b>(result == i)
+}
+<b>struct</b> Counting { id: int }
+<b>impl</b> Reader <b>for</b> Counting {
+    <b>fn</b> read(self, offset: int) -&gt; int { <b>return</b> offset }
+}
+<b>verified</b> <b>fn</b> process[T: Reader](x: T) -&gt; int { <b>return</b> x.read(42) }
+<b>fn</b> main() { println(process(Counting(0))) }
+</code></pre></div>
+<p>A trait bound needs an explicit implementation. Same-named inherent methods alone do not satisfy it. Supply all required methods in one block. Defaults can be overridden. There is one method namespace per receiver. Contract clauses can be omitted to inherit them, or repeated with the same expression and renamed parameters. The implementation must prove inherited postconditions. A <code>verified</code> trait method additionally requires all checks in the implementation to be proved.</p>
+<p>The declaration pass checks signatures, receiver modes, known bounds and direct method names and arities on bounded parameters. Full body, type and ownership checks run on concrete instantiations. Generic calls resolve statically and share the ordinary method lowering. For heterogeneous collections, use <a href='../../docs/collections-and-callbacks/index.html#mix-implementations'>owned and borrowed trait objects</a>. Blanket implementations remain unsupported. For generic methods and ownership examples see <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/traits.sd'>the fixture</a>.</p>
+<h2 id='deflate-and-gzip'>DEFLATE and gzip<a href='#deflate-and-gzip' aria-label='Link to section'>#</a></h2>
+<p>Import <code>std.flate</code>. <code>flate.inflate(data: bytes)</code> decodes exactly one raw RFC 1951 stream. <code>flate.gunzip(data: bytes)</code> decodes one or more RFC 1952 members. Both return <code>Result[Vec[u8], str]</code>. Match the call directly, or pass <code>move(local)</code> to match after binding the result. See the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/examples/flate/codec.sd'>native wrapper</a>.</p>
+<p>For a known capacity, <code>flate.inflate_into(data, inout dst)</code> and <code>flate.gunzip_into(data, inout dst)</code> write directly to <code>[u8]</code> and return <code>Result[int, str]</code>. On success only the first returned number of bytes are written. On error a prefix may already have changed. Insufficient space or a destination longer than 256 MiB returns <code>&quot;output limit exceeded&quot;</code>. A mutable <code>Vec[u8]</code> can supply an <code>inout [u8]</code> argument. This fixed view exposes the current length for one call, with no right to resize or retain it.</p>
+<p><code>flate.length_hint(data, gzip)</code> counts bytes without storing output. It skips payload CRC validation, so a size alone cannot establish validity. The owned variants grow the output during a single decode and trim it to the final length. <code>flate.owned(data, gzip, hint)</code> exposes the same decoder with a suggested initial buffer size in bytes. It caps the initial reservation at 8 MiB and ignores nonpositive hints. Actual output may grow beyond the hint, subject to the usual 256 MiB limit. The <a href='../../docs/flate/index.html'>FFI example</a> offers direct <code>decode_into</code> and retry-capable <code>decode</code>. The latter copies only a complete valid result that fits and reports the required size for a short destination.</p>
+<p><code>crc32_slice(seed, data, first, end)</code> computes IEEE CRC-32 on the half-open byte range <code>first..end</code> of <code>bytes</code>, <code>[u8]</code> or <code>Vec[u8]</code>. The seed and endpoints are <code>int</code>. Start with zero or pass a previous result. The low 32 seed bits are used, and the result is an <code>int</code> between zero and 4294967295 inclusive. An empty range returns the masked seed. For <code>&quot;123456789&quot;</code> the full checksum with seed zero is 3421780262. Prove <code>0 &lt;= first &lt;= end &lt;= len(data)</code> to omit the range guard. The operation is pure and suitable for <code>total</code> functions with proved bounds.</p>
+<p><code>copy_match(inout dst, first, end, distance)</code> expands byte history forward in a writable byte array or vector. For every <code>i</code> in <code>first..end</code> it copies <code>dst[i - distance]</code> to <code>dst[i]</code>, including bytes written by this same call. It needs <code>0 &lt; distance &lt;= first &lt;= end &lt;= len(dst)</code>. The range is checked once unless proved statically. It never grows the destination.</p>
+<p>Stored, fixed and dynamic blocks are supported. Gzip checks optional fields, header CRC when present, member CRC32 and uncompressed length. It rejects trailing junk, including padding after the final member. Each member starts with an empty history. Raw DEFLATE has no integrity checksum. Bit changes can produce a different valid stream. The decoder does not accept the RFC 1950 zlib wrapper or preset dictionaries. The decoder rejects total output above 256 MiB. Allocation failure is still a runtime failure.</p>
+<p><code>find_ranges(text, start, a, b, c, d)</code> finds the first byte at or after <code>start</code> in either inclusive range <code>a..b</code> or <code>c..d</code>. It returns minus one for invalid byte endpoints, reversed intervals, an invalid offset or a miss. See <a href='../../docs/regex/index.html'>the regex prefilter</a> for an application.</p>
+<p><code>find_pairs(text, start, a, b, c, d)</code> returns the first offset at or after <code>start</code> containing either byte pair <code>(a,b)</code> or <code>(c,d)</code>. Invalid arguments and misses return minus one. <code>load_le64(data, offset)</code> reads an unaligned little-endian word as an <code>int</code>. It checks that all eight bytes are present and fails on negative or out-of-range offsets.</p>
+<h2 id='building-byte-strings'>Building byte strings<a href='#building-byte-strings' aria-label='Link to section'>#</a></h2>
+<p><code>import std.bytes</code> provides <code>bytes.new(capacity)</code>. The result is an owned <code>bytes.Buf</code> with a growable <code>Vec[u8]</code>. Mutate a <code>var</code> with <code>push_byte(n)</code>, <code>push_str(text)</code> and <code>push_slice(text, lo, hi)</code>. The byte must be in 0 through 255. Slice endpoints must satisfy <code>0 &lt;= lo &lt;= hi &lt;= len(text)</code>. <code>as_str()</code> returns an independent snapshot and <code>finish()</code> consumes the builder. Both preserve arbitrary bytes, including NUL.</p>
+<h2 id='structured-async-functions'>Structured async functions<a href='#structured-async-functions' aria-label='Link to section'>#</a></h2>
+<p>By default <code>async fn main()</code> runs a single event loop and may return <code>void</code> or <code>int</code>. The same entry convention works for parameterless async tests. Use free functions for async work.</p>
+<div class='snippet'><div><span>Superdeep</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code><b>import</b> std.time
+
+<b>async</b> <b>fn</b> compute(value: int) -&gt; Result[int, str] {
+    <b>let</b> ready = <b>await</b> time.async_sleep_ms(1)?
+    <b>return</b> Result.Ok(value + int(ready))
+}
+
+<b>async</b> <b>fn</b> display(value: int) {
+    <b>match</b> <b>await</b> compute(value) {
+        Ok(n) =&gt; { println(n) }
+        Err(e) =&gt; { println(e) }
+    }
+}
+
+<b>async</b> <b>fn</b> main() {
+    spawn display(41)
+    spawn display(42)
+    async_join()
+}
+</code></pre></div>
+<ul><li><code>await f(args)</code> starts an async child and yields until its entire scope finishes. It evaluates to the declared return type. In a binding, <code>let x = await f(args)?</code> propagates a failed <code>Result</code> or empty <code>Option</code>.</li>
+<li><code>spawn f(args)</code> starts a void child in the current function's task scope. Argument evaluation occurs immediately. The child can run at the next suspension. There is no task handle that can escape. Success and early return both wait for all descendants before resuming the caller. <code>async_join()</code> is an explicit barrier. Sibling output order can vary.</li>
+<li><code>cancel_children()</code> signals the current children and their descendants, wakes pending I/O and timers with errors and waits for their return. Cancellation is cooperative. Long CPU loops must yield and handle errors. Completed operations can still succeed. No implicit sibling cancellation occurs on <code>?</code>. Close successful descriptors explicitly on every path.</li>
+<li>Scalars and shared strings are passed by value. Strings retain their backing bytes. Unique parameters need <code>move</code> in the declaration and ownership transfer at the call site. Async parameters reject borrowed arrays, <code>inout</code> and borrowed unique collections, including structs that contain them. Owned local buffers may remain live across suspension.</li>
+<li>Only an async function can await or spawn a direct async call. Async declarations reject <code>pure</code>, <code>no_panic</code> and <code>total</code>. Existing bounds and contract checks still apply. The C ABI remains synchronous.</li>
+</ul><p>See the <a href='https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/tests/step18.sd'>frame and cleanup tests</a> and <a href='../../docs/system/index.html#async-networking-and-timers'>network guide</a>.</p>
+</div>
+  <div class="turn"><a href='../coding-agents/index.html'><small>← Previous</small>Start with a coding agent</a><a href='../commands/index.html'><small>Next →</small>Command reference</a></div>
+ </article>
+</div>
+<dialog class="book-finder" aria-label="Search documentation">
+ <div><input type="search" placeholder="Search for a topic, command or symbol" aria-label="Search all Superdeep documentation" autocomplete="off" spellcheck="false"><button type="button" aria-label="Close search">Esc</button></div>
+ <p role="status"></p>
+ <div class="hits"></div>
+</dialog>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../../index.html"><img src="../../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../../docs/index.html">Documentation</a><a href="../../build/index.html">Build with your agent</a><a href="../../start/index.html">Install</a><a href="../../language/index.html">Language</a><a href="../../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../../docs/index.html#agent-files">Agent reference</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../reproduce/index.html">Reproduce results</a><a href="../../verification/index.html">Verification</a><a href="../../index.html#studio">Creative coding</a><a href="../../start/index.html#safety">Safety notes</a><a href="../../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../../docs/contributing/index.html">Contribute ↗</a><a href="../../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

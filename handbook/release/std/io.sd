@@ -1,0 +1,43 @@
+pub fn open(path:str) -> Result[int,str] {
+    let fd=open_read(path)
+    if fd < 0 { return Result[int,str].Err("cannot open " + path) }
+    return Result[int,str].Ok(fd)
+}
+pub fn read(fd:int, size:int) -> Result[str,str] {
+    let data=read_chunk(fd,size)
+    if is_None(data) { return Result[str,str].Err("read failed") }
+    return Result[str,str].Ok(as_Some(data))
+}
+pub fn finish(fd:int) { close(fd) }
+
+// @on-demand
+// Borrow the descriptor. A successful empty record denotes EOF. Returned
+// records include the delimiter, except for a final unterminated record.
+pub struct BufReader { fd: int, pending: str, pos: int, limit: int }
+
+pub fn buffered(fd: int, limit: int) -> BufReader { return BufReader(fd, "", 0, limit) }
+
+pub fn read_until(inout r: BufReader, delimiter: int) -> Result[bytes, str] {
+    if delimiter < 0 or delimiter > 255 or r.limit < 1 { return Result.Err("invalid record options") }
+    var out = Vec[u8]()
+    while true {
+        let p = r.pos
+        let data = r.pending
+        if p < 0 or p > len(data) { return Result.Err("invalid buffer cursor") }
+        let at = find_byte(data, delimiter, p)
+        var end = len(data)
+        if at >= 0 { end = at + 1 }
+        if end < p or end > len(data) or end - p > r.limit - len(out) { return Result.Err("record too long") }
+        r.pos = end
+        if at >= 0 and len(out) == 0 { return Result.Ok(data[p..end]) }
+        extend_bytes(inout out, data[p..end])
+        if at >= 0 { break }
+        let more = read(r.fd, 8192)?
+        r.pending = more
+        r.pos = 0
+        if len(r.pending) == 0 { break }
+    }
+    return Result.Ok(byte_string(out))
+}
+
+pub fn read_line(inout r: BufReader) -> Result[str, str] { return read_until(inout r, 10) }

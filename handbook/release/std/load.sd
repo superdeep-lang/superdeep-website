@@ -1,0 +1,80 @@
+// A finite, closed-loop sample. Keep performance gates separate from QA.
+// Latencies include errors. Percentiles use nearest rank.
+import std.time
+
+@derive(Json)
+pub struct Report {
+    workload: str, concurrency: int, warmup: int, samples: int, duration_ns: int,
+    errors: int, error_ppm: int, p50_ns: int, p95_ns: int, p99_ns: int, max_ns: int
+}
+
+pub trait Workload {
+    fn attempt(inout self) -> bool
+}
+
+fn sift(inout a: Vec[int], start: int, end: int) {
+    assert(start >= 0 and start < end and end <= len(a))
+    var root = start
+    while root >= 0 and root < end / 2 {
+        var child = root * 2 + 1
+        assert(root < end and child >= 0 and child < end)
+        if child + 1 < end and a[child] < a[child + 1] { child += 1 }
+        if a[root] >= a[child] { break }
+        let old = a[root]
+        a[root] = a[child]
+        a[child] = old
+        root = child
+    }
+}
+
+// Nearest rank for a nonempty sample, rounded upward. Keep the
+// calculated rank checked even if a new caller passes a bad percentile.
+fn percentile(ns: Vec[int], pct: int) -> int {
+    let index = (len(ns) * pct - 1) / 100
+    assert(0 <= index and index < len(ns))
+    return ns[index]
+}
+
+pub fn summarize(name: str, concurrency: int, warmup: int, samples: int, duration_ns: int, errors: int, move values: Vec[int]) -> Report {
+    var ns = move(values)
+    if len(name) == 0 or samples < 1 or samples > 1000000 or len(ns) != samples or concurrency < 1 or concurrency > samples or warmup < 0 or duration_ns <= 0 or errors < 0 or errors > samples {
+        fail("invalid or incomplete workload")
+    }
+    for n in ns { if n < 0 or n > duration_ns { fail("invalid latency") } }
+    var i = samples / 2
+    while i > 0 {
+        i -= 1
+        sift(inout ns, i, samples)
+    }
+    var end = samples - 1
+    while end > 0 {
+        assert(end < len(ns))
+        let largest = ns[0]
+        ns[0] = ns[end]
+        ns[end] = largest
+        sift(inout ns, 0, end)
+        end -= 1
+    }
+    let ppm = (errors * 1000000 + samples - 1) / samples
+    return Report(name, concurrency, warmup, samples, duration_ns, errors, ppm, percentile(ns, 50), percentile(ns, 95), percentile(ns, 99), percentile(ns, 100))
+}
+
+pub fn measure[W: Workload](inout job: W, name: str, warmup: int, samples: int) -> Report {
+    if warmup < 0 or warmup > 1000000 or samples <= 0 or samples > 1000000 { fail("invalid workload size") }
+    for i in 0..warmup { if not job.attempt() { fail("warmup failed") } }
+    var times = Vec[int]()
+    var errors = 0
+    let start = time.monotonic_ns()
+    for i in 0..samples {
+        let before = time.monotonic_ns()
+        if not job.attempt() { errors += 1 }
+        push(inout times, time.monotonic_ns() - before)
+    }
+    return summarize(name, 1, warmup, samples, time.monotonic_ns() - start, errors, move(times))
+}
+
+pub fn require(r: Report, max_error_ppm: int, max_p95_ns: int) {
+    if max_error_ppm < 0 or max_error_ppm > 1000000 or max_p95_ns < 0 { fail("invalid workload limits") }
+    if r.error_ppm > max_error_ppm { fail("workload error budget exceeded") }
+    if r.p95_ns > max_p95_ns { fail("workload p95 exceeded") }
+}

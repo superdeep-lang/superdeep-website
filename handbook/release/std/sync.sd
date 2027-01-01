@@ -1,0 +1,51 @@
+// Capacity zero selects an unbounded queue. Close permits draining pending items.
+pub struct Channel[T] { raw: MutPtr }
+pub struct Mutex[T] { raw: MutPtr }
+pub struct Guard[T] { raw: MutPtr, value: T }
+pub struct AtomicInt { raw: MutPtr }
+
+extern "C" fn sd31_channel(n: int) -> MutPtr;
+extern "C" fn sd31_send(q: MutPtr, value: MutPtr) -> bool;
+extern "C" fn sd31_recv(q: MutPtr, block: bool) -> MutPtr;
+extern "C" fn sd31_close(q: MutPtr);
+extern "C" fn sd31_mutex(value: MutPtr) -> MutPtr;
+extern "C" fn sd31_lock(m: MutPtr) -> MutPtr;
+extern "C" fn sd31_atomic(value: int) -> MutPtr;
+extern "C" fn sd31_load(a: MutPtr) -> int;
+extern "C" fn sd31_store(a: MutPtr, value: int);
+extern "C" fn sd31_add(a: MutPtr, value: int) -> int;
+extern "C" fn sd31_cas(a: MutPtr, expected: int, desired: int) -> bool;
+
+pub fn channel[T](capacity: int) -> Channel[T] {
+    assert(capacity >= 0)
+    return Channel[T](sd31_channel(capacity))
+}
+
+pub fn send[T](q: Channel[T], move value: T) -> bool {
+    return sd31_send(q.raw, os_cell(move value))
+}
+
+fn receive[T](q: Channel[T], blocking: bool) -> Option[T] {
+    let p = sd31_recv(q.raw, blocking)
+    if is_null(p) { return Option[T].None }
+    return Option[T].Some(os_pull[T](p))
+}
+
+pub fn recv[T](q: Channel[T]) -> Option[T] { return receive(q, true) }
+pub fn try_recv[T](q: Channel[T]) -> Option[T] { return receive(q, false) }
+pub fn close[T](q: Channel[T]) { sd31_close(q.raw) }
+
+pub fn mutex[T](move value: T) -> Mutex[T] {
+    return Mutex[T](sd31_mutex(os_cell(move value)))
+}
+
+pub fn lock[T](m: Mutex[T]) -> Guard[T] {
+    let p = sd31_lock(m.raw)
+    return Guard[T](m.raw, os_pull[T](p))
+}
+
+pub fn atomic(value: int) -> AtomicInt { return AtomicInt(sd31_atomic(value)) }
+pub fn load(a: AtomicInt) -> int { return sd31_load(a.raw) }
+pub fn store(a: AtomicInt, value: int) { sd31_store(a.raw, value) }
+pub fn fetch_add(a: AtomicInt, value: int) -> int { return sd31_add(a.raw, value) }
+pub fn compare_exchange(a: AtomicInt, expected: int, desired: int) -> bool { return sd31_cas(a.raw, expected, desired) }

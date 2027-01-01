@@ -1,0 +1,60 @@
+Learn|first-program|Your first Superdeep program|Install the alpha, save a .sd file and run it from the terminal.|lessons/first-program.md
+Learn|values|Values, functions and loops|Calculate the cost of a shopping basket with integers, functions and a loop.|lessons/values.md
+Learn|ownership|Ownership and error handling|Borrow a vector, change it with inout and handle a missing value.|lessons/ownership.md
+Learn|contracts|Contracts and unit tests|Specify a quota, find a bug and check the repair with a proof and a test.|lessons/contracts.md
+Learn|first-tool|Build an agent tool|Generate a CLI, an MCP tool and an Agent2Agent operation from a typed function.|lessons/first-tool.md
+Learn|coding-agents|Start with a coding agent|Give your agent a versioned reference, a project brief and a verification checklist.|lessons/coding-agents.md
+Reference|language|Language reference|Look up functions, types, generics, ownership, expressions, contracts, traits and async code.|docs/language.md
+Reference|commands|Command reference|Read the full command inventory and options from the matching deep compiler.|commands.txt
+Reference|standard-library|Standard library|Browse the modules shipped with Superdeep and inspect their public declarations.|library
+Reference|collections-and-callbacks|Collections and callbacks|Use vectors, owned trees, closures and heterogeneous collections.|docs/collections-and-callbacks.md
+Reference|json|JSON|Parse documents, inspect values and work with typed JSON data.|docs/json.md
+Reference|regex|Regular expressions|Compile byte patterns, match input and bound search work.|docs/regex.md
+Reference|packages|Packages and verification records|Create local libraries, manage dependencies and verify offline packages.|docs/packages.md
+Reference|system|Files, processes and sockets|Use operating system modules, TCP, timers, HTTP and local storage.|docs/system.md
+Reference|threads-and-streams|Threads and streams|Work with thread handles, channels, stream processing and terminal input.|docs/threads-and-streams.md
+Agent tools|agent-tools|Generated agent tools|Explore the local toolkit, supported protocols, schemas and coding loop.|docs/agent-tools.md
+Agent tools|offline-tools|Offline agent commands|Use the compiler’s built-in help for tool calls, MCP, A2A, the coding loop, gateways and repairs.|agent.txt
+Agent tools|starter-skill|Project setup for coding agents|Follow the offline skill from the alpha kit to build a game, generate a tool and check edits.|starter-skill
+Agent tools|gateway|Local gateway|Run background tasks with approval, polling and cancellation.|docs/gateway.md
+Agent tools|mcp|MCP profiles|Review the supported Model Context Protocol transports and operations.|docs/mcp.md
+Agent tools|mcp-events|MCP event streams|Read finite streams and resume from a cursor.|docs/mcp-events.md
+Agent tools|verified-edits|Verifying agent edits|Check proposed tool calls and give an agent bounded opportunities to revise.|docs/verified-edits.md
+Agent tools|cli-json|JSON diagnostics|Read machine-readable compiler results and verification reports.|docs/cli-json.md
+Agent tools|skill|Agent language guide|Use the release skill for editing, ownership, libraries and repairs.|skills/superdeep/SKILL.md
+Verification|qa|Test suites and QA|Run isolated checks, generate cases and evaluate mutations with deep qa.|docs/qa.md
+Verification|replay|Replaying failures|Save failing cases and reproduce them before and after an edit.|docs/replay.md
+Verification|repair|Repair evaluation|Protect tests, enforce repair scope and measure repeated attempts.|docs/repair.md
+Verification|verification-policies|Verification policies|Define fairness rules, expectations and acceptance policies.|docs/verification-policies.md
+Verification|model-checking|Model checking|Explore finite state spaces and reproduce a failing schedule.|docs/model-checking.md
+Verification|application-testing|Application testing|Exercise MCP servers, recovery behaviour and filesystem scans.|docs/application-testing.md
+Verification|service-verification|Service verification|Check responses and stored effects after failures, retries and recovery.|docs/service-verification.md
+Verification|browser-testing|Browser testing|Drive a browser, inspect page state and compare screenshots.|docs/browser-testing.md
+Compilation|compiler|Compiler architecture|Follow a Superdeep program from parsing to native code.|docs/compiler.md
+Compilation|incremental-builds|Incremental compilation|Get fast editor feedback and understand which edits invalidate cached work.|docs/incremental-builds.md
+Compilation|backends|Native backends|Select direct emission or LLVM and inspect backend limitations.|docs/backends.md
+Compilation|native|C, Python and TypeScript bindings|Export a shared library and call compiled Superdeep functions.|docs/native.md
+Compilation|simd-and-c|Math, SIMD and C imports|Use vector operations, reductions and C declarations.|docs/simd-and-c.md
+Compilation|gpu|GPU compute|Identify the compute device and work with portable kernels and buffers.|docs/gpu.md
+Compilation|webassembly|WebAssembly|Build Wasm modules and integrate them with host applications.|docs/webassembly.md
+Services|project-checks|Project checks and services|Configure project checks and local service workflows.|docs/project-checks.md
+Services|services|Tracing and HTTP services|Trace requests, make HTTP/2 calls and connect to PostgreSQL.|docs/services.md
+Services|postgres|PostgreSQL parameters|Bind text values to SQL parameters over a local connection.|docs/postgres.md
+Services|aws-lc|Optional AWS-LC transport|Review the experimental Linux transport and its limitations.|docs/aws-lc.md
+Examples|sdeepdb|Database example|Explore the sdeepdb application, its storage model and test workflow.|apps/sdeepdb/README.md
+Examples|flate|Compression from Python|Call the Superdeep decoder from a Python program.|examples/flate/README.md
+Examples|migrate|Migrating a Python hot path|Keep the Python application and move a performance-sensitive loop into Superdeep.|examples/migrate/README.md
+Examples|pycli|A command-line jobs tool|Compare the Python CLI with its Superdeep implementation.|examples/pycli/README.md
+Examples|wasm-demo|Particle simulation|Explore the verified Drift example in WebAssembly.|examples/wasm_demo/README.md
+Examples|selfhost|Superdeep frontend|Explore the experimental frontend written in Superdeep.|selfhost/README.md
+Project|install|Installation and source builds|Install the Apple Silicon alpha and review prerequisites for source builds.|INSTALL.md
+Project|security|Security guidance|Review alpha limitations and the private reporting process.|SECURITY.md
+Project|threat-model|Threat model|Understand the trust assumptions around code, tools and build inputs.|docs/threat-model.md
+Project|changelog|Release notes|Read the changes in the Superdeep alpha.|CHANGELOG.md
+Project|contributing|Contributing|Prepare a change, run checks and follow the contribution process.|CONTRIBUTING.md
+Project|development|Compiler development|Find source files and run regression checks from the release checkout.|AGENTS.md
+Project|validation|Release validation|Review compiler tests, platform checks and evidence requirements.|bench/README.md
+Project|conduct|Code of conduct|Read the community guidelines and reporting process.|CODE_OF_CONDUCT.md
+Project|notices|Credits and notices|Review the licence and third-party attributions.|NOTICE.md
+Project|overview|Release overview|Read the project introduction and original quick start.|README.md
+Project|guide-index|Release guide index|Browse the release documentation by engineering task.|docs/README.md

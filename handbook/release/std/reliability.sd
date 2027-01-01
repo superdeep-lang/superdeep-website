@@ -1,0 +1,19 @@
+// Finite-sample estimators over uniformly selected k-subsets. They estimate
+// independent success probabilities only when the input trials justify it.
+@derive(Json)
+pub struct Estimates { trials: int, passes: int, k: int, pass_at_k: float, pass_power_k: float }
+
+fn all_of(n: int, c: int, k: int) -> float {
+    if c < k { return 0.0 }
+    var p = 1.0
+    for i in 0..k {
+        assert(n - i > 0)
+        p = p * float(c - i) / float(n - i)
+    }
+    return p
+}
+
+pub fn estimate(n: int, c: int, k: int) -> Result[Estimates, str] {
+    if c < 0 or c > n or n > 1000000 or k < 1 or k > n { return Result.Err("require 0 <= passes <= trials and 1 <= k <= trials <= 1000000") }
+    return Result.Ok(Estimates(n, c, k, 1.0 - all_of(n, n - c, k), all_of(n, c, k)))
+}

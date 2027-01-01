@@ -1,0 +1,94 @@
+// Lexical spans come from the compiler that loaded the candidate. Operate
+// on complete tokens in function bodies, never on comments or string data.
+pub struct Site {
+    function: str, line: int, column: int, operator: str,
+    start: int, end: int, before: str, after: str
+}
+
+fn replacement(t: str) -> str {
+    if t == "<" { return "<=" }
+    if t == "<=" { return "<" }
+    if t == ">" { return ">=" }
+    if t == ">=" { return ">" }
+    if t == "==" { return "!=" }
+    if t == "!=" { return "==" }
+    if t == "+" { return "-" }
+    if t == "-" { return "+" }
+    if t == "true" { return "false" }
+    if t == "false" { return "true" }
+    if t == "and" { return "or" }
+    if t == "or" { return "and" }
+    if t == "not" { return " " }
+    return ""
+}
+
+fn family(t: str) -> str {
+    if t == "==" or t == "!=" { return "equality" }
+    if t == "+" or t == "-" { return "arithmetic" }
+    if t == "true" or t == "false" or t == "not" { return "boolean" }
+    if t == "and" or t == "or" { return "condition" }
+    return "boundary"
+}
+
+fn offset(spans: Vec[int], i: int) -> int {
+    assert(i >= 0 and i < len(spans))
+    return spans[i]
+}
+
+pub fn sites(src: str, spans: Vec[int], only: str) -> Vec[Site] {
+    var out = Vec[Site]()
+    var depth = 0
+    var name = ""
+    var want_name = false
+    var line = 1
+    var base = 0
+    var pos = 0
+    var i = 0
+    while i < len(spans) {
+        assert(i >= 0 and i + 1 < len(spans))
+        let start = spans[i]
+        let end = offset(spans, i + 1)
+        assert(start >= 0 and end >= start and end <= len(src) and start >= pos)
+        for k in pos..start {
+            if src[k] == '\n' { line += 1 base = k + 1 }
+        }
+        pos = start
+        i += 2
+        let t = src[start..end]
+        if t == "fn" { want_name = true continue }
+        if want_name { name = t want_name = false continue }
+        if t == "{" { depth += 1 continue }
+        if t == "}" {
+            depth -= 1
+            if depth == 0 { name = "" }
+            continue
+        }
+        if depth < 1 or name == "" or starts_with(name, "test_") or name == "main" or (only != "" and name != only) { continue }
+        let change = replacement(t)
+        if change != "" {
+            push(inout out, Site(name, line, start - base + 1, family(t), start, end, t, change))
+        }
+        // Suppress a simple compound update without evaluating its RHS.
+        if (t == "+=" or t == "-=") and i >= 4 and i + 1 < len(spans) {
+            let left = offset(spans, i - 4)
+            let right = offset(spans, i + 1)
+            assert(left >= 0 and right >= left and right <= len(src))
+            var simple = true
+            if i + 2 < len(spans) {
+                let next = offset(spans, i + 2)
+                assert(right >= 0 and next >= right and next < len(src))
+                simple = src[next] == '}' or find(src[right..next], "\n") >= 0
+            }
+            if simple { push(inout out, Site(name, line, start - base + 1, "drop-update", left, right, src[left..right], "")) }
+        }
+    }
+    return move(out)
+}
+
+pub fn apply(src: str, site: Site) -> str {
+    let a = site.start
+    let b = site.end
+    assert(a >= 0 and b >= a and b <= len(src))
+    assert(src[a..b] == site.before)
+    return src[0..a] + site.after + src[b..len(src)]
+}

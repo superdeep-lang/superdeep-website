@@ -1,0 +1,140 @@
+// RFC 6455 framing after the HTTP upgrade. The caller owns the transport.
+// Control frames can interrupt a fragmented message without losing its state.
+import std.net
+import std.tls
+import std.json
+import std.bytes
+
+pub struct Frame { opcode: int, data: bytes }
+pub struct Stream {
+    fd: int, conn: tls.Conn, client: bool, timeout_ms: int, limit: int,
+    partial: int, fragments: Vec[u8], received_close: bool, sent_close: bool
+}
+
+pub fn tcp(fd: int, client: bool, limit: int) -> Stream {
+    return Stream(fd, tls.Conn(0), client, 0, limit, 0, Vec[u8](), false, false)
+}
+
+pub fn secure(conn: tls.Conn, client: bool, limit: int, timeout_ms: int) -> Stream {
+    return Stream(-1, conn, client, timeout_ms, limit, 0, Vec[u8](), false, false)
+}
+
+fn valid_text(data: bytes, start: int) -> bool {
+    var i = start
+    while i < len(data) {
+        let n = json.utf8_width(data, i)
+        if n <= 0 { return false }
+        i += n
+    }
+    return true
+}
+
+fn valid(op: int, data: bytes) -> bool {
+    if op == 1 { return valid_text(data, 0) }
+    if op == 2 { return true }
+    if len(data) > 125 { return false }
+    if op == 9 or op == 10 { return true }
+    if op != 8 or len(data) == 1 { return false }
+    if len(data) < 2 { return true }
+    let code = (data[0] << 8) | data[1]
+    if code < 1000 or code >= 5000 or (code >= 1016 and code < 3000) { return false }
+    return code != 1004 and code != 1005 and code != 1006 and code != 1015 and valid_text(data, 2)
+}
+
+fn mask(data: bytes, key: bytes) -> bytes {
+    var b = bytes.new(len(data))
+    for i in 0..len(data) {
+        let j = i & 3
+        if j < 0 or j >= len(key) { fail("invalid masking key") }
+        b.push_byte(data[i] ^ key[j])
+    }
+    return b.finish()
+}
+
+pub fn encode(opcode: int, data: bytes, client: bool) -> Result[bytes, str] {
+    if not valid(opcode, data) { return Result.Err("invalid WebSocket frame") }
+    let n = len(data)
+    var b = bytes.new(n + 14)
+    b.push_byte(128 + opcode)
+    let flag = if client { 128 } else { 0 }
+    if n <= 125 { b.push_byte(flag + n) }
+    else {
+        let width = if n <= 65535 { 2 } else { 8 }
+        b.push_byte(flag + if width == 2 { 126 } else { 127 })
+        for i in 0..width { b.push_byte((n >> ((width - i - 1) * 8)) & 255) }
+    }
+    if client {
+        let entropy = os_platform(9, 0, "", "", "", 0, 0)
+        if len(entropy) != 5 or entropy[0] != '+' { return Result.Err("no masking entropy") }
+        let key = entropy[1..5]
+        b.push_str(key)
+        b.push_str(mask(data, key))
+    } else { b.push_str(data) }
+    return Result.Ok(b.finish())
+}
+
+pub fn send(inout s: Stream, opcode: int, data: bytes) -> Result[int, str] {
+    if s.sent_close or (s.received_close and opcode != 8) or len(data) > s.limit { return Result.Err("closed or oversized") }
+    let wire = encode(opcode, data, s.client)?
+    if opcode == 8 { s.sent_close = true }
+    if s.fd >= 0 { return net.write(s.fd, wire) }
+    return tls.write(s.conn, wire, s.timeout_ms)
+}
+
+fn exact(s: Stream, n: int) -> Result[bytes, str] {
+    var data = Vec[u8]()
+    while len(data) < n {
+        var amount = n - len(data)
+        if amount > 65536 { amount = 65536 }
+        let got = if s.fd >= 0 { net.read(s.fd, amount) } else { tls.read(s.conn, amount, s.timeout_ms) }
+        let part = got?
+        if len(part) == 0 { return Result.Err("truncated WebSocket frame") }
+        extend_bytes(inout data, part)
+    }
+    return Result.Ok(byte_string(data))
+}
+
+pub fn recv(inout s: Stream) -> Result[Frame, str] {
+    if s.received_close { return Result.Err("WebSocket closed") }
+    while true {
+        let h = exact(s, 2)?
+        if len(h) < 2 or (h[0] & 112) != 0 or (h[1] >= 128) == s.client { return Result.Err("invalid flags or mask") }
+        let fin = h[0] >= 128
+        var op = h[0] & 15
+        var n = h[1] & 127
+        if op >= 8 {
+            if not fin or n > 125 or op > 10 { return Result.Err("invalid control frame") }
+        } else if op > 2 or (op == 0) != (s.partial != 0) { return Result.Err("invalid continuation") }
+        if n > 125 {
+            let width = if n == 126 { 2 } else { 8 }
+            let size = exact(s, width)?
+            n = 0
+            for i in 0..len(size) {
+                if i == 0 and width == 8 and size[i] >= 128 { return Result.Err("invalid length") }
+                n = (n << 8) | size[i]
+            }
+            if n < 126 or (width == 8 and n <= 65535) { return Result.Err("nonminimal length") }
+        }
+        if n > s.limit or (op < 8 and n > s.limit - len(s.fragments)) { return Result.Err("message limit") }
+        var key = ""
+        if not s.client {
+            let k = exact(s, 4)?
+            key = k
+        }
+        var data = exact(s, n)?
+        if not s.client { data = mask(data, key) }
+        if op < 8 and (not fin or op == 0) {
+            if op != 0 { s.partial = op }
+            extend_bytes(inout s.fragments, data)
+            if not fin { continue }
+            data = byte_string(s.fragments)
+            s.fragments = Vec[u8]()
+            op = s.partial
+            s.partial = 0
+        }
+        if not valid(op, data) { return Result.Err("invalid WebSocket payload") }
+        if op == 8 { s.received_close = true }
+        return Result.Ok(Frame(op, data))
+    }
+    return Result.Err("missing frame")
+}

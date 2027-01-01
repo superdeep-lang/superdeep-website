@@ -1,0 +1,30 @@
+// Raw owns the terminal until scope exit. A second concurrent owner is refused.
+pub struct Raw { raw: MutPtr }
+extern "C" fn sd31_raw() -> MutPtr;
+extern "C" fn sd31_isatty(fd: int) -> bool;
+extern "C" fn sd31_event(interrupt: bool) -> bool;
+
+pub fn isatty(fd: int) -> bool { return sd31_isatty(fd) }
+pub fn resized() -> bool { return sd31_event(false) }
+pub fn interrupted() -> bool { return sd31_event(true) }
+
+pub fn raw_mode() -> Result[Raw, str] {
+    let raw = sd31_raw()
+    if is_null(raw) { return Result.Err("cannot acquire terminal") }
+    return Result.Ok(Raw(raw))
+}
+
+fn query(op: int, ms: int, limit: int) -> Result[str, str] {
+    let r = os_platform(op, 0, "", "", "", ms, limit)
+    if len(r) < 1 or r[0] != '+' { return Result.Err("terminal operation failed") }
+    return Result.Ok(r[1..len(r)])
+}
+
+pub struct Size { rows: int, cols: int }
+pub fn size() -> Result[Size, str] {
+    let data = query(7, 0, 0)?
+    let n = parse_int(data)
+    return Result.Ok(Size(n / 65536, n % 65536))
+}
+
+pub fn read_timeout(ms: int, limit: int) -> Result[bytes, str] { return query(8, ms, limit) }

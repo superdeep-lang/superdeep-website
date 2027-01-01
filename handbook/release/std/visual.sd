@@ -1,0 +1,247 @@
+// WebDriver screenshots. Bounded 8-bit truecolour PNG with optional alpha.
+import std.bytes
+import std.flate
+
+pub struct Image { width: int, height: int, rgba: str }
+pub struct Diff { pixels: int, x: int, y: int, width: int, height: int, mask: str }
+
+fn digit(c: int) -> int {
+    if c >= 'A' and c <= 'Z' { return c - 'A' }
+    if c >= 'a' and c <= 'z' { return c - 'a' + 26 }
+    if c >= '0' and c <= '9' { return c - '0' + 52 }
+    if c == '+' { return 62 }
+    if c == '/' { return 63 }
+    return -1
+}
+
+pub fn base64(text: str) -> Result[str, str] {
+    if len(text) == 0 or len(text) > 8388608 or len(text) % 4 != 0 { return Result.Err("bad base64 length") }
+    var out = bytes.new(len(text))
+    var i = 0
+    while i < len(text) {
+        let last = i + 3
+        if i < 0 or i + 2 >= len(text) or last >= len(text) { return Result.Err("truncated base64") }
+        let a = digit(text[i])
+        let b = digit(text[i + 1])
+        let c = digit(text[i + 2])
+        let d = digit(text[last])
+        if a < 0 or b < 0 { return Result.Err("invalid base64") }
+        out.push_byte((a << 2) | (b >> 4))
+        if c < 0 {
+            if last + 1 != len(text) or text[i + 2] != '=' or text[last] != '=' or (b & 15) != 0 { return Result.Err("bad base64 padding") }
+        } else {
+            out.push_byte(((b & 15) << 4) | (c >> 2))
+            if d >= 0 { out.push_byte(((c & 3) << 6) | d) }
+            else if last + 1 != len(text) or text[last] != '=' or (c & 3) != 0 { return Result.Err("bad base64 suffix") }
+        }
+        i += 4
+    }
+    return Result.Ok(out.finish())
+}
+
+fn word(s: str, pos: int) -> int {
+    let end = pos + 4
+    if pos < 0 or end < pos or end > len(s) { return -1 }
+    var n = 0
+    for i in pos..end { n = (n << 8) | s[i] }
+    return n
+}
+
+fn adler(data: str) -> int {
+    var a = 1
+    var b = 0
+    for c in data {
+        a = (a + c) % 65521
+        b = (b + a) % 65521
+    }
+    return (b << 16) | a
+}
+
+fn unpack(data: str, size: int) -> Result[str, str] {
+    if len(data) < 7 { return Result.Err("short zlib stream") }
+    if (data[0] & 15) != 8 or data[0] > 120 or (data[1] & 32) != 0 or (data[0] * 256 + data[1]) % 31 != 0 {
+        return Result.Err("invalid zlib header")
+    }
+    let end = len(data) - 4
+    let deflate = data[2..end]
+    // Never reserve from an unchecked stream length.
+    let hint = flate.length_hint(deflate, false)?
+    if hint != size { return Result.Err("PNG scanline length mismatch") }
+    let decoded = flate.owned(deflate, false, size)?
+    let raw = byte_string(decoded)
+    if len(raw) != size or adler(raw) != word(data, end) { return Result.Err("PNG Adler mismatch") }
+    return Result.Ok(raw)
+}
+
+fn distance(n: int) -> int { return if n < 0 { -n } else { n } }
+
+fn predict(filter: int, a: int, b: int, c: int) -> int {
+    if filter == 0 { return 0 }
+    if filter == 1 { return a }
+    if filter == 2 { return b }
+    if filter == 3 { return (a + b) / 2 }
+    let pa = distance(b - c)
+    let pb = distance(a - c)
+    let pc = distance(a + b - 2 * c)
+    if pa <= pb and pa <= pc { return a }
+    return if pb <= pc { b } else { c }
+}
+
+fn prior(data: Vec[u8], index: int) -> int {
+    assert(index >= 0 and index < len(data))
+    return int(data[index])
+}
+
+fn rows(raw: str, w: int, h: int, channels: int) -> Result[Image, str] {
+    var rgba = Vec[u8]()
+    reserve(inout rgba, w * h * 4)
+    var at = 0
+    let stride = w * 4
+    for y in 0..h {
+        if at < 0 or at >= len(raw) { return Result.Err("missing filter") }
+        let filter = raw[at]
+        if filter > 4 { return Result.Err("unknown PNG filter") }
+        at += 1
+        for x in 0..w {
+            for k in 0..channels {
+                let n = len(rgba)
+                let a = if x > 0 { prior(rgba, n - 4) } else { 0 }
+                let b = if y > 0 { prior(rgba, n - stride) } else { 0 }
+                let c = if x > 0 and y > 0 { prior(rgba, n - stride - 4) } else { 0 }
+                if at < 0 or at >= len(raw) { return Result.Err("short PNG row") }
+                push(inout rgba, u8((raw[at] + predict(filter, a, b, c)) & 255))
+                at += 1
+            }
+            if channels == 3 { push(inout rgba, u8(255)) }
+        }
+    }
+    return Result.Ok(Image(w, h, byte_string(rgba)))
+}
+
+pub fn decode(png: str) -> Result[Image, str] {
+    if len(png) > 16777216 or len(png) < 33 or not starts_with(png, "\x89PNG\r\n\x1a\n") { return Result.Err("invalid PNG signature or size") }
+    var pos = 8
+    var w = 0
+    var h = 0
+    var channels = 0
+    var stream = bytes.new(0)
+    var seen = false
+    var ended = false
+    while pos < len(png) {
+        let name = pos + 4
+        let start = pos + 8
+        let size = word(png, pos)
+        let end = start + size
+        if size < 0 or name < 0 or start < name or end < start or end > len(png) or end + 4 > len(png) { return Result.Err("bad PNG chunk size") }
+        let kind = png[name..start]
+        if crc32_slice(0, png, name, end) != word(png, end) { return Result.Err("PNG CRC mismatch") }
+        if pos == 8 {
+            if kind != "IHDR" or size != 13 { return Result.Err("missing PNG header") }
+            w = word(png, start)
+            h = word(png, start + 4)
+            let mode = start + 8
+            if w < 1 or h < 1 or w > 8192 or h > 8192 or w * h > 4194304 or mode < 0 or mode + 2 >= len(png) or mode + 3 >= len(png) or mode + 4 >= len(png) { return Result.Err("unsupported PNG dimensions") }
+            if png[mode] != 8 or png[mode + 2] != 0 or png[mode + 3] != 0 or png[mode + 4] != 0 { return Result.Err("unsupported PNG encoding") }
+            if png[mode + 1] == 2 { channels = 3 }
+            else if png[mode + 1] == 6 { channels = 4 }
+            else { return Result.Err("expected RGB or RGBA") }
+        } else if kind == "IDAT" {
+            if ended { return Result.Err("noncontiguous PNG data") }
+            seen = true
+            stream.push_str(png[start..end])
+        } else if kind == "IEND" {
+            if size != 0 or end + 4 != len(png) or not seen { return Result.Err("invalid PNG end") }
+            let raw = unpack(stream.as_str(), h * (w * channels + 1))?
+            return rows(raw, w, h, channels)
+        } else {
+            if name >= len(png) or (png[name] & 32) == 0 or kind == "tRNS" or kind == "acTL" { return Result.Err("unsupported PNG chunk") }
+            if seen { ended = true }
+        }
+        pos = end + 4
+    }
+    return Result.Err("missing PNG end")
+}
+
+fn put32(inout out: bytes.Buf, n: int) {
+    for i in 0..4 { out.push_byte((n >> (24 - i * 8)) & 255) }
+}
+
+fn chunk(inout out: bytes.Buf, kind: str, data: str) {
+    put32(inout out, len(data))
+    let body = kind + data
+    out.push_str(body)
+    put32(inout out, crc32_slice(0, body, 0, len(body)))
+}
+
+// Stored DEFLATE blocks give reproducible, dependency-free diff images.
+fn compress(raw: str) -> str {
+    var out = bytes.new(len(raw) + 16)
+    out.push_str("\x78\x01")
+    var pos = 0
+    while pos >= 0 and pos < len(raw) {
+        let end = if pos + 65535 < len(raw) { pos + 65535 } else { len(raw) }
+        assert(end > pos and end <= len(raw))
+        let size = end - pos
+        out.push_byte(if end == len(raw) { 1 } else { 0 })
+        out.push_byte(size & 255)
+        out.push_byte(size >> 8)
+        out.push_byte(255 - (size & 255))
+        out.push_byte(255 - (size >> 8))
+        out.push_str(raw[pos..end])
+        pos = end
+    }
+    put32(inout out, adler(raw))
+    return out.finish()
+}
+
+fn mask_png(w: int, h: int, raw: str) -> str {
+    var out = bytes.new(len(raw) + 96)
+    out.push_str("\x89PNG\r\n\x1a\n")
+    var header = bytes.new(13)
+    put32(inout header, w)
+    put32(inout header, h)
+    header.push_str("\x08\x02\0\0\0")
+    chunk(inout out, "IHDR", header.finish())
+    chunk(inout out, "IDAT", compress(raw))
+    chunk(inout out, "IEND", "")
+    return out.finish()
+}
+
+fn changed(a: str, b: str, i: int) -> bool {
+    let end = i + 4
+    assert(i >= 0 and end > i and end <= len(a) and end <= len(b))
+    for k in i..end { if a[k] != b[k] { return true } }
+    return false
+}
+
+// Count a pixel once even if several channels differ. The rectangle is
+// zero-based, with an exclusive right and bottom edge.
+pub fn diff(a: Image, b: Image) -> Result[Diff, str] {
+    let w = a.width
+    let h = a.height
+    if w != b.width or h != b.height { return Result.Err(f"dimensions {w}x{h} vs {b.width}x{b.height}") }
+    if w <= 0 or h <= 0 or w > 8192 or h > 8192 or w * h > 4194304 or len(a.rgba) != w * h * 4 or len(b.rgba) != w * h * 4 {
+        return Result.Err("invalid image buffer")
+    }
+    if a.rgba == b.rgba { return Result.Ok(Diff(0, 0, 0, 0, 0, "")) }
+    var mask = bytes.new((w * 3 + 1) * h)
+    var left = w
+    var top = h
+    var right = 0
+    var bottom = 0
+    var pixels = 0
+    for y in 0..h {
+        mask.push_byte(0)
+        for x in 0..w {
+            if changed(a.rgba, b.rgba, (y * w + x) * 4) {
+                pixels += 1
+                if x < left { left = x }
+                if y < top { top = y }
+                if x + 1 > right { right = x + 1 }
+                bottom = y + 1
+                mask.push_str("\xff\x20\x60")
+            } else { mask.push_str("\x13\x17\x22") }
+        }
+    }
+    return Result.Ok(Diff(pixels, left, top, right - left, bottom - top, mask_png(w, h, mask.finish())))
+}

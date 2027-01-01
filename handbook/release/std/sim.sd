@@ -1,0 +1,171 @@
+// An explicit per-case provider. Files, captured output and scripted
+// responses stay in memory. There is no live fallback.
+import std.prop
+
+pub trait Clock {
+    fn now_ms(self) -> int
+    fn advance(inout self, ms: int)
+}
+pub struct Entry { key: str, value: str }
+pub struct World {
+    instant: int, rng: prop.Rng, files: Vec[Entry], replies: Vec[Entry], next: int, output: str
+}
+
+fn trace(kind: str, value: str) {
+    for c in value { if c < 32 or c > 126 { fail("controlled traces need printable ASCII") } }
+    qa_record("\x02" + kind + " " + value)
+}
+
+pub fn world(start: int, seed: int) -> World {
+    if start < 0 { fail("negative virtual time") }
+    trace("start", f"{start} {seed}")
+    return World(start, prop.seed(seed), Vec[Entry](), Vec[Entry](), 0, "")
+}
+
+impl Clock for World {
+    pub fn now_ms(self) -> int { return self.instant }
+    pub fn advance(inout self, ms: int) {
+        if ms < 0 or ms > 9223372036854775807 - self.instant { fail("invalid clock advance") }
+        self.instant += ms
+        trace("advance", to_str(ms))
+    }
+}
+
+fn entry_at(entries: Vec[Entry], i: int) -> Entry {
+    assert(i >= 0 and i < len(entries))
+    return entries[i]
+}
+impl World {
+    pub fn draw(inout self, low: int, high: int) -> int {
+        let n = prop.int_range(inout self.rng, low, high)
+        trace("draw", f"{low} {high} {n}")
+        return n
+    }
+    pub fn put(inout self, key: str, value: str) {
+        trace("put", f"{len(key)} {key} {value}")
+        push(inout self.files, Entry(key, value))
+    }
+    pub fn get(self, key: str) -> Option[str] {
+        trace("get", key)
+        var i = len(self.files)
+        while i > 0 {
+            i -= 1
+            if entry_at(self.files, i).key == key { return Option.Some(entry_at(self.files, i).value) }
+        }
+        return Option.None
+    }
+    pub fn emit(inout self, value: str) {
+        trace("emit", value)
+        self.output += value
+    }
+    pub fn respond(inout self, request: str, value: str) {
+        trace("respond", f"{len(request)} {request} {value}")
+        push(inout self.replies, Entry(request, value))
+    }
+    pub fn send(inout self, request: str) -> str {
+        if self.next >= len(self.replies) or entry_at(self.replies, self.next).key != request { fail("unexpected outbound request") }
+        trace("send", request)
+        self.next += 1
+        return entry_at(self.replies, self.next - 1).value
+    }
+    pub fn finish(self) {
+        if self.next != len(self.replies) { fail("unconsumed response") }
+    }
+}
+
+// The caller chooses an enabled event by stable ID. Time never advances
+// implicitly. Crashing the node also discards its in-flight messages.
+pub struct Event { due: int, channel: str, payload: str, live: bool }
+pub struct Scheduler {
+    now: int, events: Vec[Event], blocked: Vec[Entry], dirty: Vec[Entry], stable: Vec[Entry]
+}
+pub fn scheduler() -> Scheduler {
+    return Scheduler(0, Vec[Event](), Vec[Entry](), Vec[Entry](), Vec[Entry]())
+}
+fn latest(entries: Vec[Entry], key: str) -> Option[str] {
+    var i = len(entries)
+    while i > 0 {
+        i -= 1
+        if entries[i].key == key { return Option.Some(entries[i].value) }
+    }
+    return Option.None
+}
+
+fn event_at(events: Vec[Event], i: int) -> Event {
+    assert(i >= 0 and i < len(events))
+    return events[i]
+}
+fn cancel(inout events: Vec[Event], i: int) -> bool {
+    assert(i >= 0 and i < len(events))
+    let e = events[i]
+    events[i] = Event(e.due, e.channel, e.payload, false)
+    return e.live
+}
+impl Scheduler {
+    pub fn tick(inout self, delta: int) {
+        if delta < 0 or delta > 9223372036854775807 - self.now { fail("invalid tick") }
+        self.now += delta
+    }
+    // Empty channel denotes a local runnable task.
+    pub fn enqueue(inout self, channel: str, payload: str, delay: int) -> int {
+        if delay < 0 or delay > 9223372036854775807 - self.now { fail("invalid delay") }
+        let id = len(self.events)
+        let due = self.now + delay
+        push(inout self.events, Event(due, channel, payload, true))
+        return id
+    }
+    pub fn partition(inout self, channel: str, down: bool) {
+        if channel == "" { fail("cannot partition local tasks") }
+        push(inout self.blocked, Entry(channel, to_str(down)))
+    }
+    pub fn ready(self, id: int) -> bool {
+        if id < 0 or id >= len(self.events) { return false }
+        let e = event_at(self.events, id)
+        let state = latest(self.blocked, e.channel)
+        return e.live and e.due <= self.now and (is_None(state) or as_Some(state) != "true")
+    }
+    pub fn discard(inout self, id: int) -> bool {
+        if id < 0 or id >= len(self.events) { return false }
+        return cancel(inout self.events, id)
+    }
+    pub fn duplicate(inout self, id: int) -> int {
+        if id < 0 or id >= len(self.events) or not event_at(self.events, id).live { return -1 }
+        let e = event_at(self.events, id)
+        let next = len(self.events)
+        push(inout self.events, e)
+        return next
+    }
+    pub fn deliver(inout self, id: int) -> Option[str] {
+        if not self.ready(id) { return Option.None }
+        assert(id >= 0 and id < len(self.events))
+        let data = event_at(self.events, id).payload
+        self.discard(id)
+        return Option.Some(data)
+    }
+    pub fn write(inout self, file: str, data: str) {
+        push(inout self.dirty, Entry(file, data))
+    }
+    pub fn read(self, file: str) -> Option[str] {
+        let value = latest(self.dirty, file)
+        if is_Some(value) { return value }
+        return latest(self.stable, file)
+    }
+    // Persist only the first n bytes of a replacement to model a torn file.
+    pub fn persist(inout self, file: str, n: int) -> bool {
+        let value = self.read(file)
+        if is_None(value) { return false }
+        let data = as_Some(value)
+        if n < 0 or n > len(data) { return false }
+        push(inout self.stable, Entry(file, data[0..n]))
+        return true
+    }
+    pub fn sync(inout self, file: str) -> bool {
+        let value = self.read(file)
+        if is_None(value) { return false }
+        return self.persist(file, len(as_Some(value)))
+    }
+    pub fn crash(inout self) {
+        Vec.clear(inout self.dirty)
+        for i in 0..len(self.events) { self.discard(i) }
+    }
+}

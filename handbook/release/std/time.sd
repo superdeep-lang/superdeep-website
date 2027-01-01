@@ -1,0 +1,11 @@
+pub fn monotonic_ns() -> int { return os_clock(true) }
+pub fn unix_ms() -> int { return os_clock(false) }
+pub fn sleep_ms(ms: int) {
+    if ms < 0 { fail("negative sleep duration") }
+    os_sleep(ms)
+}
+// Zero milliseconds yields to other ready tasks.
+pub async fn async_sleep_ms(ms: int) -> Result[bool, str] {
+    if await os_async_sleep(ms) < 0 { return Result.Err("sleep cancelled or invalid") }
+    return Result.Ok(true)
+}

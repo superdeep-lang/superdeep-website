@@ -1,0 +1,176 @@
+// W3C WebDriver wire operations. Only a local, supervised driver is used.
+// Successful commands return the serialized JSON value (including null).
+import std.http
+import std.json
+import std.time
+import std.fs
+
+pub struct Session { endpoint: str, version: str, deadline: int }
+
+pub fn remaining(end: int, cap: int) -> int {
+    let left = (end - time.monotonic_ns()) / 1000000
+    return if left < cap { left } else { cap }
+}
+
+fn field(d: json.Doc, i: int, name: str) -> int {
+    let v = json.get(d, i, name)
+    return if is_Some(v) { as_Some(v) } else { -1 }
+}
+
+fn text(d: json.Doc, i: int) -> str {
+    let v = json.string(d, i)
+    return if is_Some(v) { as_Some(v) } else { "" }
+}
+
+pub fn string(data: str) -> Result[str, str] {
+    let d = json.parse(data)?
+    if is_None(json.string(d, 0)) { return Result.Err("expected WebDriver string") }
+    return Result.Ok(text(d, 0))
+}
+
+fn port(log: str) -> str {
+    let tag = "started successfully on port "
+    let found = find(log, tag)
+    if found < 0 { return "" }
+    let start = found + len(tag)
+    let end = find_byte(log, '.', start)
+    if start < 0 or end <= start or end - start > 5 { return "" }
+    let value = log[start..end]
+    for c in value { if not is_digit(c) { return "" } }
+    return value
+}
+
+fn command(url: str, method: str, body: str, ms: int) -> Result[str, str] {
+    if ms <= 0 { return Result.Err("WebDriver deadline exceeded") }
+    var h = Vec[http.Header]()
+    if method == "POST" { push(inout h, http.Header("Content-Type", "application/json")) }
+    let r = http.request(method, url, h, body, "", ms)?
+    let d = json.parse_limited(r.body, 8388608, 16384)?
+    let v = field(d, 0, "value")
+    let payload = json.raw(d, v)
+    if is_None(payload) { return Result.Err("missing WebDriver value") }
+    if r.status != 200 {
+        let kind = text(d, field(d, v, "error"))
+        let why = text(d, field(d, v, "message"))
+        return Result.Err(kind + " " + why)
+    }
+    return Result.Ok(as_Some(payload))
+}
+
+// Binary is an absolute browser path selected by the reviewed adapter.
+// Only isolated CI containers without a usable browser sandbox opt out.
+pub fn start(binary: str, isolated_ci: bool, end: int) -> Result[Session, str] {
+    if not starts_with(binary, "/") or not fs.is_file(binary) { return Result.Err("missing browser executable") }
+    let ready = time.monotonic_ns() + 6000000000
+    var base = ""
+    while remaining(ready, 1) > 0 and remaining(end, 1) > 0 {
+        if fs.is_file("service.log") {
+            let number = port(read_file("service.log"))
+            if len(number) > 0 {
+                let url = "http://127.0.0.1:" + number
+                let status = command(url + "/status", "GET", "", remaining(end, 500))
+                if is_Ok(status) {
+                    let doc = json.parse(as_Ok(status))?
+                    let ok = json.boolean(doc, field(doc, 0, "ready"))
+                    if is_Some(ok) and as_Some(ok) { base = url break }
+                }
+            }
+        }
+        time.sleep_ms(20)
+    }
+    if base == "" { return Result.Err("ChromeDriver did not announce a ready loopback port") }
+    let args = "\"--headless=new\",\"--remote-debugging-pipe\",\"--disable-background-networking\",\"--disable-sync\",\"--no-first-run\",\"--disable-dev-shm-usage\",\"--force-device-scale-factor=1\",\"--force-prefers-reduced-motion\",\"--force-color-profile=srgb\",\"--hide-scrollbars\",\"--lang=en-US\""
+    let flags = if isolated_ci { args + ",\"--no-sandbox\"" } else { args }
+    let chrome = "{\"binary\":" + json.quote(binary) + ",\"args\":[" + flags + "]}"
+    let caps = "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"chrome\",\"timeouts\":{\"pageLoad\":6000,\"script\":3000,\"implicit\":0},\"goog:chromeOptions\":" + chrome + "}}}"
+    let response = command(base + "/session", "POST", caps, remaining(end, 15000))?
+    let session = json.parse(response)?
+    let id = text(session, field(session, 0, "sessionId"))
+    let version = text(session, field(session, field(session, 0, "capabilities"), "browserVersion"))
+    if len(id) == 0 or len(version) == 0 { return Result.Err("missing session identity") }
+    return Result.Ok(Session(base + "/session/" + id, version, end))
+}
+
+pub fn send(s: Session, method: str, suffix: str, data: str) -> Result[str, str] {
+    return command(s.endpoint + suffix, method, data, remaining(s.deadline, 7000))
+}
+
+pub fn quit(s: Session) -> Result[str, str] {
+    return command(s.endpoint, "DELETE", "", 7000)
+}
+
+pub fn script(s: Session, source: str, args: str) -> Result[str, str] {
+    return send(s, "POST", "/execute/sync", "{\"script\":" + json.quote(source) + ",\"args\":[" + args + "]}")
+}
+
+pub fn element(s: Session, selector: str) -> Result[str, str] {
+    let query = "{\"using\":\"css selector\",\"value\":" + json.quote(selector) + "}"
+    let raw = send(s, "POST", "/elements", query)?
+    let d = json.parse(raw)?
+    let n = json.size(d, 0)
+    if is_None(n) or as_Some(n) == 0 { return Result.Err("no matching element") }
+    if as_Some(n) != 1 { return Result.Err("ambiguous selector") }
+    let first = json.at(d, 0, 0)
+    if is_None(first) { return Result.Err("missing element") }
+    let id = text(d, field(d, as_Some(first), "element-6066-11e4-a52e-4f735466cecf"))
+    if len(id) == 0 { return Result.Err("invalid element reference") }
+    return Result.Ok("/element/" + id)
+}
+
+pub fn press(s: Session, key: str) -> Result[str, str] {
+    let code = if key == "Tab" { "\xee\x80\x84" } else if key == "Enter" { "\xee\x80\x87" } else { key }
+    if len(code) == 0 or json.utf8_width(code, 0) != len(code) { return Result.Err("expected Tab, Enter or one key") }
+    let value = json.quote(code)
+    let events = "{\"type\":\"keyDown\",\"value\":" + value + "},{\"type\":\"keyUp\",\"value\":" + value + "}"
+    return send(s, "POST", "/actions", "{\"actions\":[{\"type\":\"key\",\"id\":\"keyboard\",\"actions\":[" + events + "]}]}")
+}
+
+pub fn viewport(s: Session, w: int, h: int) -> Result[str, str] {
+    if w < 200 or h < 200 or w > 4096 or h > 4096 or w * h > 4194304 { return Result.Err("unsupported viewport") }
+    var width = w
+    var height = h
+    var actual = ""
+    for attempt in 0..4 {
+        if attempt < 3 {
+            let rect = "{\"width\":" + to_str(width) + ",\"height\":" + to_str(height) + "}"
+            let resized = send(s, "POST", "/window/rect", rect)?
+        } else {
+            // macOS can clamp the outer window to 500px. Override only
+            // layout dimensions, then check the same inner metrics again.
+            let params = "{\"width\":" + to_str(w) + ",\"height\":" + to_str(h) + ",\"deviceScaleFactor\":1,\"mobile\":false}"
+            let override = send(s, "POST", "/goog/cdp/execute", "{\"cmd\":\"Emulation.setDeviceMetricsOverride\",\"params\":" + params + "}")?
+        }
+        let raw = script(s, "return [innerWidth,innerHeight,devicePixelRatio]", "")?
+        actual = raw
+        let d = json.parse(raw)?
+        var values = Vec[int]()
+        for i in 0..3 {
+            let at = json.at(d, 0, i)
+            if is_None(at) { return Result.Err("missing viewport coordinate") }
+            let value = json.integer(d, as_Some(at))
+            if is_None(value) { return Result.Err("noninteger viewport coordinate") }
+            push(inout values, as_Some(value))
+        }
+        if len(values) != 3 or values[2] != 1 { return Result.Err("expected device scale 1") }
+        if values[0] == w and values[1] == h { return Result.Ok(raw) }
+        if width + w > values[0] { width += w - values[0] }
+        if height + h > values[1] { height += h - values[1] }
+    }
+    return Result.Err("viewport mismatch " + actual)
+}
+
+// An already supervised geckodriver on loopback. Firefox owns its profile
+// and the W3C session is closed by the same quit operation as Chromium.
+pub fn firefox(binary: str, port: int, end: int) -> Result[Session, str] {
+    if port < 1 or port > 65535 or not starts_with(binary, "/") or not fs.is_file(binary) { return Result.Err("missing Firefox or invalid local port") }
+    let base = "http://127.0.0.1:" + to_str(port)
+    let options = "{\"binary\":" + json.quote(binary) + ",\"args\":[\"-headless\"],\"prefs\":{\"browser.shell.checkDefaultBrowser\":false,\"app.update.enabled\":false}}"
+    let caps = "{\"capabilities\":{\"alwaysMatch\":{\"browserName\":\"firefox\",\"moz:firefoxOptions\":" + options + "}}}"
+    let response = command(base + "/session", "POST", caps, remaining(end, 20000))?
+    let session = json.parse(response)?
+    let id = text(session, field(session, 0, "sessionId"))
+    let info = field(session, 0, "capabilities")
+    let version = text(session, field(session, info, "browserVersion"))
+    if id == "" or version == "" or text(session, field(session, info, "browserName")) != "firefox" { return Result.Err("unexpected browser identity") }
+    return Result.Ok(Session(base + "/session/" + id, version, end))
+}

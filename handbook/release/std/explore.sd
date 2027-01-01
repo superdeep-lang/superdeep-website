@@ -1,0 +1,284 @@
+// Exact, deterministic breadth-first search. State keys are the complete
+// canonical bytes of a model. The map resolves collisions by byte equality.
+import std.map
+import std.time
+
+pub trait Graph {
+    fn initial(self) -> str
+    fn edge(self, state: str, action: int) -> Option[str]
+    fn violation(self, state: str) -> str
+    fn target(self, state: str) -> bool
+    fn pending(self, state: str) -> bool
+}
+
+pub struct Limits { depth: int, states: int, bytes: int, ms: int }
+pub struct Policy { name: str, actions: int, require_target: bool, progress: bool, fair: int }
+
+@derive(Json)
+pub struct Report {
+    model: str, status: str, reason: str, states: int, transitions: int,
+    reached: bool, path: str, cycle: str, retained: int
+}
+
+struct Node { key: str, parent: int, action: int, depth: int, waiting: bool }
+struct Search { nodes: Vec[Node], edges: Vec[int], report: Report, start: int }
+
+fn answer(r: Report, status: str, reason: str, path: str, cycle: str) -> Report {
+    return Report(r.model, status, reason, r.states, r.transitions, r.reached, path, cycle, r.retained)
+}
+
+fn expired(start: int, ms: int) -> bool {
+    return time.monotonic_ns() - start >= ms * 1000000
+}
+
+fn at(nodes: Vec[Node], i: int) -> Node {
+    assert(i >= 0 and i < len(nodes))
+    return nodes[i]
+}
+
+fn path(nodes: Vec[Node], id: int) -> str {
+    var p = id
+    var route = ""
+    while p > 0 {
+        assert(p < len(nodes))
+        let entry = nodes[p]
+        if route != "" { route = "," + route }
+        route = to_str(entry.action) + route
+        p = entry.parent
+    }
+    return "[" + route + "]"
+}
+
+// On the pending subgraph a fair cycle either takes the designated
+// action or visits a state where it is disabled. Search from every
+// anchor, tracking that bit in the product graph. No recursion.
+fn progress(s: Search, policy: Policy, cap: Limits, strong: bool) -> Report {
+    let n = len(s.nodes)
+    let size = policy.actions
+    let fair = policy.fair
+    let r = s.report
+    let variants = if strong { 3 } else { 2 }
+    var seen = Vec[int]()
+    var queue = Vec[Node]()
+    for root in 0..n {
+        if expired(s.start, cap.ms) { return answer(r, "inconclusive", "time", "", "") }
+        if not s.nodes[root].waiting { continue }
+        if r.retained + 256 * variants * n > cap.bytes { return answer(r, "inconclusive", "memory", "", "") }
+        Vec.clear(inout seen)
+        Vec.clear(inout queue)
+        for i in 0..variants * n { push(inout seen, 0) }
+        push(inout queue, Node("", root, -1, 0, false))
+        var cursor = 0
+        while cursor < len(queue) {
+            if expired(s.start, cap.ms) { return answer(r, "inconclusive", "time", "", "") }
+            let base = queue[cursor]
+            let id = base.parent
+            let offset = id * size
+            assert(offset >= 0 and offset + size <= len(s.edges))
+            var free = fair < 0
+            if fair >= 0 {
+                let slot = offset + fair
+                assert(slot >= 0 and slot < len(s.edges))
+                free = s.edges[slot] < 0
+            }
+            var enabled = false
+            for a in 0..size {
+                let slot = offset + a
+                assert(slot >= 0 and slot < len(s.edges))
+                let dest = s.edges[slot]
+                if dest < 0 { continue }
+                enabled = true
+                assert(dest < n)
+                if not s.nodes[dest].waiting { continue }
+                // For strong fairness distinguish never enabled, enabled
+                // but never taken, and taken. Revisiting a state with a
+                // different history can complete a new fair cycle.
+                let taken = base.waiting or a == fair or (not strong and free)
+                let owed = strong and not taken and (not free or base.key != "")
+                let ok = taken or (strong and not owed)
+                let key = variants * dest + (if taken { 1 } else if owed { 2 } else { 0 })
+                assert(key >= 0 and key < len(seen))
+                if seen[key] == 1 { continue }
+                seen[key] = 1
+                if dest == root and ok {
+                    var cycle = to_str(a)
+                    var i = cursor
+                    while i > 0 {
+                        assert(i < len(queue))
+                        cycle = to_str(queue[i].action) + "," + cycle
+                        i = queue[i].depth
+                    }
+                    return answer(r, "violated", "fair-cycle", path(s.nodes, root), "[" + cycle + "]")
+                }
+                push(inout queue, Node(if owed { "owed" } else { "" }, dest, a, cursor, taken))
+            }
+            if not enabled { return answer(r, "violated", "pending-deadlock", path(s.nodes, id), "") }
+            cursor += 1
+        }
+    }
+    if expired(s.start, cap.ms) { return answer(r, "inconclusive", "time", "", "") }
+    return answer(r, "proved", "closed", "", "")
+}
+
+fn valid(c: Limits) -> bool {
+    return c.states > 0 and c.states <= 1000000 and c.depth >= 0 and c.depth <= 1000000 and c.bytes > 0 and c.ms > 0 and c.ms <= 86400000
+}
+
+pub fn exhaust[M: Graph](m: M, policy: Policy, cap: Limits) -> Report {
+    return search(m, policy, cap, false)
+}
+pub fn strong[M: Graph](m: M, policy: Policy, cap: Limits) -> Report {
+    return search(m, policy, cap, true)
+}
+fn search[M: Graph](m: M, policy: Policy, cap: Limits, strong: bool) -> Report {
+    var s = Search(Vec[Node](), Vec[int](), Report(policy.name, "", "", 0, 0, false, "", "", 0), time.monotonic_ns())
+    let width = policy.actions
+    if (strong and policy.fair < 0) or not valid(cap) or width < 1 or width > 256 or policy.name == "" or policy.fair < -1 or policy.fair >= width or (not policy.progress and policy.fair >= 0) {
+        return answer(s.report, "infrastructure", "configuration", "", "")
+    }
+    let initial = m.initial()
+    let cost = 512 + 16 * width
+    if len(initial) + cost > cap.bytes { return answer(s.report, "inconclusive", "memory", "", "") }
+    var index = map.new[str, int]()
+    map.put(inout index, initial, 0)
+    push(inout s.nodes, Node(initial, -1, -1, 0, m.pending(initial)))
+    s.report.states = 1
+    s.report.retained = cost + len(initial)
+    s.report.reached = m.target(initial)
+    let first = m.violation(initial)
+    if expired(s.start, cap.ms) { return answer(s.report, "inconclusive", "time", "", "") }
+    if first != "" { return answer(s.report, "violated", first, "[]", "") }
+    var head = 0
+    while head < len(s.nodes) {
+        let src = at(s.nodes, head)
+        for a in 0..width {
+            let next = m.edge(src.key, a)
+            if expired(s.start, cap.ms) { return answer(s.report, "inconclusive", "time", "", "") }
+            if is_None(next) {
+                push(inout s.edges, -1)
+                continue
+            }
+            s.report.transitions += 1
+            let state = as_Some(next)
+            let old = map.get(index, state)
+            if is_Some(old) {
+                push(inout s.edges, as_Some(old))
+                continue
+            }
+            if src.depth >= cap.depth { return answer(s.report, "inconclusive", "depth", "", "") }
+            if len(s.nodes) >= cap.states { return answer(s.report, "inconclusive", "states", "", "") }
+            if cost + len(state) > cap.bytes - s.report.retained { return answer(s.report, "inconclusive", "memory", "", "") }
+            let id = len(s.nodes)
+            map.put(inout index, state, id)
+            push(inout s.edges, id)
+            push(inout s.nodes, Node(state, head, a, src.depth + 1, m.pending(state)))
+            s.report.states += 1
+            s.report.retained += cost + len(state)
+            if m.target(state) { s.report.reached = true }
+            let why = m.violation(state)
+            if expired(s.start, cap.ms) { return answer(s.report, "inconclusive", "time", "", "") }
+            if why != "" { return answer(s.report, "violated", why, path(s.nodes, id), "") }
+        }
+        head += 1
+    }
+    if expired(s.start, cap.ms) { return answer(s.report, "inconclusive", "time", "", "") }
+    if policy.require_target and not s.report.reached { return answer(s.report, "violated", "unreachable", "", "") }
+    if policy.progress { return progress(s, policy, cap, strong) }
+    return answer(s.report, "proved", "closed", "", "")
+}
+
+// Real-time histories of completed calls. A spec accepts an observed
+// reply by returning the successor abstract state. None rejects it.
+pub struct Call { begin: int, finish: int, request: str, reply: str }
+pub trait Spec {
+    fn initial(self) -> str
+    fn apply(self, state: str, request: str, reply: str) -> Option[str]
+}
+
+pub fn refines[M: Spec](spec: M, trace: Vec[Call]) -> bool {
+    var state = spec.initial()
+    for call in trace {
+        if call.begin < 0 or call.finish <= call.begin { return false }
+        let dest = spec.apply(state, call.request, call.reply)
+        if is_None(dest) { return false }
+        state = as_Some(dest)
+    }
+    return true
+}
+
+pub fn linearize[M: Spec](spec: M, calls: Vec[Call], cap: Limits) -> Report {
+    var r = Report("linearizability", "", "", 0, 0, false, "", "", 0)
+    if not valid(cap) { return answer(r, "infrastructure", "configuration", "", "") }
+    if len(calls) > 60 { return answer(r, "inconclusive", "history-size", "", "") }
+    let start = time.monotonic_ns()
+    var prior = Vec[int]()
+    for entry in calls {
+        if entry.begin < 0 or entry.finish <= entry.begin { return answer(r, "infrastructure", "interval", "", "") }
+        var mask = 0
+        for j in 0..len(calls) {
+            assert(j < 60)
+            if calls[j].finish <= entry.begin { mask = mask | (1 << j) }
+        }
+        push(inout prior, mask)
+    }
+    let initial = spec.initial()
+    r.retained = len(initial) + 512 + 16 * len(calls)
+    if r.retained > cap.bytes { return answer(r, "inconclusive", "memory", "", "") }
+    var nodes = Vec[Node]()
+    var masks = Vec[int]()
+    push(inout masks, 0)
+    push(inout nodes, Node(initial, -1, -1, 0, false))
+    r.states = 1
+    var head = 0
+    while head < len(nodes) {
+        if expired(start, cap.ms) { return answer(r, "inconclusive", "time", "", "") }
+        let node = nodes[head]
+        if node.depth == len(calls) { return answer(r, "proved", "linearizable", path(nodes, head), "") }
+        assert(head < len(masks))
+        let done = masks[head]
+        for j in 0..len(calls) {
+            assert(j < len(prior) and j < 60)
+            let bit = 1 << j
+            if (done & bit) != 0 or (done & prior[j]) != prior[j] { continue }
+            r.transitions += 1
+            let move_to = spec.apply(node.key, calls[j].request, calls[j].reply)
+            if expired(start, cap.ms) { return answer(r, "inconclusive", "time", "", "") }
+            if is_None(move_to) { continue }
+            let next = as_Some(move_to)
+            if node.depth >= cap.depth { return answer(r, "inconclusive", "depth", "", "") }
+            if len(nodes) >= cap.states { return answer(r, "inconclusive", "states", "", "") }
+            if 512 + len(next) > cap.bytes - r.retained { return answer(r, "inconclusive", "memory", "", "") }
+            push(inout nodes, Node(next, head, j, node.depth + 1, false))
+            push(inout masks, done | bit)
+            r.states += 1
+            r.retained += 512 + len(next)
+        }
+        head += 1
+    }
+    return answer(r, "violated", "no-linearization", "", "")
+}
+
+// Every concrete step carries the observed abstract state. An explicitly
+// silent step must preserve it. Reject incomplete and empty traces.
+pub struct Observation { call: Call, before: str, after: str, silent: bool }
+pub fn refinement[M: Spec](spec: M, trace: Vec[Observation]) -> bool {
+    if len(trace) == 0 { return false }
+    var state = spec.initial()
+    var end = 0
+    var visible = false
+    for step in trace {
+        let c = step.call
+        if c.begin < end or c.finish <= c.begin or step.before != state { return false }
+        end = c.finish
+        if step.silent {
+            if c.request != "" or c.reply != "" { return false }
+        } else {
+            let next = spec.apply(state, c.request, c.reply)
+            if is_None(next) { return false }
+            state = as_Some(next)
+            visible = true
+        }
+        if state != step.after { return false }
+    }
+    return visible
+}

@@ -1,0 +1,22 @@
+lsp|Run the language server over standard input and output for an editor that supports the Language Server Protocol.
+doctor|Check the host toolchain. Include `--game` when the project also needs WebAssembly.
+init|Create a project in a new directory. Use `--agent` for a tool or `--game` for a browser game.
+game|Build the browser game in a generated game project.
+tools|Regenerate the interfaces for the public operations in `tools.sd`. Use `--check` to detect stale generated code without changing it.
+guide|Read the matching offline guide. Run `deep guide list` to see topics or `deep guide skill` for the agent instructions. Read [the built-in tool guide](https://superdeep-lang.org/docs/offline-tools/) or [the project skill](https://superdeep-lang.org/docs/starter-skill/).
+fetch|Fetch dependencies according to the project’s package configuration. Review the package source before fetching.
+lock|Record package identities in the lockfile. Review the changes before sharing the project.
+fmt|Format source files. Use `--check` to check formatting or `--stdout` to inspect the proposed text.
+verify|Check proof obligations and contracts. Use `--json` to inspect known facts, failures and available counterexamples.
+check|Check a program without running it. Use this during edits to find errors in types and ownership.
+run|Compile and run a trusted program. Place arguments for the program after `--`.
+build|Compile a program or library. Use `-o` to name the output file and `--release` for an optimised build.
+bind|Generate bindings so another language or a WebAssembly host can call a compiled library.
+bench|Run the named microbenchmarks. Control the sample count with `--rounds` and keep performance runs separate from tests.
+qa|Run a QA suite, check a proposed repair, evaluate mutations or collect repeated trials. Optional lines belong to the preceding command.
+test|Run test functions. Use `--filter` to select names or `--json` to report results to a tool.
+sdir|Inspect the compiler’s intermediate representation of a program.
+asm|Generate assembly to inspect code generation for the host.
+ir|Emit LLVM intermediate representation for a program or library.
+describe|Read a machine-readable description of the source file or library.
+explain|Inspect the analysis of a program, including remaining runtime checks.

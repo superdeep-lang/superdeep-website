@@ -1,0 +1,53 @@
+pub enum Option[T] { None, Some(T) }
+pub enum Result[T,E] { Ok(T), Err(E) }
+// The compiler represents this unique owner as one heap pointer.
+pub struct Box[T] { value: T }
+// All strings are length-delimited bytes. Only open_read needs a native path.
+pub fn read_file(path: str) -> str {
+    let fd = open_read(path)
+    if fd < 0 { fail("cannot open " + path) }
+    let contents = read_all(fd)
+    close(fd)
+    return contents
+}
+
+pub fn stdin() -> str { return read_all(0) }
+
+pub fn is_digit(c: int) -> bool { return c >= '0' and c <= '9' }
+
+pub fn is_space(c: int) -> bool {
+    return c == ' ' or (c >= 9 and c <= 13)
+}
+
+pub fn parse_int(s: str) -> int {
+    if len(s) == 0 { fail("empty integer") }
+    let neg = starts_with(s, "-")
+    var i = 0
+    if neg or starts_with(s, "+") { i = 1 }
+    if i == len(s) { fail("expected digits") }
+    // Accumulate negative values so the full signed range is representable.
+    var value = 0
+    var last = 7
+    if neg { last = 8 }
+    while i < len(s) {
+        let c = s[i]
+        if not is_digit(c) { fail("invalid integer") }
+        let d = c - '0'
+        if value < -922337203685477580 or (value == -922337203685477580 and d > last) {
+            fail("integer out of range")
+        }
+        value = value * 10 - d
+        i += 1
+    }
+    if neg { return value }
+    return -value
+}
+
+pub fn starts_with(s: str, prefix: str) -> bool {
+    return len(prefix) <= len(s) and s[0..len(prefix)] == prefix
+}
+
+pub fn find(s: str, needle: str) -> int {
+    if len(needle) == 0 { return 0 }
+    return find_from(s, needle, 0)
+}

@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://superdeep-lang.org/">Website</a> &nbsp;·&nbsp;
+  <a href="https://superdeep-lang.org/docs/">Documentation</a> &nbsp;·&nbsp;
   <a href="https://superdeep-lang.org/#repair-lab">Try a repair</a> &nbsp;·&nbsp;
   <a href="https://superdeep-lang.org/benchmarks/">Benchmarks</a> &nbsp;·&nbsp;
   <a href="https://superdeep-lang.org/reproduce/">Reproduce results</a>
@@ -46,6 +47,26 @@ Keep a platform at `PENDING` until its release archive is available.
 
 3. Open `docs/index.html` in your browser. The demos run locally.
 
+## Documentation
+
+Open the [documentation hub](docs/docs/index.html) for tutorials, the language
+reference, commands and standard library. [The Superdeep generator](manual.sd)
+builds the HTML, search index, chapter Markdown, [agent index](docs/llms.txt),
+[complete text](docs/llms-full.txt) and [page manifest](docs/docs/index.json)
+from the local [handbook](handbook/). Reading the chapters requires no JavaScript.
+
+Edit the lessons and catalogues in `handbook/`. The release snapshot is pinned to
+[the compiler revision](handbook/revision.txt). To refresh it from a local compiler
+checkout containing that revision, use the matching `deep` on your PATH and run
+
+```sh
+sh scripts/sync-docs.sh /path/to/superdeep
+make check
+```
+
+Normal website builds use the included snapshot. For a new release, review the
+pin, command descriptions, page catalogue, module list and coverage checks together.
+
 ## Explore the source
 
 | Start with | What it does |
@@ -54,6 +75,10 @@ Keep a platform at `PENDING` until its release archive is available.
 | [examples/cap.sd](examples/cap.sd) | Checks a function against its contract |
 | [examples/stock.sd](examples/stock.sd) | Replays two buyers ordering the last item |
 | [examples/eclipse.sd](examples/eclipse.sd) | Traces reflections over water |
+
+## Linux diagnostic study
+
+The [Linux report](docs/benchmarks/linux/index.html) shows rounded summaries for two runs of 41 workloads. The generator renders the rows and CSV from [the summary JSON](assets/linux/results.json). The data is separate from the Mac replay kit. There are no raw Linux observations in the site, and Linux release validation remains on hold.
 
 ## Check the Mac benchmarks
 

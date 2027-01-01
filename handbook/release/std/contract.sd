@@ -1,0 +1,221 @@
+// Consumer fixtures pair one literal HTTP operation with one OpenAPI 3.1
+// JSON Schema fragment. Validate the specification even for absent fields.
+import std.json
+import std.map
+import std.http
+
+pub struct Example {
+    state: str, method: str, path: str, body: str, status: int, schema: str
+}
+
+pub fn request(c: Example) -> http.Request {
+    var headers = Vec[http.Header]()
+    push(inout headers, http.Header("Content-Type", "application/json"))
+    return http.Request(c.method, c.path, move(headers), c.body)
+}
+
+pub fn unique(d: json.Doc) -> bool {
+    for i in 0..len(d.tape) {
+        if d.tape[i].kind != json.Kind.Object { continue }
+        var seen = map.new[str, bool]()
+        var k = i + 1
+        while k < d.tape[i].next {
+            let key = as_Some(json.string(d, k))
+            if map.contains(seen, key) { return false }
+            map.put(inout seen, key, true)
+            if k < 0 or k + 1 >= len(d.tape) { return false }
+            k = d.tape[k + 1].next
+        }
+    }
+    return true
+}
+
+fn field(d: json.Doc, id: int, key: str) -> int {
+    let v = json.get(d, id, key)
+    if is_None(v) { return -1 }
+    return as_Some(v)
+}
+
+fn matches_type(d: json.Doc, id: int, t: str) -> bool {
+    if id < 0 or id >= len(d.tape) { return false }
+    if t == "object" { return d.tape[id].kind == json.Kind.Object }
+    if t == "integer" { return is_Some(json.integer(d, id)) }
+    if t == "string" { return is_Some(json.string(d, id)) }
+    if t == "boolean" { return is_Some(json.boolean(d, id)) }
+    return t == "null" and json.is_null(d, id)
+}
+
+fn spec(s: json.Doc, root: int, path: str) -> str {
+    if root < 0 or root >= len(s.tape) { return path + " invalid schema" }
+    let typ = json.string(s, field(s, root, "type"))
+    if is_None(typ) { return path + " expected explicit schema type" }
+    let t = as_Some(typ)
+    if t != "integer" and t != "string" and t != "boolean" and t != "null" and t != "object" {
+        return path + " unsupported schema type " + t
+    }
+    let props = field(s, root, "properties")
+    var k = root + 1
+    while k < s.tape[root].next {
+        let key = as_Some(json.string(s, k))
+        let v = k + 1
+        if v < 0 or v >= len(s.tape) { return path + " invalid property" }
+        k = s.tape[v].next
+        if key == "type" { continue }
+        if t == "integer" and (key == "minimum" or key == "maximum") and is_Some(json.integer(s, v)) { continue }
+        if t != "object" and key == "const" and matches_type(s, v, t) { continue }
+        if t == "object" and key == "additionalProperties" and is_Some(json.boolean(s, v)) { continue }
+        if t == "object" and key == "properties" and s.tape[v].kind == json.Kind.Object {
+            var i = v + 1
+            while i < s.tape[v].next {
+                if i < 0 or i + 1 >= len(s.tape) { return path + " invalid properties" }
+                let nested = spec(s, i + 1, path + "." + as_Some(json.string(s, i)))
+                if nested != "" { return nested }
+                i = s.tape[i + 1].next
+            }
+            continue
+        }
+        if t == "object" and key == "required" and s.tape[v].kind == json.Kind.Array {
+            var seen = map.new[str, bool]()
+            for i in v + 1..s.tape[v].next {
+                let item = json.string(s, i)
+                if is_None(item) { return path + " invalid required list" }
+                let name = as_Some(item)
+                if field(s, props, name) < 0 or map.contains(seen, name) { return path + " invalid required field " + name }
+                map.put(inout seen, name, true)
+            }
+            continue
+        }
+        return path + " unsupported or invalid schema keyword " + key
+    }
+    let low = json.integer(s, field(s, root, "minimum"))
+    let high = json.integer(s, field(s, root, "maximum"))
+    if is_Some(low) and is_Some(high) and as_Some(low) > as_Some(high) { return path + " invalid bounds" }
+    return ""
+}
+
+fn check_value(s: json.Doc, root: int, d: json.Doc, id: int, path: str) -> str {
+    let t = as_Some(json.string(s, field(s, root, "type")))
+    if not matches_type(d, id, t) {
+        if json.is_null(d, id) { return path + " expected " + t + ", got null" }
+        return path + " expected " + t
+    }
+    let exact = field(s, root, "const")
+    if exact >= 0 {
+        if t == "string" {
+            if as_Some(json.string(s, exact)) != as_Some(json.string(d, id)) { return path + " string differs" }
+        } else if t == "integer" {
+            if as_Some(json.integer(s, exact)) != as_Some(json.integer(d, id)) { return path + " integer differs" }
+        } else if as_Some(json.raw(s, exact)) != as_Some(json.raw(d, id)) { return path + " value differs" }
+    }
+    if t == "integer" {
+        let n = as_Some(json.integer(d, id))
+        let low = json.integer(s, field(s, root, "minimum"))
+        let high = json.integer(s, field(s, root, "maximum"))
+        if is_Some(low) and n < as_Some(low) { return path + " below minimum" }
+        if is_Some(high) and n > as_Some(high) { return path + " above maximum" }
+    }
+    if t != "object" { return "" }
+    let required = field(s, root, "required")
+    if id < 0 or id >= len(d.tape) { return path + " invalid object" }
+    if required >= len(s.tape) { return path + " invalid required list" }
+    if required >= 0 {
+        for i in required + 1..s.tape[required].next {
+            let key = as_Some(json.string(s, i))
+            if field(d, id, key) < 0 { return "missing required " + path + "." + key }
+        }
+    }
+    let props = field(s, root, "properties")
+    let extra = json.boolean(s, field(s, root, "additionalProperties"))
+    var i = id + 1
+    while i < d.tape[id].next {
+        let key = as_Some(json.string(d, i))
+        if i < 0 or i + 1 >= len(d.tape) { return path + " invalid member" }
+        let sub = field(s, props, key)
+        if sub >= 0 {
+            let issue = check_value(s, sub, d, i + 1, path + "." + key)
+            if issue != "" { return issue }
+        } else if is_Some(extra) and not as_Some(extra) { return "unexpected " + path + "." + key }
+        i = d.tape[i + 1].next
+    }
+    return ""
+}
+
+pub fn problem(schema: str, body: str) -> str {
+    let parsed = json.parse_limited(schema, 65536, 2048)
+    if is_Err(parsed) { return "invalid or oversized schema" }
+    let s = as_Ok(move(parsed))
+    if not unique(s) { return "duplicate schema key" }
+    let issue = spec(s, 0, "$")
+    if issue != "" { return issue }
+    let data = json.parse_limited(body, 1048576, 16384)
+    if is_Err(data) { return "invalid or oversized JSON body" }
+    let d = as_Ok(move(data))
+    if not unique(d) { return "duplicate JSON key" }
+    return check_value(s, 0, d, 0, "$")
+}
+
+pub fn expect(c: Example, r: http.Response) {
+    let op = c.state + " " + c.method + " " + c.path
+    if r.status != c.status { fail(op + " expected status " + to_str(c.status) + ", got " + to_str(r.status)) }
+    if not http.unique_header(r.headers, "content-type", "application/json") { fail(op + " expected one application/json Content-Type") }
+    let issue = problem(c.schema, r.body)
+    if issue != "" { fail(op + " " + issue) }
+}
+
+// Intake for an isolated OpenAPI 3.1 Operation Object. The caller supplies
+// its method and path, which live outside the Operation Object in OpenAPI.
+// Accept exactly one JSON media type with one inline Schema Object.
+fn media(s: json.Doc, container: int) -> int {
+    let content = field(s, container, "content")
+    let json_type = field(s, content, "application/json")
+    let schema = field(s, json_type, "schema")
+    if content < 0 or content >= len(s.tape) or json_type < 0 or json_type >= len(s.tape) { return -1 }
+    if schema < 0 or s.tape[content].count != 1 or s.tape[json_type].count != 1 { return -1 }
+    return schema
+}
+
+pub fn operation(text: str, state: str, method: str, path: str, body: str, status: int) -> Result[Example, str] {
+    let parsed = json.parse_limited(text, 65536, 2048)?
+    return select_operation(parsed, state, method, path, body, status)
+}
+
+fn select_operation(parsed: json.Doc, state: str, method: str, path: str, body: str, status: int) -> Result[Example, str] {
+    if len(parsed.tape) < 1 or not unique(parsed) { return Result.Err("duplicate operation key") }
+    let name = json.string(parsed, field(parsed, 0, "operationId"))
+    let responses = field(parsed, 0, "responses")
+    let input = field(parsed, 0, "requestBody")
+    if is_None(name) or len(as_Some(name)) == 0 or responses < 0 or responses >= len(parsed.tape) or parsed.tape[responses].kind != json.Kind.Object {
+        return Result.Err("expected operationId and responses")
+    }
+    let op = as_Some(name)
+    let count = if input < 0 { 2 } else { 3 }
+    if parsed.tape[0].count != count { return Result.Err(op + " unsupported operation keyword") }
+    if input >= 0 {
+        let required = json.boolean(parsed, field(parsed, input, "required"))
+        let schema = media(parsed, input)
+        if input >= len(parsed.tape) or parsed.tape[input].count != 2 or is_None(required) or not as_Some(required) or schema < 0 {
+            return Result.Err(op + " unsupported requestBody")
+        }
+        let issue = problem(as_Some(json.raw(parsed, schema)), body)
+        if issue != "" { return Result.Err(op + " request " + issue) }
+    } else if body != "" { return Result.Err(op + " unexpected request body") }
+    var found = ""
+    var k = responses + 1
+    while k < parsed.tape[responses].next {
+        let code = as_Some(json.string(parsed, k))
+        if len(code) != 3 or code[0] < '2' or code[0] > '5' or code[1] < '0' or code[1] > '9' or code[2] < '0' or code[2] > '9' {
+            return Result.Err(op + " unsupported response status")
+        }
+        let v = k + 1
+        let schema = media(parsed, v)
+        if v < 0 or v >= len(parsed.tape) or schema < 0 or parsed.tape[v].count != 2 or is_None(json.string(parsed, field(parsed, v, "description"))) {
+            return Result.Err(op + " unsupported response " + code)
+        }
+        let issue = spec(parsed, schema, "$")
+        if issue != "" { return Result.Err(op + " response " + code + " " + issue) }
+        if code == to_str(status) { found = as_Some(json.raw(parsed, schema)) }
+        k = parsed.tape[v].next
+    }
+    if found == "" { return Result.Err(op + " missing response status " + to_str(status)) }
+    return Result.Ok(Example(state, method, path, body, status, found))
+}

@@ -1,0 +1,966 @@
+{
+  "scope": "diagnostic",
+  "platform": "Linux x86-64",
+  "os": "Debian 13",
+  "date": "2027-01-01",
+  "cpu": "Intel Xeon Platinum 8573C",
+  "cpu_quota": 4,
+  "memory_gib": 16,
+  "shared_host": true,
+  "superdeep_candidate": "0.1.0-alpha.1",
+  "superdeep_tree": "510aa8ab1a7559cfc77ab5115a8109ac10c0c72e",
+  "blood": "0.0.29",
+  "release_status": "HOLD",
+  "release_qualified_pairs": 0,
+  "pairs": 3142,
+  "complete": true,
+  "precision": "Rounded summary, four decimal places",
+  "ratio": "Blood median / Superdeep median",
+  "tail_warning": "Superdeep p95 exceeded Blood p95 by over 5% in one or both runs",
+  "metadata_exception": "Clang version or linker-location probes accepted for diagnostic analysis only",
+  "rows": [
+    {
+      "index": 1,
+      "workload": "broad/cold",
+      "description": "Cold check · 50,003 lines",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 5.7104,
+          "lo": 5.0797,
+          "hi": 6.4124
+        },
+        {
+          "window": 2,
+          "ratio": 5.0578,
+          "lo": 4.0925,
+          "hi": 5.787
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "workload": "broad/warm",
+      "description": "Warm check · 50,003 lines",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 2.7528,
+          "lo": 2.2443,
+          "hi": 3.1648
+        },
+        {
+          "window": 2,
+          "ratio": 2.9903,
+          "lo": 2.7137,
+          "hi": 3.336
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "workload": "broad/body",
+      "description": "Function body edit",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.8239,
+          "lo": 1.6585,
+          "hi": 1.9982
+        },
+        {
+          "window": 2,
+          "ratio": 1.7907,
+          "lo": 1.6239,
+          "hi": 1.9385
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "workload": "broad/signature",
+      "description": "Reject a signature error",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 11.2399,
+          "lo": 9.7392,
+          "hi": 12.962
+        },
+        {
+          "window": 2,
+          "ratio": 9.7561,
+          "lo": 8.7583,
+          "hi": 11.2059
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "workload": "broad/build",
+      "description": "Edited native build",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": true,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 3.9443,
+          "lo": 3.7011,
+          "hi": 4.5063
+        },
+        {
+          "window": 2,
+          "ratio": 3.5026,
+          "lo": 3.1926,
+          "hi": 3.7811
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "workload": "broad/test",
+      "description": "Filtered native test",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": true,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 5.6168,
+          "lo": 4.4738,
+          "hi": 6.4074
+        },
+        {
+          "window": 2,
+          "ratio": 4.8745,
+          "lo": 4.4744,
+          "hi": 5.6864
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "workload": "broad/tiny-check",
+      "description": "Tiny program · check",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 3.9689,
+          "lo": 3.4653,
+          "hi": 4.5602
+        },
+        {
+          "window": 2,
+          "ratio": 4.0239,
+          "lo": 3.5591,
+          "hi": 4.3714
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "workload": "broad/tiny-build",
+      "description": "Tiny program · build",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 2.0415,
+          "lo": 1.9559,
+          "hi": 2.1984
+        },
+        {
+          "window": 2,
+          "ratio": 2.1194,
+          "lo": 1.9213,
+          "hi": 2.3891
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "workload": "broad/routing-check",
+      "description": "Router · check",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 3.1766,
+          "lo": 2.9677,
+          "hi": 3.4522
+        },
+        {
+          "window": 2,
+          "ratio": 3.1073,
+          "lo": 2.5432,
+          "hi": 3.6898
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "workload": "broad/routing-build",
+      "description": "Router · build",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 2.0615,
+          "lo": 1.8903,
+          "hi": 2.2835
+        },
+        {
+          "window": 2,
+          "ratio": 1.8854,
+          "lo": 1.5425,
+          "hi": 2.2151
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "workload": "broad/generic-check",
+      "description": "Generics · check",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 3.5946,
+          "lo": 3.1573,
+          "hi": 4.0857
+        },
+        {
+          "window": 2,
+          "ratio": 3.9417,
+          "lo": 3.1924,
+          "hi": 4.7587
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "workload": "broad/generic-build",
+      "description": "Generics · build",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 2.0558,
+          "lo": 1.9134,
+          "hi": 2.4099
+        },
+        {
+          "window": 2,
+          "ratio": 1.999,
+          "lo": 1.5207,
+          "hi": 2.5948
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "workload": "broad/flat",
+      "description": "Flat directory",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.4528,
+          "lo": 1.3007,
+          "hi": 1.7261
+        },
+        {
+          "window": 2,
+          "ratio": 1.5084,
+          "lo": 0.8471,
+          "hi": 2.3813
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "workload": "broad/nested",
+      "description": "Nested directory",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.2045,
+          "lo": 1.0331,
+          "hi": 1.3495
+        },
+        {
+          "window": 2,
+          "ratio": 1.0948,
+          "lo": 0.9661,
+          "hi": 1.2971
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "workload": "broad/gzip",
+      "description": "Gzip",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.5954,
+          "lo": 1.407,
+          "hi": 1.7514
+        },
+        {
+          "window": 2,
+          "ratio": 1.5879,
+          "lo": 1.2332,
+          "hi": 1.9439
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "workload": "broad/default",
+      "description": "Fresh HTTPS · default",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.8274,
+          "lo": 0.7542,
+          "hi": 0.9454
+        },
+        {
+          "window": 2,
+          "ratio": 0.8379,
+          "lo": 0.6307,
+          "hi": 0.9883
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "workload": "broad/x25519",
+      "description": "Fresh HTTPS · matched",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9161,
+          "lo": 0.8112,
+          "hi": 1.0114
+        },
+        {
+          "window": 2,
+          "ratio": 0.8998,
+          "lo": 0.8181,
+          "hi": 1.1281
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "workload": "broad/raytracer",
+      "description": "Ray tracer",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.1548,
+          "lo": 1.0075,
+          "hi": 1.217
+        },
+        {
+          "window": 2,
+          "ratio": 1.0079,
+          "lo": 0.7531,
+          "hi": 1.2705
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "workload": "broad/infer",
+      "description": "Inference",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.8739,
+          "lo": 0.6992,
+          "hi": 1.0031
+        },
+        {
+          "window": 2,
+          "ratio": 0.9296,
+          "lo": 0.6525,
+          "hi": 1.0588
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "workload": "broad/web_mcp",
+      "description": "Web MCP · 1,024 items",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.192,
+          "lo": 1.0608,
+          "hi": 1.3386
+        },
+        {
+          "window": 2,
+          "ratio": 1.0117,
+          "lo": 0.8983,
+          "hi": 1.607
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "workload": "broad/tui",
+      "description": "Terminal snapshot",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.1047,
+          "lo": 0.8974,
+          "hi": 1.2855
+        },
+        {
+          "window": 2,
+          "ratio": 1.1598,
+          "lo": 0.8391,
+          "hi": 1.3671
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "workload": "broad/sdu",
+      "description": "Recursive disk usage",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.7891,
+          "lo": 1.5556,
+          "hi": 1.9834
+        },
+        {
+          "window": 2,
+          "ratio": 1.5526,
+          "lo": 1.2108,
+          "hi": 2.1378
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "workload": "focus/million",
+      "description": "Warm check · 1M lines",
+      "pairs": 122,
+      "status": "inconclusive",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9701,
+          "lo": 0.9173,
+          "hi": 1.1047
+        },
+        {
+          "window": 2,
+          "ratio": 0.9366,
+          "lo": 0.7525,
+          "hi": 1.0927
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "workload": "focus/mcp-1024",
+      "description": "Web MCP · 1,024 items",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.1643,
+          "lo": 1.0682,
+          "hi": 1.3008
+        },
+        {
+          "window": 2,
+          "ratio": 1.1729,
+          "lo": 0.9019,
+          "hi": 1.6722
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "workload": "focus/mcp-4096",
+      "description": "Web MCP · 4,096 items",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.315,
+          "lo": 1.2424,
+          "hi": 1.4233
+        },
+        {
+          "window": 2,
+          "ratio": 1.6887,
+          "lo": 1.1042,
+          "hi": 2.2116
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "workload": "focus/default",
+      "description": "Fresh HTTPS · default",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.8425,
+          "lo": 0.8082,
+          "hi": 0.9019
+        },
+        {
+          "window": 2,
+          "ratio": 0.9292,
+          "lo": 0.7487,
+          "hi": 1.0999
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "workload": "focus/matched",
+      "description": "Fresh HTTPS · matched",
+      "pairs": 122,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9474,
+          "lo": 0.8821,
+          "hi": 0.9977
+        },
+        {
+          "window": 2,
+          "ratio": 0.9788,
+          "lo": 0.7714,
+          "hi": 1.2425
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "workload": "focus/fresh-matched",
+      "description": "Fresh HTTPS · ticket control",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9183,
+          "lo": 0.8712,
+          "hi": 0.9816
+        },
+        {
+          "window": 2,
+          "ratio": 1.014,
+          "lo": 0.787,
+          "hi": 1.2339
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "workload": "focus/keep-default",
+      "description": "Persistent HTTPS · default",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9087,
+          "lo": 0.8649,
+          "hi": 0.9717
+        },
+        {
+          "window": 2,
+          "ratio": 0.9523,
+          "lo": 0.7526,
+          "hi": 1.2634
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "workload": "focus/keep-matched",
+      "description": "Persistent HTTPS · matched",
+      "pairs": 122,
+      "status": "noisy",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.9209,
+          "lo": 0.8651,
+          "hi": 0.9901
+        },
+        {
+          "window": 2,
+          "ratio": 1.0534,
+          "lo": 0.8388,
+          "hi": 1.3772
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "workload": "clients/fresh",
+      "description": "Fresh HTTPS · 8 clients",
+      "pairs": 122,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.8716,
+          "lo": 0.7818,
+          "hi": 0.988
+        },
+        {
+          "window": 2,
+          "ratio": 0.822,
+          "lo": 0.7777,
+          "hi": 0.8899
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "workload": "clients/keep",
+      "description": "Persistent HTTPS · 8 clients",
+      "pairs": 122,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.8819,
+          "lo": 0.7646,
+          "hi": 0.9713
+        },
+        {
+          "window": 2,
+          "ratio": 0.907,
+          "lo": 0.7977,
+          "hi": 1.0208
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "workload": "history/kv",
+      "description": "Key-value store",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.2749,
+          "lo": 0.9951,
+          "hi": 1.53
+        },
+        {
+          "window": 2,
+          "ratio": 1.2588,
+          "lo": 1.0742,
+          "hi": 1.4289
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "workload": "history/sql",
+      "description": "SQL",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.4653,
+          "lo": 1.3207,
+          "hi": 1.7863
+        },
+        {
+          "window": 2,
+          "ratio": 1.5256,
+          "lo": 1.2554,
+          "hi": 1.7692
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "workload": "history/regex",
+      "description": "Regex · 400,000 events",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.4559,
+          "lo": 1.2739,
+          "hi": 1.7637
+        },
+        {
+          "window": 2,
+          "ratio": 1.6623,
+          "lo": 1.3296,
+          "hi": 1.9525
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "workload": "history/hash",
+      "description": "Native hash",
+      "pairs": 62,
+      "status": "inconclusive",
+      "tail_warning": true,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.996,
+          "lo": 0.9653,
+          "hi": 1.0207
+        },
+        {
+          "window": 2,
+          "ratio": 1.015,
+          "lo": 0.9309,
+          "hi": 1.106
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "workload": "history/ml",
+      "description": "Floating-point kernel",
+      "pairs": 62,
+      "status": "Superdeep",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 2.6873,
+          "lo": 2.5751,
+          "hi": 2.7482
+        },
+        {
+          "window": 2,
+          "ratio": 2.5686,
+          "lo": 2.3174,
+          "hi": 2.7556
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "workload": "history/particles-node",
+      "description": "Particles · Node",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.0713,
+          "lo": 0.8434,
+          "hi": 1.2909
+        },
+        {
+          "window": 2,
+          "ratio": 1.0101,
+          "lo": 0.8926,
+          "hi": 1.2887
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "workload": "history/compute-node",
+      "description": "Compute · Node",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.916,
+          "lo": 0.6517,
+          "hi": 1.2393
+        },
+        {
+          "window": 2,
+          "ratio": 1.0116,
+          "lo": 0.7425,
+          "hi": 1.4765
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "workload": "history/particles-bun",
+      "description": "Particles · Bun",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 0.986,
+          "lo": 0.8937,
+          "hi": 1.0919
+        },
+        {
+          "window": 2,
+          "ratio": 0.9801,
+          "lo": 0.8806,
+          "hi": 1.0947
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "workload": "history/compute-bun",
+      "description": "Compute · Bun",
+      "pairs": 62,
+      "status": "noisy",
+      "tail_warning": false,
+      "metadata_exception": false,
+      "windows": [
+        {
+          "window": 1,
+          "ratio": 1.2312,
+          "lo": 0.8781,
+          "hi": 1.5413
+        },
+        {
+          "window": 2,
+          "ratio": 1.2595,
+          "lo": 0.9168,
+          "hi": 1.738
+        }
+      ]
+    }
+  ]
+}

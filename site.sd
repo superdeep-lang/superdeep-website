@@ -1,4 +1,5 @@
 // From this directory, put deep on PATH and run deep run site.sd --release.
+import "manual.sd"
 import std.bytes
 import std.crypto
 import std.fs
@@ -110,7 +111,7 @@ fn module_bytes(name: str) -> str {
 }
 
 // The benchmark page is usable without JavaScript. All table values come
-// from the full-precision report, with rounding only for display.
+// from the platform report. Linux provides rounded ratios only.
 fn bench_int(data: json.Doc, row: int, key: str) -> int {
     return as_Some(json.integer(data, as_Some(json.get(data, row, key))))
 }
@@ -174,12 +175,66 @@ fn bench_time(label: str, kind: str, ns: int, scale: int) -> str {
     return f"<span class='timeval {kind}'><small>{label} </small><span class='value'>{ms}</span><svg viewBox='0 0 10000 5' preserveAspectRatio='none' aria-hidden='true'><rect width='{at}' height='5'/></svg></span>"
 }
 
-fn benchmark_html(text: str, input: str) -> str {
+// Linux has two reported ratios and intervals per workload, without raw times.
+fn reported_factor(d: json.Doc, w: int, key: str) -> str {
+    let value = as_Some(json.number(d, as_Some(json.get(d, w, key))))
+    assert(value > 0.0 and value < 10000.0)
+    let v = int(value * 10000.0 + 0.5)
+    let whole = v / 10000
+    let part = v % 10000
+    let zero = if part < 10 { "000" } else if part < 100 { "00" } else if part < 1000 { "0" } else { "" }
+    return f"{whole}.{zero}{part}"
+}
+
+fn diagnostic_run(d: json.Doc, w: int, csv: bool) -> str {
+    let n = bench_int(d, w, "window")
+    let ratio = reported_factor(d, w, "ratio")
+    if csv {
+        let lo = reported_factor(d, w, "lo")
+        let hi = reported_factor(d, w, "hi")
+        return f"{ratio},{lo},{hi}"
+    }
+    return f"<span class='timeval'><small>Run {n} </small>{ratio}</span>"
+}
+
+fn diagnostic_interval(d: json.Doc, w: int) -> str {
+    let n = bench_int(d, w, "window")
+    let lo = reported_factor(d, w, "lo")
+    let hi = reported_factor(d, w, "hi")
+    return f"<p>Run {n} interval<br>{lo} to {hi}</p>"
+}
+
+fn diagnostic_csv(input: str) -> str {
+    let parsed = json.parse(input)
+    let d = as_Ok(move(parsed))
+    let rows = as_Some(json.get(d, 0, "rows"))
+    var out = bytes.new(9000)
+    out.push_str("platform,scope,release_status,workload,pairs,verdict,p95_warning,metadata_exception,run1_ratio,run1_low,run1_high,run2_ratio,run2_low,run2_high\n")
+    for i in 0..41 {
+        let row = as_Some(json.at(d, rows, i))
+        let id = bench_name(d, row, "workload")
+        let status = bench_name(d, row, "status")
+        let tail = if bench_flag(d, row, "tail_warning") { "yes" } else { "no" }
+        let probe = if bench_flag(d, row, "metadata_exception") { "yes" } else { "no" }
+        let pairs = bench_int(d, row, "pairs")
+        let wins = as_Some(json.get(d, row, "windows"))
+        let a = diagnostic_run(d, as_Some(json.at(d, wins, 0)), true)
+        let b = diagnostic_run(d, as_Some(json.at(d, wins, 1)), true)
+        out.push_str(f"Linux x86-64,diagnostic,HOLD,{id},{pairs},{status},{tail},{probe},{a},{b}\n")
+    }
+    return out.as_str()
+}
+
+fn benchmark_html(text: str, input: str, linux: bool) -> str {
     let parsed = json.parse(input)
     let d = as_Ok(move(parsed))
     assert(bench_flag(d, 0, "complete") and bench_int(d, 0, "pairs") == 3142)
     let rows = as_Some(json.get(d, 0, "rows"))
     assert(as_Some(json.size(d, rows)) == 41)
+    if linux {
+        assert(bench_name(d, 0, "scope") == "diagnostic" and bench_name(d, 0, "release_status") == "HOLD")
+        assert(bench_int(d, 0, "release_qualified_pairs") == 0)
+    }
     var table = bytes.new(80000)
     var spokes = bytes.new(8000)
     var total = 0
@@ -192,7 +247,8 @@ fn benchmark_html(text: str, input: str) -> str {
         let row = as_Some(json.at(d, rows, i))
         let num = bench_int(d, row, "index")
         let pairs = bench_int(d, row, "pairs")
-        assert(num == i + 1 and pairs == bench_int(d, row, "expected"))
+        assert(num == i + 1)
+        if not linux { assert(pairs == bench_int(d, row, "expected")) }
         assert(pairs == if num >= 23 and num <= 32 { 122 } else { 62 })
         total += pairs
         let id = bench_name(d, row, "workload")
@@ -212,26 +268,44 @@ fn benchmark_html(text: str, input: str) -> str {
         let one = as_Some(json.at(d, wins, 0))
         let two = as_Some(json.at(d, wins, 1))
         assert(bench_int(d, one, "window") == 1 and bench_int(d, two, "window") == 2)
-        assert(tail == (bench_flag(d, one, "tail_warning") or bench_flag(d, two, "tail_warning")))
-        let a = bench_int(d, one, "sd_p50_ns")
-        let b = bench_int(d, one, "blood_p50_ns")
-        let longest = if a > b { a } else { b }
         let badge = if tail { "<span class='warn'> · p95</span>" } else { "" }
         let key = if num < 10 { f"0{num}" } else { f"{num}" }
         let split = find(id, "/")
         if split < 1 or split >= len(id) { fail("missing workload group") }
         let series = id[0..split]
         table.push_str(f"<details class='timing' data-family='{group}' data-verdict='{kind}' data-task='{id}' id='task-{key}'><summary><span class='job'>{label}<small>{key} · {group} / {series}{badge}</small></span>")
-        table.push_str(bench_time("Superdeep", "local-time", a, longest))
-        table.push_str(bench_time("Blood", "rival", b, longest))
-        table.push_str(f"<span class='verdict {kind}'>{verdict}</span></summary><div class='rowdetails'><b>{id}</b><div class='run-data'>")
-        table.push_str(bench_window(d, one, pairs / 2))
-        table.push_str(bench_window(d, two, pairs / 2))
-        table.push_str("</div><small>Times show Superdeep / Blood. Ratio = Blood median ÷ Superdeep median.</small></div></details>\n")
+        if linux {
+            let probe = bench_flag(d, row, "metadata_exception")
+            assert(probe == (id == "broad/build" or id == "broad/test"))
+            table.push_str(diagnostic_run(d, one, false))
+            table.push_str(diagnostic_run(d, two, false))
+            let tag = if probe { "<small class='warn'>Metadata exception</small>" } else { "" }
+            let n = pairs / 2
+            table.push_str(f"<span class='verdict {kind}'>{verdict}{tag}</span></summary><div class='rowdetails'><b>{id}</b> · {n} pairs per run<div class='run-data'>")
+            table.push_str(diagnostic_interval(d, one))
+            table.push_str(diagnostic_interval(d, two))
+            table.push_str("</div>")
+            if probe { table.push_str("<p>Blood queried Clang metadata. The diagnostic check accepted these queries. The release check did not.</p>") }
+            if tail { table.push_str("<p>Superdeep’s p95 latency exceeded Blood’s by more than 5% in at least one run.</p>") }
+            if status == "noisy" { table.push_str("<p>The repeat control failed. Neither side receives a lead.</p>") }
+            table.push_str("</div></details>\n")
+        } else {
+            assert(tail == (bench_flag(d, one, "tail_warning") or bench_flag(d, two, "tail_warning")))
+            let a = bench_int(d, one, "sd_p50_ns")
+            let b = bench_int(d, one, "blood_p50_ns")
+            let longest = if a > b { a } else { b }
+            table.push_str(bench_time("Superdeep", "local-time", a, longest))
+            table.push_str(bench_time("Blood", "rival", b, longest))
+            table.push_str(f"<span class='verdict {kind}'>{verdict}</span></summary><div class='rowdetails'><b>{id}</b><div class='run-data'>")
+            table.push_str(bench_window(d, one, pairs / 2))
+            table.push_str(bench_window(d, two, pairs / 2))
+            table.push_str("</div><small>Times show Superdeep / Blood. Ratio = Blood median ÷ Superdeep median.</small></div></details>\n")
+        }
         let angle = thousandths(i * 360000 / 41)
         spokes.push_str(f"<g class='{kind}' transform='rotate({angle})'><path d='M0 -94V-120' stroke='currentColor' stroke-width='8' stroke-linecap='round'/><circle cy='-136' r='1.8' fill='currentColor'/></g>")
     }
     assert(total == 3142 and sd + blood + noisy + open_count == 41)
+    if linux { assert(sd == 12 and blood == 0 and noisy == 17 and open_count == 12 and warnings == 15) }
     let first = replace_all(replace_all(text, "@sd_count@", f"{sd}"), "@blood_count@", f"{blood}")
     let tally = replace_all(replace_all(first, "@noise_count@", f"{noisy}"), "@open_count@", f"{open_count}")
     let body = replace_all(tally, "@tail_count@", f"{warnings}")
@@ -243,8 +317,18 @@ fn test_benchmarks() {
     assert(milliseconds(999999) == "1.000")
     assert(bench_group(23) == "Compiler" and bench_group(25) == "MCP")
     assert(bench_group(31) == "HTTPS" and bench_group(41) == "WebAssembly")
-    let html = benchmark_html("@sd_count@/@blood_count@/@open_count@/@noise_count@/@tail_count@", read_file("assets/mac/results.json"))
+    let html = benchmark_html("@sd_count@/@blood_count@/@open_count@/@noise_count@/@tail_count@", read_file("assets/mac/results.json"), false)
     assert(html == "19/5/15/2/9")
+}
+
+fn test_linux_diagnostic() {
+    let study = read_file("assets/linux/results.json")
+    let html = benchmark_html("@sd_count@/@blood_count@/@open_count@/@noise_count@/@tail_count@ @timing_rows@", study, true)
+    assert(find(html, "12/0/12/17/15 ") == 0)
+    assert(find(html, "Metadata exception") > 0 and find(html, "history/compute-bun") > 0)
+    let csv = diagnostic_csv(study)
+    assert(find(csv, "broad/build,62,Superdeep,no,yes,") > 0)
+    assert(find(csv, "broad/cold,62,Superdeep,no,no,5.7104,5.0797,6.4124,") > 0)
 }
 
 
@@ -325,29 +409,40 @@ fn test_projects() {
     }
 }
 
+fn navigation(route: str) -> str {
+    let nav = nav_link(route, "start", "Install") + nav_link(route, "docs", "Docs") + nav_link(route, "tools", "Agent tools") + nav_link(route, "verification", "Verification") + nav_link(if route == "reproduce" or route == "linux" { "benchmarks" } else { route }, "benchmarks", "Benchmarks") + "<a href='@root@index.html#studio'>Creative coding</a>"
+    return nav
+}
+
+fn test_book() { manual.smoke() }
+
 fn page(route: str, title: str, desc: str, pin: str) {
     let home = route == "home"
-    let root = if home { "" } else { "../" }
-    let dir = if home { "" } else { route + "/" }
+    let root = if home { "" } else if route == "linux" { "../../" } else { "../" }
+    let dir = if home { "" } else if route == "linux" { "benchmarks/linux/" } else { route + "/" }
     assert(is_Ok(fs.mkdir_all("docs/" + dir)))
-    let nav = nav_link(route, "start", "Install") + nav_link(route, "language", "Language") + nav_link(route, "tools", "Agent tools") + nav_link(route, "verification", "Verification") + nav_link(if route == "reproduce" { "benchmarks" } else { route }, "benchmarks", "Benchmarks") + "<a href='@root@index.html#studio'>Creative coding</a>"
+    let nav = navigation(route)
     let perf = "<link rel='stylesheet' href='@root@benchmarks.css'>"
     let chart = "<script src='@root@benchmarks.js' defer></script>"
     let extra = if home { perf + "<script src='lab.js' defer></script><script src='film.js' defer></script>" + chart }
         else if route == "build" { "<link rel='stylesheet' href='build.css'><script src='kits.js' defer></script><script src='build.js' defer></script>" }
+        else if route == "linux" { perf + "<script src='filter.js' defer></script>" }
         else if route == "benchmarks" { perf + "<script src='../timings.js' defer></script>" + chart }
         else if route == "reproduce" { perf + "<script src='../timings.js' defer></script><script src='../recalculate.js' defer></script>" }
         else { "" }
     let header = replace_all(read_file("content/layout.html"), "@canonical@", "https://superdeep-lang.org/" + dir)
     let permitted = if route == "build" { replace_all(header, "object-src 'none'", "frame-src 'self'; object-src 'none'") } else { header }
-    let base = replace_all(permitted, "@extra@", extra)
+    let schema = "<script type='application/ld+json'>{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"Superdeep\",\"url\":\"https://superdeep-lang.org/\",\"inLanguage\":\"en\"}</script>"
+    let base = replace_all(permitted, "@extra@", if home { schema + extra } else { extra })
     let frame = replace_all(replace_all(replace_all(base, "@title@", escape(title)), "@description@", escape(desc)), "@nav@", nav)
     let template = read_file("content/" + route + ".html")
     let page_source = if home or route == "build" { replace_all(template, "@projects@", projects(home)) } else { template }
     let with_proposal = replace_all(page_source, "@proposal@", read_file("content/proposal.html"))
     let raw = replace_all(with_proposal, "@gallery@", read_file("content/gallery.html"))
     let staged = if home or route == "benchmarks" {
-        benchmark_html(replace_all(raw, "@overview@", read_file("content/overview.html")), read_file("assets/mac/results.json"))
+        benchmark_html(replace_all(raw, "@overview@", read_file("content/overview.html")), read_file("assets/mac/results.json"), false)
+    } else if route == "linux" {
+        benchmark_html(raw, read_file("assets/linux/results.json"), true)
     } else { raw }
     let first = replace_all(staged, "@first@", example("first", false))
     let quota = replace_all(first, "@quota@", example("quota", true))
@@ -382,6 +477,12 @@ fn build_benchmarks() {
     let report = read_file("assets/mac/results.json")
     save("benchmarks.js", replace_all(read_file("assets/benchmarks.js"), "@mac_results@", report))
     save("benchmarks.css", read_file("assets/benchmarks.css"))
+    let folder = "benchmarks/linux/"
+    assert(is_Ok(fs.mkdir_all("docs/" + folder)))
+    let study = read_file("assets/linux/results.json")
+    save(folder + "summary.json", study)
+    save(folder + "summary.csv", diagnostic_csv(study))
+    save(folder + "filter.js", read_file("assets/linux/filter.js"))
     let dest = "benchmarks/files/"
     save(dest + "replay.sd", code)
     var data = bytes.new(440000)
@@ -439,7 +540,6 @@ fn build_starters() {
     let guide = replace_all(read_file("content/agent.txt"), "@platforms@", platforms)
     save(dir + "agent.txt", guide)
     save(dir + "SKILL.md", read_file("build/SKILL.md"))
-    save("llms.txt", "# Superdeep\n\nAgent setup: https://superdeep-lang.org/" + dir + "agent.txt\nSkill: https://superdeep-lang.org/" + dir + "SKILL.md\nStarters: https://superdeep-lang.org/build/\n\n" + guide)
     let files = ["orbit.html", "orbit-shift.zip", "agent-tool.zip", "coding-harness.zip", "verification-harness.zip"]
     for file in files {
         save("build/" + file, read_file("build/" + file))
@@ -499,18 +599,21 @@ fn main() {
     page("tools", "Agent tools · Superdeep", "Turn a typed function into a CLI command, an MCP tool and an A2A operation.", pin)
     page("verification", "Verification and QA · Superdeep", "Check a contract, replay a failure and evaluate an agent repair with Superdeep.", pin)
     page("benchmarks", "Superdeep vs Blood · Apple Silicon benchmarks", "Inspect 41 Apple M4 Max workloads, both timing runs, repeat controls and the paired data for Superdeep 0.1.0-alpha.1 and Blood 0.0.29.", pin)
+    page("linux", "Linux x86-64 diagnostic benchmarks · Superdeep vs Blood", "Explore two runs of 41 workloads on a shared Linux host. These are preliminary measurements. Linux release validation remains on hold.", pin)
     page("reproduce", "Reproduce the Mac benchmarks · Superdeep", "Recalculate 41 benchmark results in your browser. Download the source, sample times and steps for fresh measurements on Apple Silicon.", pin)
     save("CNAME", "superdeep-lang.org\n")
     save(".nojekyll", "")
     save("robots.txt", "User-agent: *\nAllow: /\nSitemap: https://superdeep-lang.org/sitemap.xml\n")
     save("404.html", read_file("content/404.html"))
-    let routes = ["", "build/", "start/", "language/", "tools/", "verification/", "benchmarks/", "reproduce/"]
+    let routes = ["", "build/", "start/", "language/", "tools/", "verification/", "benchmarks/", "benchmarks/linux/", "reproduce/"]
     var links = bytes.new(512)
     links.push_str("<?xml version='1.0' encoding='UTF-8'?>\n<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>\n")
     for path in routes {
         links.push_str("  <url><loc>https://superdeep-lang.org/" + path + "</loc></url>\n")
     }
+    let docframe = replace_all(read_file("content/layout.html"), "@nav@", navigation("docs"))
+    links.push_str(manual.generate(docframe))
     links.push_str("</urlset>\n")
     save("sitemap.xml", links.as_str())
-    println("Built 8 pages, a 404 page, WebAssembly demos and seven project choices in docs/")
+    println("Built documentation, 9 site pages, a 404 page, WebAssembly demos and seven project choices in docs/")
 }

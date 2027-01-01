@@ -1,0 +1,128 @@
+// Dense entries in insertion order. Zero is the empty bucket, so slots
+// store one-based indices and never expose pointers into growable storage.
+pub struct Map[K,V] { keys: Vec[K], values: Vec[V], slots: Vec[int] }
+
+pub fn new[K,V]() -> Map[K,V] {
+    return Map[K,V](Vec[K](), Vec[V](), Vec[int]())
+}
+
+fn locate[K,V](m: Map[K,V], key: K) -> int {
+    assert(len(m.slots) > 0)
+    let mask = len(m.slots) - 1
+    var slot = hash(key) & mask
+    while m.slots[slot] != 0 {
+        let i = m.slots[slot] - 1
+        assert(i >= 0 and i < len(m.keys))
+        if m.keys[i] == key { break }
+        slot = (slot + 1) & mask
+    }
+    return slot
+}
+
+fn grow[K,V](inout m: Map[K,V]) {
+    var cap = len(m.slots) * 2
+    if cap < 16 { cap = 16 }
+    m.slots = directory[K](m.keys, cap)
+}
+
+fn directory[K](keys: Vec[K], cap: int) -> Vec[int] {
+    var slots = Vec[int]()
+    for i in 0..cap { push(inout slots, 0) }
+    assert(len(slots) > 0)
+    let mask = len(slots) - 1
+    for i in 0..len(keys) {
+        var slot = hash(keys[i]) & mask
+        while slots[slot] != 0 { slot = (slot + 1) & mask }
+        slots[slot] = i + 1
+    }
+    return move(slots)
+}
+
+pub fn put[K,V](inout m: Map[K,V], key: K, move value: V) {
+    exchange[K,V](inout m, key, move(value))
+}
+
+fn bucket(slots: Vec[int], slot: int) -> int {
+    assert(slot >= 0 and slot < len(slots))
+    return slots[slot]
+}
+
+fn occupy(inout slots: Vec[int], slot: int, value: int) {
+    assert(slot >= 0 and slot < len(slots))
+    slots[slot] = value
+}
+
+fn exchange_value[V](inout values: Vec[V], index: int, move value: V) -> V {
+    assert(index >= 0 and index < len(values))
+    return replace_at(inout values, index, move(value))
+}
+
+// Return the old value by transfer, including move-only values.
+pub fn exchange[K,V](inout m: Map[K,V], key: K, move value: V) -> Option[V] {
+    if len(m.keys) * 4 >= len(m.slots) * 3 { grow[K,V](inout m) }
+    let slot = locate[K,V](m, key)
+    let found = bucket(m.slots, slot)
+    if found == 0 {
+        push(inout m.keys, key)
+        push(inout m.values, move(value))
+        let entry = len(m.keys)
+        occupy(inout m.slots, slot, entry)
+        return Option[V].None
+    }
+    return Option[V].Some(exchange_value[V](inout m.values, found - 1, move(value)))
+}
+
+pub fn get[K,V](m: Map[K,V], key: K) -> Option[V] {
+    if len(m.slots) != 0 {
+        let slot = locate[K,V](m, key)
+        let found = bucket(m.slots, slot)
+        if found != 0 {
+            let i = found - 1
+            assert(i >= 0 and i < len(m.values))
+            return Option[V].Some(m.values[i])
+        }
+    }
+    return Option[V].None
+}
+
+pub fn key_at[K,V](m: Map[K,V], i: int) -> K { return m.keys[i] }
+pub fn value_at[K,V](m: Map[K,V], i: int) -> V { return m.values[i] }
+
+pub fn contains[K,V](m: Map[K,V], key: K) -> bool {
+    if len(m.slots) == 0 { return false }
+    let i = locate[K,V](m, key)
+    return bucket(m.slots, i) != 0
+}
+
+fn extract[T](inout data: Vec[T], i: int) -> T {
+    assert(i >= 0 and i < len(data))
+    return Vec.remove(inout data, i)
+}
+
+// Removing an entry preserves insertion order. Rebuild the one-based
+// directory because a shift changes the index of every later entry.
+pub fn remove[K, V](inout m: Map[K, V], key: K) -> Option[V] {
+    if len(m.slots) == 0 { return Option[V].None }
+    let slot = locate(m, key)
+    let index = bucket(m.slots, slot) - 1
+    if index < 0 { return Option[V].None }
+    extract(inout m.keys, index)
+    let value = extract(inout m.values, index)
+    m.slots = directory(m.keys, len(m.slots))
+    return Option[V].Some(move(value))
+}
+
+pub fn clear[K, V](inout m: Map[K, V]) {
+    Vec.clear(inout m.keys)
+    Vec.clear(inout m.values)
+    Vec.clear(inout m.slots)
+}
+
+pub fn count[K, V](m: Map[K, V]) -> int { return len(m) }
+
+pub fn keys[K, V](m: Map[K, V]) -> Vec[K] {
+    var out = Vec[K]()
+    reserve(inout out, len(m.keys))
+    for key in m.keys { push(inout out, key) }
+    return move(out)
+}

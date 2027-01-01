@@ -1,0 +1,201 @@
+// Device children retain their parent. Dispatch is synchronous. Only the
+// driver sees mapped pointers. Native shader binaries must be trusted.
+import std.thread
+import std.simd
+import std.math
+
+pub struct Device { raw: MutPtr }
+pub struct Kernel { raw: MutPtr }
+pub struct F32Buffer { raw: MutPtr }
+pub struct U32Buffer { raw: MutPtr }
+
+@link_framework("Metal", "macos")
+extern "C" fn sd31_gpu_open(kind: int) -> MutPtr;
+extern "C" fn sd31_gpu_info(d: MutPtr, field: int) -> int;
+extern "C" fn sd31_gpu_alloc(d: MutPtr, n: int) -> MutPtr;
+extern "C" fn sd31_gpu_len(b: MutPtr) -> int;
+extern "C" fn sd31_gpu_put_f32(b: MutPtr, offset: int, src: Vec[f32]) -> bool;
+extern "C" fn sd31_gpu_put_u32(b: MutPtr, offset: int, src: Vec[u32]) -> bool;
+extern "C" fn sd31_gpu_get_f32(b: MutPtr, offset: int, inout dst: Vec[f32]) -> bool;
+extern "C" fn sd31_gpu_get_u32(b: MutPtr, offset: int, inout dst: Vec[u32]) -> bool;
+extern "C" fn sd31_gpu_kernel(d: MutPtr, code: bytes) -> MutPtr;
+extern "C" fn sd31_gpu_run(k: MutPtr, a: MutPtr, b: MutPtr, c: MutPtr, n: int, op: int, cols: int, inner: int, scale: f32, bias: f32, quadratic: f32, mask: u32) -> int;
+
+pub fn open(name: str) -> Result[Device, str] {
+    var kind = -1
+    if name == "metal" { kind = 1 }
+    else if name == "vulkan" { kind = 2 }
+    else if name == "cpu" { kind = 0 }
+    else if name != "auto" { return Result.Err("unknown backend") }
+    let d = sd31_gpu_open(kind)
+    if is_null(d) { return Result.Err("backend unavailable") }
+    return Result.Ok(Device(d))
+}
+
+pub fn backend_name(d: Device) -> str {
+    let v = sd31_gpu_info(d.raw, -1)
+    if v == 1 { return "metal" }
+    if v == 2 { return "vulkan" }
+    return "cpu"
+}
+
+pub fn device_name(d: Device) -> str {
+    var s = Vec[u8]()
+    for i in 0..256 {
+        let c = sd31_gpu_info(d.raw, i)
+        if c == 0 { break }
+        push(inout s, u8(c))
+    }
+    return byte_string(s)
+}
+pub fn is_hardware_gpu(d: Device) -> bool { return sd31_gpu_info(d.raw, -2) != 0 }
+pub fn close[T](move owner: T) {}
+
+pub fn kernel(d: Device, code: bytes) -> Result[Kernel, str] {
+    let k = sd31_gpu_kernel(d.raw, code)
+    if is_null(k) { return Result.Err("kernel unavailable") }
+    return Result.Ok(Kernel(k))
+}
+
+pub fn alloc_f32(d: Device, n: int) -> Result[F32Buffer, str] {
+    let p = sd31_gpu_alloc(d.raw, n)
+    if is_null(p) { return Result.Err("invalid size or allocation failure") }
+    return Result.Ok(F32Buffer(p))
+}
+impl F32Buffer {
+    pub fn len(self) -> int { return sd31_gpu_len(self.raw) }
+    pub fn upload(inout self, offset: int, src: Vec[f32]) -> bool {
+        return sd31_gpu_put_f32(self.raw, offset, src)
+    }
+    pub fn download(self, offset: int, n: int) -> Result[Vec[f32], str] {
+        if offset < 0 or offset > self.len() or n < 0 or n > self.len() - offset {
+            return Result.Err("buffer range")
+        }
+        var data = Vec[f32]()
+        resize(inout data, n)
+        if not sd31_gpu_get_f32(self.raw, offset, inout data) { return Result.Err("download failed") }
+        return Result.Ok(move data)
+    }
+}
+
+pub fn alloc_u32(d: Device, n: int) -> Result[U32Buffer, str] {
+    let p = sd31_gpu_alloc(d.raw, n)
+    if is_null(p) { return Result.Err("invalid size or allocation failure") }
+    return Result.Ok(U32Buffer(p))
+}
+impl U32Buffer {
+    pub fn len(self) -> int { return sd31_gpu_len(self.raw) }
+    pub fn upload(inout self, offset: int, src: Vec[u32]) -> bool {
+        return sd31_gpu_put_u32(self.raw, offset, src)
+    }
+    pub fn download(self, offset: int, n: int) -> Result[Vec[u32], str] {
+        if offset < 0 or offset > self.len() or n < 0 or n > self.len() - offset {
+            return Result.Err("buffer range")
+        }
+        var data = Vec[u32]()
+        resize(inout data, n)
+        if not sd31_gpu_get_u32(self.raw, offset, inout data) { return Result.Err("download failed") }
+        return Result.Ok(move data)
+    }
+}
+
+// Partition by output index. Workers never share writable storage.
+verified fn shard(a: Vec[f32], b: Vec[f32], start: int, n: int, op: int, cols: int, inner: int, scale: f32, bias: f32, quadratic: f32) -> Vec[f32] {
+    var out = Vec[f32]()
+    resize(inout out, n)
+    let s = f32x8.splat(scale)
+    var i = 0
+    while i < len(out) {
+        let j = start + i
+        if op == 1 and cols > 0 {
+            var value = f32(0)
+            for t in 0..inner {
+                let x = j / cols * inner + t
+                let y = t * cols + j % cols
+                if x >= 0 and x < len(a) and y >= 0 and y < len(b) {
+                    value = math.fma(a[x], b[y], value)
+                }
+            }
+            if i >= 0 and i < len(out) { out[i] = value }
+        } else if j >= 0 and j <= len(a) - 8 and j <= len(b) - 8 and i >= 0 and i <= len(out) - 8 {
+            let x = f32x8.load(a, j)
+            let y = f32x8.load(b, j)
+            var v = simd.fma(s, x, y)
+            if op == 2 {
+                v = simd.select(y > f32x8.splat(f32(0)), -x - simd.sqrt(y), f32x8.splat(f32(-1)))
+            } else if op == 3 {
+                v = simd.fma(simd.fma(f32x8.splat(quadratic), x, s), x, f32x8.splat(bias))
+            }
+            simd.store(inout out, i, v)
+            i += 7
+        } else if j >= 0 and j < len(a) and j < len(b) and i >= 0 and i < len(out) {
+            let x = a[j]
+            let y = b[j]
+            var v = math.fma(scale, x, y)
+            if op == 2 {
+                v = f32(-1)
+                if y > f32(0) { v = -x - math.sqrt(y) }
+            } else if op == 3 {
+                v = math.fma(math.fma(quadratic, x, scale), x, bias)
+            }
+            out[i] = v
+        }
+        i += 1
+    }
+    return move out
+}
+
+fn dispatch(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, n: int, op: int, cols: int, inner: int, scale: f32, bias: f32, quadratic: f32) -> bool {
+    let status = sd31_gpu_run(k.raw, a.raw, b.raw, c.raw, n, op, cols, inner, scale, bias, quadratic, u32(0))
+    if status != 0 { return status == 1 }
+    let mid = n / 2
+    let x = as_Ok(a.download(0, a.len()))
+    let y = as_Ok(b.download(0, b.len()))
+    let half = mid
+    let mode = op
+    let width = cols
+    let dim = inner
+    let s = scale
+    let t = bias
+    let q = quadratic
+    let worker = thread.spawn(move || -> Vec[f32] {
+        return shard(x, y, 0, half, mode, width, dim, s, t, q)
+    })
+    let right = shard(as_Ok(a.download(0, a.len())), as_Ok(b.download(0, b.len())), mid, n - mid, op, cols, inner, scale, bias, quadratic)
+    let left = thread.join(move worker)
+    return c.upload(0, left) and c.upload(mid, right)
+}
+
+pub fn saxpy(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, n: int, scale: f32) -> bool {
+    return dispatch(k, a, b, inout c, n, 0, 0, 0, scale, f32(0), f32(0))
+}
+pub fn matmul_f32(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, rows: int, cols: int, inner: int) -> bool {
+    if rows < 1 or cols < 1 or rows > c.len() / cols { return false }
+    return dispatch(k, a, b, inout c, rows * cols, 1, cols, inner, f32(0), f32(0), f32(0))
+}
+pub fn raytrace_tile(k: Kernel, half_dot: F32Buffer, disc: F32Buffer, inout c: F32Buffer, n: int) -> bool {
+    return dispatch(k, half_dot, disc, inout c, n, 2, 0, 0, f32(0), f32(0), f32(0))
+}
+pub fn polynomial(k: Kernel, a: F32Buffer, inout c: F32Buffer, n: int, q: f32, s: f32, bias: f32) -> bool {
+    return dispatch(k, a, a, inout c, n, 3, 0, 0, s, bias, q)
+}
+// Supply an ordinary Superdeep function as the CPU implementation of
+// the native entry point. Select an empty kernel on the CPU device.
+pub fn custom(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, n: int, cpu: fn(f32, f32) -> f32) -> bool {
+    let status = sd31_gpu_run(k.raw, a.raw, b.raw, c.raw, n, 5, 0, 0, f32(0), f32(0), f32(0), u32(0))
+    if status != 0 { return status == 1 }
+    var x = as_Ok(a.download(0, n))
+    let y = as_Ok(b.download(0, n))
+    if len(x) != len(y) { return false }
+    for i in 0..len(x) {
+        if i < len(y) { x[i] = cpu(x[i], y[i]) }
+    }
+    return c.upload(0, x)
+}
+pub fn xor_mask(k: Kernel, a: U32Buffer, inout c: U32Buffer, n: int, mask: u32) -> bool {
+    let status = sd31_gpu_run(k.raw, a.raw, a.raw, c.raw, n, 4, 0, 0, f32(0), f32(0), f32(0), mask)
+    if status != 0 { return status == 1 }
+    var words = as_Ok(a.download(0, n))
+    for i in 0..len(words) { words[i] = words[i] ^ mask }
+    return c.upload(0, words)
+}

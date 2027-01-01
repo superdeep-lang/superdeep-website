@@ -1,0 +1,176 @@
+// Single local principal, one writer per private state directory.
+// Opaque handles are never interpreted as paths.
+import std.fs
+import std.io
+import std.time
+import std.crypto
+import std.toolkit
+import std.json
+import std.env
+
+pub fn key(data: str) -> str { return crypto.sha256_hex(data) }
+pub fn fresh() -> str { return key(as_Ok(crypto.random_bytes(32))) }
+pub fn valid(id: str) -> bool {
+    if len(id) != 64 { return false }
+    for i in 0..len(id) {
+        let c = id[i]
+        if not is_digit(c) and (c < 'a' or c > 'f') { return false }
+    }
+    return true
+}
+fn dir() -> str {
+    let d = env.get("SDEEP_STATE_DIR")
+    if is_Some(d) { return as_Some(d) }
+    return ".superdeep-jobs"
+}
+fn ready() -> Result[str, str] {
+    let d = dir()
+    if not fs.exists(d) {
+        let created = fs.mkdir(d)?
+        let restricted = fs.chmod(d, 448)?
+    }
+    let meta = fs.lstat(d)?
+    if not meta.is_dir or meta.is_symlink or (meta.mode & 63) != 0 { return Result.Err("expected a private task directory") }
+    return Result.Ok(d)
+}
+pub fn load(id: str) -> Result[str, str] {
+    if not valid(id) { return Result.Err("invalid task id") }
+    let d = ready()?
+    let path = d + "/" + id
+    let m = fs.lstat(path)?
+    if not m.is_file or m.is_symlink or m.size > 1048576 { return Result.Err("bad task record") }
+    let fd = io.open(path)?
+    let data = io.read(fd, 1048577)
+    io.finish(fd)
+    let body = data?
+    if len(body) != m.size or not toolkit.obj(body) { return Result.Err("incomplete task record") }
+    return Result.Ok(body)
+}
+pub fn save(id: str, body: str, create: bool) -> Result[bool, str] {
+    if not valid(id) or not toolkit.obj(body) { return Result.Err("invalid task record") }
+    let d = ready()?
+    let path = d + "/" + id
+    if create {
+        let w = fs.create_sync(path, body)?
+    } else {
+        let tmp = d + "/pending-" + fresh()
+        let w = fs.create_sync(tmp, body)?
+        let renamed = fs.rename(tmp, path)?
+    }
+    let flushed = fs.sync_dir(d)?
+    return Result.Ok(true)
+}
+pub fn keys() -> Result[Vec[str], str] {
+    let d = ready()?
+    let items = fs.list_dir(d)?
+    if len(items) > 4096 { return Result.Err("task directory limit") }
+    var ids = Vec[str]()
+    for name in items { if valid(name) { push(inout ids, name) } }
+    return Result.Ok(move(ids))
+}
+
+fn pad(n: int) -> str {
+    if n < 10 { return "0" + to_str(n) }
+    return to_str(n)
+}
+// Convert Unix milliseconds to a UTC Gregorian calendar timestamp.
+pub fn stamp(ms: int) -> str {
+    let z = ms / 86400000 + 719468
+    let era = z / 146097
+    let doe = z - era * 146097
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let day = doy - (153 * mp + 2) / 5 + 1
+    let month = if mp < 10 { mp + 3 } else { mp - 9 }
+    let year = yoe + era * 400 + if month <= 2 { 1 } else { 0 }
+    return to_str(year) + "-" + pad(month) + "-" + pad(day) + "T" + pad(ms / 3600000 % 24) + ":" + pad(ms / 60000 % 60) + ":" + pad(ms / 1000 % 60) + "." + to_str(ms / 100 % 10) + pad(ms % 100) + "Z"
+}
+pub fn now() -> str { return stamp(time.unix_ms()) }
+
+pub fn record(kit: toolkit.Kit, protocol: str, fingerprint: str, body: str) -> str {
+    return "{\"revision\":" + json.quote(kit.revision) + ",\"protocol\":" + json.quote(protocol) + ",\"fingerprint\":" + json.quote(fingerprint) + ",\"body\":" + body + "}"
+}
+pub fn lookup(kit: toolkit.Kit, protocol: str, id: str) -> Result[str, str] {
+    let item = load(id)?
+    if toolkit.string(item, "revision") != kit.revision or toolkit.string(item, "protocol") != protocol {
+        return Result.Err("task not available")
+    }
+    return Result.Ok(item)
+}
+pub fn rpc(id: str, result: str) -> str {
+    return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + result + "}"
+}
+pub fn problem(id: str, code: int, message: str) -> str {
+    return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":" + to_str(code) + ",\"message\":" + json.quote(message) + "}}"
+}
+pub fn request_id(d: json.Doc) -> str {
+    let i = toolkit.field(d, "id")
+    let id = toolkit.raw(d, "id")
+    if len(id) > 1024 or (is_None(json.integer(d, i)) and is_None(json.string(d, i))) { return "" }
+    return id
+}
+
+// Local replay window for the poll delivery mode. Keep data out of events.
+fn journal(kit: toolkit.Kit) -> str { return key("events:" + kit.revision) }
+fn history(kit: toolkit.Kit) -> Result[json.Doc, str] {
+    let saved = load(journal(kit))
+    if is_Err(saved) { return json.parse("[]") }
+    let doc = json.parse(toolkit.get(as_Ok(saved), "events"))?
+    let kind = json.kind(doc, 0)
+    if is_None(kind) or as_Some(kind) != json.Kind.Array or as_Some(json.size(doc, 0)) > 128 { return Result.Err("invalid task history") }
+    return Result.Ok(move(doc))
+}
+pub fn publish(kit: toolkit.Kit, id: str, status: str) -> Result[bool, str] {
+    let doc = history(kit)?
+    let n = as_Some(json.size(doc, 0))
+    var rows = ""
+    for i in 0..n {
+        if i > n - 128 { rows += as_Some(json.raw(doc, as_Some(json.at(doc, 0, i)))) + "," }
+    }
+    let cursor = json.quote(fresh())
+    let event = "{\"eventId\":" + cursor + ",\"cursor\":" + cursor + ",\"name\":\"task.changed\",\"timestamp\":" + json.quote(now()) + ",\"data\":{\"taskId\":" + json.quote(id) + ",\"status\":" + json.quote(status) + "}}"
+    return save(journal(kit), "{\"events\":[" + rows + event + "]}", false)
+}
+pub fn poll(kit: toolkit.Kit, params: str) -> Result[str, str] {
+    if toolkit.string(params, "name") != "task.changed" { return Result.Err("unknown event") }
+    let a = toolkit.get(params, "arguments")
+    if a != "" and a != "{}" { return Result.Err("unexpected event arguments") }
+    let p = json.parse(params)?
+    var limit = 64
+    if toolkit.field(p, "maxEvents") >= 0 {
+        let size = json.integer(p, toolkit.field(p, "maxEvents"))
+        if is_None(size) or as_Some(size) < 1 { return Result.Err("invalid event limit") }
+        limit = as_Some(size)
+    }
+    let cursor = toolkit.string(params, "cursor")
+    let h = history(kit)?
+    let count = as_Some(json.size(h, 0))
+    var first = 0
+    let start = journal(kit)
+    var lost = cursor != "" and (cursor != start or count >= 128)
+    for i in 0..count {
+        let row = as_Some(json.raw(h, as_Some(json.at(h, 0, i))))
+        if toolkit.string(row, "cursor") == cursor { first = i + 1 lost = false }
+    }
+    var out = ""
+    var next_cursor = if count == 0 { json.quote(start) } else { json.quote(cursor) }
+    if toolkit.get(params, "cursor") == "null" {
+        first = count
+        if count > 0 {
+            let last = as_Some(json.raw(h, as_Some(json.at(h, 0, count - 1))))
+            next_cursor = toolkit.get(last, "cursor")
+        }
+    }
+    var more = false
+    for i in first..count {
+        if i - first >= limit { more = true break }
+        let row = as_Some(json.raw(h, as_Some(json.at(h, 0, i))))
+        if out != "" { out += "," }
+        out += row
+        next_cursor = toolkit.get(row, "cursor")
+    }
+    let truncated = if lost { "true" } else { "false" }
+    let has_more = if more { "true" } else { "false" }
+    return Result.Ok("\"events\":[" + out + "],\"cursor\":" + next_cursor + ",\"hasMore\":" + has_more + ",\"truncated\":" + truncated + ",\"nextPollMs\":500")
+}

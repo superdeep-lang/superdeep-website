@@ -1,0 +1,192 @@
+// Explicit close, single operation at a time per handle. Empty ca_file uses
+// OpenSSL's default trust store. Plain TCP is an explicit HTTP-only choice.
+pub struct Conn { id: int }
+pub struct Listener { id: int }
+
+fn call(op: int, id: int, a: str, b: str, c: str, count: int, ms: int) -> Result[str, str] {
+    let result = os_transport(op, id, a, b, c, count, ms)
+    if len(result) < 1 { return Result.Err("transport allocation failed") }
+    let payload = result[1..len(result)]
+    if result[0] != '+' { return Result.Err(payload) }
+    return Result.Ok(payload)
+}
+
+pub fn connect(host: str, port: int, server_name: str, ca_file: str, timeout_ms: int) -> Result[Conn, str] {
+    let id = call(0, 0, host, server_name, ca_file, port, timeout_ms)?
+    return Result.Ok(Conn(parse_int(id)))
+}
+
+pub fn connect_plain(host: str, port: int, timeout_ms: int) -> Result[Conn, str] {
+    let id = call(7, 0, host, "", "", port, timeout_ms)?
+    return Result.Ok(Conn(parse_int(id)))
+}
+
+pub fn listen_tls(host: str, port: int, cert_file: str, key_file: str) -> Result[Listener, str] {
+    let id = call(1, 0, host, cert_file, key_file, port, 1)?
+    return Result.Ok(Listener(parse_int(id)))
+}
+
+pub fn port(listener: Listener) -> Result[int, str] {
+    let value = call(6, listener.id, "", "", "", 0, 1)?
+    return Result.Ok(parse_int(value))
+}
+
+pub fn accept_tls(listener: Listener, timeout_ms: int) -> Result[Conn, str] {
+    let id = call(2, listener.id, "", "", "", 0, timeout_ms)?
+    return Result.Ok(Conn(parse_int(id)))
+}
+
+pub fn read(conn: Conn, limit: int, timeout_ms: int) -> Result[str, str] {
+    return call(3, conn.id, "", "", "", limit, timeout_ms)
+}
+
+pub fn write(conn: Conn, data: bytes, timeout_ms: int) -> Result[int, str] {
+    let count = call(4, conn.id, data, "", "", 0, timeout_ms)?
+    return Result.Ok(parse_int(count))
+}
+
+pub fn version(conn: Conn) -> Result[str, str] {
+    return call(8, conn.id, "", "", "", 0, 1)
+}
+
+pub fn close(conn: Conn) -> Result[bool, str] {
+    let closed = call(5, conn.id, "", "", "", 0, 1)?
+    return Result.Ok(true)
+}
+
+pub fn close_listener(listener: Listener) -> Result[bool, str] {
+    let closed = call(9, listener.id, "", "", "", 0, 1)?
+    return Result.Ok(true)
+}
+
+// An explicit lifetime for a trust configuration. Close and recreate the
+// client to rotate CAs. Connections never share sessions or peer names.
+pub struct Client { id: int }
+
+pub fn client(ca_file: str) -> Result[Client, str] {
+    let id = call(10, 0, "", "", ca_file, 0, 1)?
+    return Result.Ok(Client(parse_int(id)))
+}
+
+pub fn connect_with(config: Client, host: str, port: int, server_name: str, timeout_ms: int) -> Result[Conn, str] {
+    let id = call(11, config.id, host, server_name, "", port, timeout_ms)?
+    return Result.Ok(Conn(parse_int(id)))
+}
+
+pub fn close_client(config: Client) -> Result[bool, str] {
+    let closed = call(12, config.id, "", "", "", 0, 1)?
+    return Result.Ok(true)
+}
+
+// Short-lived clients can opt out of unused post-handshake TLS 1.3 tickets.
+pub fn listen_without_tickets(host: str, port: int, cert_file: str, key_file: str) -> Result[Listener, str] {
+    let id = call(13, 0, host, cert_file, key_file, port, 1)?
+    return Result.Ok(Listener(parse_int(id)))
+}
+
+// Immutable OpenSSL context for a group of SO_REUSEPORT reactors.
+// The owner closes it after serve_on joins every worker.
+pub struct Server { id: int }
+pub fn server(cert_file: str, key_file: str) -> Result[Server, str] {
+    let id = call(22, 0, "", cert_file, key_file, 0, 1)?
+    return Result.Ok(Server(parse_int(id)))
+}
+
+// For clients that always start fresh connections, omit the TLS 1.3
+// post-handshake session tickets. The normal server retains provider defaults.
+pub fn server_without_tickets(cert_file: str, key_file: str) -> Result[Server, str] {
+    let id = call(23, 0, "", cert_file, key_file, 0, 1)?
+    return Result.Ok(Server(parse_int(id)))
+}
+
+pub fn close_server(config: Server) -> Result[bool, str] {
+    let closed = call(9, config.id, "", "", "", 0, 1)?
+    return Result.Ok(true)
+}
+
+// @on-demand
+// Keep exactly one pending operation per TLS stream. The address is numeric,
+// while the authenticated DNS/IP identity is passed separately.
+async fn drive(op: int, conn: Conn, data: bytes, limit: int, end: int) -> Result[bytes, str] {
+    var id = conn.id
+    if id <= 0 { return Result.Err("invalid connection") }
+    while true {
+        let r = os_transport(op, id, data, "", "", limit, 1)
+        if len(r) < 1 { return Result.Err("TLS allocation failed") }
+        if r[0] == '+' { return Result.Ok(r[1..len(r)]) }
+        if r[0] == '-' { return Result.Err(r[1..len(r)]) }
+        let p = find_byte(r, ' ', 1)
+        if p < 1 or p >= len(r) { return Result.Err("invalid TLS continuation") }
+        let fd = parse_int(r[1..p])
+        id = parse_int(r[p + 1..len(r)])
+        let ms = (end - os_clock(true) + 999999) / 1000000
+        var status = -1
+        if ms > 0 {
+            if r[0] == 'R' { status = await os_async_wait_read(fd, ms) }
+            else { status = await os_async_wait_write(fd, ms) }
+        }
+        if status < 0 or os_clock(true) >= end {
+            os_transport(21, id, "", "", "", 0, 1)
+            return Result.Err("TLS operation cancelled or timed out")
+        }
+    }
+    return Result.Err("invalid TLS state")
+}
+
+async fn establish(op: int, owner: int, fd: int, name: str, end: int) -> Result[Conn, str] {
+    if fd < 0 { return Result.Err("TCP operation failed or timed out") }
+    let result = call(op, owner, name, "", "", fd, 1)
+    os_close(fd)
+    if is_Err(result) { return Result.Err(as_Err(result)) }
+    let conn = Conn(parse_int(as_Ok(result)))
+    let ready = await drive(op + 3, conn, "", 0, end)
+    if is_Err(ready) {
+        close(conn)
+        return Result.Err(as_Err(ready))
+    }
+    return Result.Ok(conn)
+}
+
+pub async fn async_connect_with(config: Client, ip: str, port: int, server_name: str, ms: int) -> Result[Conn, str] {
+    if ms <= 0 or ms > 86400000 { return Result.Err("invalid timeout") }
+    let end = os_clock(true) + ms * 1000000
+    let fd = await os_async_connect(ip, port, ms)
+    return await establish(14, config.id, fd, server_name, end)
+}
+
+pub async fn async_connect(ip: str, port: int, server_name: str, ca_file: str, ms: int) -> Result[Conn, str] {
+    let config = client(ca_file)?
+    let result = await async_connect_with(config, ip, port, server_name, ms)
+    close_client(config)
+    return result
+}
+
+// Consume one accepted TCP descriptor, including on a failed handshake.
+pub async fn async_server(config: Server, fd: int, ms: int) -> Result[Conn, str] {
+    if ms <= 0 or ms > 86400000 {
+        if fd >= 0 { os_close(fd) }
+        return Result.Err("invalid timeout")
+    }
+    return await establish(15, config.id, fd, "", os_clock(true) + ms * 1000000)
+}
+
+pub async fn async_accept(listener: Listener, ms: int) -> Result[Conn, str] {
+    if ms <= 0 or ms > 86400000 { return Result.Err("invalid timeout") }
+    let end = os_clock(true) + ms * 1000000
+    let duplicate = call(16, listener.id, "", "", "", 0, 1)?
+    let server = parse_int(duplicate)
+    let fd = await os_async_accept(server, ms)
+    os_close(server)
+    return await establish(15, listener.id, fd, "", end)
+}
+
+pub async fn async_read(conn: Conn, limit: int, ms: int) -> Result[bytes, str] {
+    if ms <= 0 or ms > 86400000 { return Result.Err("invalid timeout") }
+    return await drive(19, conn, "", limit, os_clock(true) + ms * 1000000)
+}
+
+pub async fn async_write(conn: Conn, data: bytes, ms: int) -> Result[int, str] {
+    if ms <= 0 or ms > 86400000 { return Result.Err("invalid timeout") }
+    let n = await drive(20, conn, data, 0, os_clock(true) + ms * 1000000)?
+    return Result.Ok(parse_int(n))
+}
