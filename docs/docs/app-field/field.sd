@@ -1,0 +1,17 @@
+// A cross section of the light field in the homepage illustration.
+// u runs across the screen. v selects a filament on the curved surface.
+pub fn height(u: float, v: float, phase: float, tilt: float) -> float {
+    let bend = 2.6 * u - 1.72
+    let sweep = 0.5 + 0.5 * bend / sqrt(0.052 + bend * bend)
+    let fold = (u - 0.39) * (u - 0.83)
+    let spread = 1460.0 * fold * v
+    let crest = 145.0 * (1.0 - v * v) / (1.0 + 28.0 * (u - 0.47) * (u - 0.47))
+    let ripple = phase * (1.0 - v * v) * 18.0
+    return 594.0 - 357.0 * sweep - spread + crest + ripple + tilt * (u - 0.66) * 170.0
+}
+
+fn test_field() {
+    assert(height(0.25, 0.0, 0.0, 0.0) > height(0.85, 0.0, 0.0, 0.0))
+}
+
+fn main() { test_field() }

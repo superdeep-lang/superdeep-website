@@ -18,6 +18,8 @@ pub verified fn radians(deg: float) -> float
 
 ## degrees
 
+Convert an angle from radians to degrees.
+
 ```sd
 pub verified fn degrees(rad: float) -> float
 ```

@@ -10,11 +10,15 @@ import std.ws
 
 ## Frame
 
+Describe one received WebSocket frame, including its operation type and payload.
+
 ```sd
 pub struct Frame { opcode: int, data: bytes }
 ```
 
 ## Stream
+
+Track transport, role, limits and buffered state over successive frames.
 
 ```sd
 pub struct Stream {
@@ -25,11 +29,15 @@ pub struct Stream {
 
 ## tcp
 
+Wrap a connected TCP descriptor with a frame limit and a client or server role.
+
 ```sd
 pub fn tcp(fd: int, client: bool, limit: int) -> Stream
 ```
 
 ## secure
+
+Wrap an existing TLS connection for framed reads and writes with a deadline.
 
 ```sd
 pub fn secure(conn: tls.Conn, client: bool, limit: int, timeout_ms: int) -> Stream
@@ -37,17 +45,23 @@ pub fn secure(conn: tls.Conn, client: bool, limit: int, timeout_ms: int) -> Stre
 
 ## encode
 
+Encode an opcode and payload according to the selected client or server role.
+
 ```sd
 pub fn encode(opcode: int, data: bytes, client: bool) -> Result[bytes, str]
 ```
 
 ## send
 
+Write a frame through the stream and return its byte count or an error.
+
 ```sd
 pub fn send(inout s: Stream, opcode: int, data: bytes) -> Result[int, str]
 ```
 
 ## recv
+
+Receive the next frame subject to the stream’s configured size limit.
 
 ```sd
 pub fn recv(inout s: Stream) -> Result[Frame, str]

@@ -10,17 +10,23 @@ import std.dbtest
 
 ## run
 
+Execute a test script against the supplied engine and capture its output.
+
 ```sd
 pub fn run(inout e: sql.Engine, script: str) -> str
 ```
 
 ## fresh
 
+Create a clean test database at the given file and apply the setup script. Use a disposable path.
+
 ```sd
 pub fn fresh(file: str, setup: str) -> sql.Engine
 ```
 
 ## reopen
+
+Open the saved database again to check persisted state.
 
 ```sd
 pub fn reopen(file: str) -> sql.Engine

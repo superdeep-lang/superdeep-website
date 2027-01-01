@@ -1,0 +1,7 @@
+import std.path
+
+fn main() {
+    let file = path.join("reports", "data.json")
+    assert(path.dirname(file) == "reports")
+    println(path.basename(file))
+}

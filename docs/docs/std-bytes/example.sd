@@ -1,0 +1,8 @@
+import std.bytes
+
+fn main() {
+    var data = bytes.new(8)
+    data.push_str("he")
+    data.push_slice("_llo_", 1, 4)
+    println(data.finish())
+}

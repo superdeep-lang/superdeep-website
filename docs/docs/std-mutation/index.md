@@ -21,11 +21,15 @@ pub struct Site {
 
 ## sites
 
+Find candidate edits in the selected source spans, optionally filtered by mutation kind.
+
 ```sd
 pub fn sites(src: str, spans: Vec[int], only: str) -> Vec[Site]
 ```
 
 ## apply
+
+Produce a modified source string by applying the selected site to the original text.
 
 ```sd
 pub fn apply(src: str, site: Site) -> str

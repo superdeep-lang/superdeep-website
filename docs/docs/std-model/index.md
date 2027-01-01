@@ -10,6 +10,8 @@ import std.model
 
 ## Machine
 
+Model the system and its reference state. Reset both before replaying another schedule.
+
 ```sd
 pub trait Machine {
     fn reset(inout self)
@@ -28,6 +30,8 @@ pub fn check[M: Machine](inout m: M, size: int, seed: int, trials: int, depth: i
 ```
 
 ## schedule
+
+Apply the specified action sequence to the machine and record the run context for replay.
 
 ```sd
 pub fn schedule[M: Machine](inout m: M, name: str, inputs: str, faults: str, size: int, actions: Vec[int])

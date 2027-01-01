@@ -10,6 +10,8 @@ import std.replay
 
 ## Input
 
+Hold the decoded inputs and context needed to reproduce a recorded run.
+
 ```sd
 pub struct Input {
     schema: int, kind: str, ordinal: int, seed: int, trials: int, trial: int,
@@ -18,6 +20,8 @@ pub struct Input {
 ```
 
 ## decode
+
+Parse a replay record and report malformed or unsupported input before running a scenario.
 
 ```sd
 pub fn decode(text: str) -> Result[Input, str]

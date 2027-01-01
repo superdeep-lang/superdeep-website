@@ -10,6 +10,8 @@ import std.explore
 
 ## Graph
 
+Define the initial state, transitions, targets and violations of a finite model.
+
 ```sd
 pub trait Graph {
     fn initial(self) -> str
@@ -22,17 +24,23 @@ pub trait Graph {
 
 ## Limits
 
+Bound exploration by depth, state count, memory and time.
+
 ```sd
 pub struct Limits { depth: int, states: int, bytes: int, ms: int }
 ```
 
 ## Policy
 
+Choose the action count, target requirement, progress checks and fairness policy.
+
 ```sd
 pub struct Policy { name: str, actions: int, require_target: bool, progress: bool, fair: int }
 ```
 
 ## Report
+
+Inspect the search result and recorded evidence. Check for exhausted limits before interpreting a pass.
 
 ```sd
 pub struct Report {
@@ -43,11 +51,15 @@ pub struct Report {
 
 ## exhaust
 
+Explore reachable states breadth first under the supplied limits.
+
 ```sd
 pub fn exhaust[M: Graph](m: M, policy: Policy, cap: Limits) -> Report
 ```
 
 ## strong
+
+Run the graph search with its strong fairness check enabled.
 
 ```sd
 pub fn strong[M: Graph](m: M, policy: Policy, cap: Limits) -> Report
@@ -63,6 +75,8 @@ pub struct Call { begin: int, finish: int, request: str, reply: str }
 
 ## Spec
 
+Specify the initial state and legal transitions of a sequential reference model.
+
 ```sd
 pub trait Spec {
     fn initial(self) -> str
@@ -72,11 +86,15 @@ pub trait Spec {
 
 ## refines
 
+Replay calls in the given order and check compatibility with the specification.
+
 ```sd
 pub fn refines[M: Spec](spec: M, trace: Vec[Call]) -> bool
 ```
 
 ## linearize
+
+Search for a legal sequential ordering of the recorded calls within the given bounds.
 
 ```sd
 pub fn linearize[M: Spec](spec: M, calls: Vec[Call], cap: Limits) -> Report
@@ -91,6 +109,8 @@ pub struct Observation { call: Call, before: str, after: str, silent: bool }
 ```
 
 ## refinement
+
+Check recorded observations against the reference specification. Empty traces fail.
 
 ```sd
 pub fn refinement[M: Spec](spec: M, trace: Vec[Observation]) -> bool

@@ -1,0 +1,12 @@
+import std.cli
+
+fn main() {
+    var schema = cli.specs()
+    push(inout schema, cli.integer("count", "c", 1))
+    var argv = Vec[str]()
+    push(inout argv, "--count")
+    assert(is_Err(cli.parse(schema, argv)))
+    push(inout argv, "3")
+    let parsed = as_Ok(cli.parse(schema, argv))
+    println(parsed.number("count"))
+}

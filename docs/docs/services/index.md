@@ -15,7 +15,7 @@ the response. Keep the executable and CA in trusted read-only locations.
 Configure peer authentication and server-side statement deadlines. Only
 run reviewed single statements, never interpolate request data or include
 transaction control in migrations. Close on protocol error. This synchronous
-profile omits remote authentication, pooling and parameter binding.
+profile omits remote authentication and pooling. Use [postgres.query_params](https://superdeep-lang.org/docs/postgres/) for positional text parameters on the local session. SQL NULL and binary parameters are unavailable.
 
 Run `python3 -B tests/step42.py target/release/deep` for service substitution
 and an external two-package deployment with a failed health check and

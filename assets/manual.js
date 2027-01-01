@@ -98,9 +98,14 @@
   function render() {
     const query = norm(search.value);
     const words = query.split(" ");
+    const intent = superdeepIntents[query];
     const results = [];
     for (const item of entries) {
       if (!query && (item.id || !["first-program","coding-agents","commands","language","standard-library","agent-tools","qa"].includes(item.slug))) continue;
+      if (intent === item.slug + (item.id ? "#" + item.id : "")) {
+        results.push([200, item]);
+        continue;
+      }
       if (!words.every(w => item.full.includes(w))) continue;
       const path = norm(item.title) + (item.id ? " " + item.key : "");
       const score = !query ? 0 : path === query ? 180 : item.key === query ? 140 :

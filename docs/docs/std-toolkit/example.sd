@@ -1,0 +1,8 @@
+import std.toolkit
+
+fn main() {
+    let data = "{\"qty\":7}"
+    assert(toolkit.obj(data))
+    assert(not toolkit.obj("bad"))
+    println(toolkit.get(data, "qty"))
+}

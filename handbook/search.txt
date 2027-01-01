@@ -1,0 +1,26 @@
+app-status|rest api|http server|http api|web server|build an api|create a rest api|http routing|serve json|json api|build a rest api|rest server
+app-inventory|mcp server|make an mcp server|build an mcp server|tools list|mcp example|model context protocol|tool discovery
+app-routing|a2a agent|multi agent|multi agent application|agent orchestration|agent to agent|two agents|a2a example
+app-tasks|task manager|todo|to do list|build a cli|command line app|task list|file persistence
+app-orbit|game|make a game|build a game|browser game|game development|orbit shift
+app-ledger|sql|postgresql|sql parameters|binding parameters|database app|database application|postgres
+app-dashboard|terminal app|keyboard input|terminal ui|tui
+app-energy|python|python extension|python binding|python acceleration
+app-review|verification harness|qa harness|evals|agent eval|agent testing
+app-editor|coding agent|coding agent harness|agent harness|code review
+app-rollup|data processing|parallel json|threaded data|batch processing
+app-meter|audio|pcm|sound|music
+app-port|port a project|migrate from blood|porting|migration
+app-field|graphics|creative coding|render graphics
+workspaces#codex|codex|codex cloud|openai codex
+workspaces#claude-code|claude|claude code
+workspaces#opencode|opencode|open code
+workspaces#antigravity-and-grok-build|grok|grok build|antigravity
+workspaces#vs-code|vs code|vscode|visual studio code
+workspaces#prepared-linux-environment|linux|linux install|linux environment
+workspaces#troubleshooting|troubleshooting|command not found|compiler missing
+workspaces#browser-only|browser only|online playground|no installation
+first-program|hello world|get started|beginner|first program
+first-tool|agent native cli|create a tool|generate a cli
+ownership|borrow checker|ownership errors|memory ownership
+contracts|write tests|unit tests|verify a function|test a function

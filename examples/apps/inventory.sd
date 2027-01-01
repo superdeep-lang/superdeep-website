@@ -1,0 +1,11 @@
+/// Look up stock by exact product code.
+pub fn inventory(code: str) -> Result[int, str] {
+    if code == "pen" { return Result.Ok(7) }
+    if code == "book" { return Result.Ok(3) }
+    return Result.Err("Unknown item")
+}
+
+fn test_inventory() {
+    assert(as_Ok(inventory("pen")) == 7)
+    assert(is_Err(inventory("soap")))
+}

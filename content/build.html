@@ -3,6 +3,7 @@
     <div class="eyeline">Superdeep <span>/</span> 0.1.0-alpha.1</div>
     <h1>Build with <em>your agent.</em></h1>
     <p>Choose a project. Describe your idea. Take the prompt to the coding agent you already use.</p>
+    <a class="all-apps" href="../apps/index.html">Explore 14 working examples →</a>
   </div>
   <noscript>Turn on JavaScript for the interactive preview or <a href="../start/0.1.0-alpha.1/agent.txt">read the agent guide</a>.</noscript>
   <div id="tool" class="build-tabs" role="group" aria-label="Choose a project">@projects@</div>
@@ -82,11 +83,20 @@
           <option value="antigravity">Antigravity</option><option value="grok">Grok Build</option><option value="opencode">OpenCode</option>
         </select>
       </div>
+      <div class="compose-row target" id="hostPicker"><label for="host">Workspace</label>
+        <select id="host">
+          <option value="mac">Apple Silicon Mac</option>
+          <option value="linux">Linux · Experimental</option>
+          <option value="browser">Browser · Plan only</option>
+        </select>
+      </div>
+      <p id="hostNote" class="explainer" aria-live="polite"></p>
+      <a id="workspaceGuide" class="all-apps" href="../docs/workspaces/index.html">Workspace guide ↗</a>
       <div id="getkit" class="hint">
         <div class="source-pack" id="sourcePack"><a id="starter" download></a><span id="sourceNote"></span></div>
         <div id="kitlinks"></div><span id="kithelp"></span>
         <p class="explainer">Mac kit · Ad hoc signed, no Apple notarization. <a href="../start/index.html#install">Build from source instead</a>.</p>
-        <p class="explainer">Using a Linux cloud agent? <a href="#level">Design a level without installing →</a></p>
+        <p class="explainer"><a href="#level">Design a level without installing →</a></p>
       </div>
       <div class="delivery"><button id="copyIdea">Copy prompt</button><a id="handoff" hidden>Open draft ↗</a></div>
       <output aria-live="polite" id="feedback"></output>

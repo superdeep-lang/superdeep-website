@@ -10,11 +10,15 @@ import std.visual
 
 ## Image
 
+Represent decoded image dimensions and pixel data.
+
 ```sd
 pub struct Image { width: int, height: int, rgba: str }
 ```
 
 ## Diff
+
+Record the measured differences between two images.
 
 ```sd
 pub struct Diff { pixels: int, x: int, y: int, width: int, height: int, mask: str }
@@ -22,11 +26,15 @@ pub struct Diff { pixels: int, x: int, y: int, width: int, height: int, mask: st
 
 ## base64
 
+Decode bounded base64 text to bytes. Reject a malformed length or invalid alphabet.
+
 ```sd
 pub fn base64(text: str) -> Result[str, str]
 ```
 
 ## decode
+
+Decode a supported PNG into pixel data or report a format error.
 
 ```sd
 pub fn decode(png: str) -> Result[Image, str]

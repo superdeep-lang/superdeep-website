@@ -1,0 +1,7 @@
+import std.reliability
+
+fn main() {
+    let report = as_Ok(reliability.estimate(3, 2, 2))
+    assert(is_Err(reliability.estimate(3, 2, 4)))
+    println(report.trials)
+}

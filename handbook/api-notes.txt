@@ -1,0 +1,471 @@
+a2a.card|Describe the kit at its service URL as an Agent Card for discovery.
+a2a.message|Encode a tool name and JSON arguments as one structured message with the supplied message ID.
+a2a.request|Send an A2A RPC request with a deadline and return the response or transport error.
+a2a.exchange|Create mutable state for a session that may queue work between requests.
+a2a.finish|Run the queued operation and update the exchange. An empty queue is an error.
+a2a.dispatch|Handle a single JSON-RPC request with a runner and its tool catalogue.
+a2a.accept|Process a request while retaining task state in the caller’s exchange.
+a2a.rest|Map an HTTP request to an A2A operation and return an HTTP response.
+a2a.open_stream|Start the event stream with the first encoded result.
+a2a.end_stream|Return the closing bytes for a streamed response.
+a2a.changes|Format task changes for the specified request ID.
+adapter.Request|Describe one adapter invocation, including phase, run, requested capability and test IDs.
+adapter.Item|Record one test ID with its outcome and diagnostic message.
+adapter.Response|Group the engine’s results with the run identity and protocol phase.
+adapter.request|Read the single JSON command argument. Malformed or extra arguments stop the adapter.
+adapter.reply|Move the collected items into a response for this request and print its JSON.
+adapter.launch|Negotiate and run the adapter in the given directory with a time budget and selected IDs.
+agent.Model|Implement the next action given the transcript and remaining time.
+agent.Policy|Decide whether a tool may run with the proposed arguments.
+agent.Limits|Limit the number of turns, transcript bytes and elapsed milliseconds.
+agent.Outcome|Inspect the resulting answer, turn count and conversation transcript.
+agent.Allow|Hold a comma-separated list of permitted tool names.
+agent.Policy for Allow.allow|Match the complete tool name. Use a custom policy when argument values also matter.
+agent.defaults|Start with 32 turns, 1 MiB and 60 seconds. Reduce the limits for short tasks.
+agent.LocalModel|Configure an HTTP model endpoint and its certificate authority file.
+agent.Model for LocalModel.next|Request the next action from the configured model within the remaining budget.
+agent.LocalVerifier|Identify the port of an independent local proposal reviewer.
+agent.Verifier for LocalVerifier.review|Submit one proposal and return its verdict or a communication error.
+agent.run|Drive a bounded conversation and check proposed tool calls against the policy before invoking the runner.
+agent.repair|Ask for changes with a bounded number of attempts and have the supplied verifier review the result.
+agent.Model for Stdio.next|Exchange a transcript and the next action through standard I/O.
+agent.interactive|Start a terminal session restricted to the specified tools and goal.
+agenthost.run|Dispatch the executable’s arguments to a local interface and return its process exit code.
+agenthost.serve|Serve the kit through the local HTTP host. Keep the runner alive until serving ends.
+bytes.new|Create an empty byte builder with reserved capacity. Capacity does not set the length.
+bytes.Buf.push_byte|Append one value from 0 through 255. An out-of-range value stops execution.
+bytes.Buf.push_str|Copy a string’s bytes onto the end of the builder.
+bytes.Buf.push_slice|Append bytes from lo inclusive to hi exclusive. Both bounds must be inside the source or at its end.
+bytes.Buf.as_str|Return a string snapshot and retain the builder for further writes.
+bytes.Buf.finish|Consume the builder and return its contents. Use as_str if more writes are needed.
+cli.Spec|Describe an option’s names, value kind and default text.
+cli.Args|Hold parsed options, positional arguments and the help flag.
+cli.specs|Start an empty option list. Push declarations before calling parse.
+cli.flag|Declare a switch that becomes true when present.
+cli.text|Declare a string argument with a fallback when omitted.
+cli.integer|Declare a signed integer option and store its default in decimal form.
+cli.usage|Format a help message for this command and option list.
+cli.parse|Read a vector of argument strings against the schema. Handle Err for unknown options or invalid values.
+cli.Args.get|Read the stored value by its declared long name. An undeclared name stops execution.
+cli.Args.enabled|Check whether a declared flag was supplied.
+cli.Args.number|Read a declared integer as a signed number. Use a matching integer specification.
+contract.Example|Describe an example request and the response its consumer expects.
+contract.request|Build the HTTP request represented by this example.
+contract.unique|Check that the parsed document has no duplicate object member names.
+contract.problem|Validate a JSON body against the supported schema subset. An empty string means no reported problem.
+contract.expect|Stop the test if the response violates the supplied example.
+contract.operation|Look up the operation and construct a contract example from its state, request and expected status.
+core.Option|Represent a present value with Some or absence with None. Match both cases before using the payload.
+core.Result|Represent success with Ok or failure with Err. Use ? to propagate errors in a compatible function.
+core.stdin|Read standard input to the end. Use a buffered reader for incremental processing.
+core.is_digit|Recognize ASCII decimal digits by byte value.
+core.is_space|Recognize an ASCII space or a whitespace control byte from 9 through 13.
+core.parse_int|Read a signed decimal integer. Empty input, invalid characters and overflow stop execution.
+core.starts_with|Compare the first bytes of a string with a prefix.
+core.find|Find the first byte offset of a substring, returning -1 when absent.
+crypto.sha256|Compute the SHA-256 digest of the supplied bytes in binary form.
+crypto.sha256_hex|Encode the SHA-256 digest as hexadecimal text suitable for file comparisons.
+crypto.hmac_sha256|Compute a binary HMAC-SHA-256 tag over the input using the supplied key.
+crypto.hmac_sha256_hex|Compute an HMAC-SHA-256 tag and format it as hexadecimal text.
+crypto.ct_eq|Compare two byte sequences using the runtime’s constant-time comparison primitive.
+crypto.random_bytes|Request up to 16 MiB from the system random source. Check the result before using the bytes.
+dbtest.run|Execute a test script against the supplied engine and capture its output.
+dbtest.fresh|Create a clean test database at the given file and apply the setup script. Use a disposable path.
+dbtest.reopen|Open the saved database again to check persisted state.
+env.get|Read a process environment variable. Missing or invalid names return None.
+env.cwd|Return the current working directory or an operating system error.
+explore.Graph|Define the initial state, transitions, targets and violations of a finite model.
+explore.Limits|Bound exploration by depth, state count, memory and time.
+explore.Policy|Choose the action count, target requirement, progress checks and fairness policy.
+explore.Report|Inspect the search result and recorded evidence. Check for exhausted limits before interpreting a pass.
+explore.exhaust|Explore reachable states breadth first under the supplied limits.
+explore.strong|Run the graph search with its strong fairness check enabled.
+explore.Spec|Specify the initial state and legal transitions of a sequential reference model.
+explore.refines|Replay calls in the given order and check compatibility with the specification.
+explore.linearize|Search for a legal sequential ordering of the recorded calls within the given bounds.
+explore.refinement|Check recorded observations against the reference specification. Empty traces fail.
+flate.gunzip_into|Expand a gzip stream into a caller-provided buffer and report the number of bytes written.
+flate.inflate|Decode a raw DEFLATE stream into a new byte vector.
+flate.gunzip|Decode gzip data, returning an error for invalid input.
+flate.deflate|Compress bytes into a raw DEFLATE stream.
+flate.gzip|Compress bytes and include the gzip wrapper.
+fs.Meta|Inspect byte size, modification time, permission mode and entry type. Use lstat to inspect the link itself.
+fs.append_file|Append bytes to a file and return the completed byte count or an error.
+fs.exists|Test whether the path resolves to an existing entry.
+fs.is_file|Test whether the path identifies a regular file.
+fs.is_dir|Test whether the path identifies a directory.
+fs.mkdir|Create one directory. Use mkdir_all when parent directories may be absent.
+fs.remove|Remove an entry at the specified path. Check the result before assuming it is gone.
+fs.rename|Rename a filesystem entry. Check for errors such as crossing filesystem boundaries.
+fs.list_dir|Collect the names in one directory. Inspect each entry separately for metadata.
+fs.create_sync|Exclusively create a file and synchronise its contents. Existing paths are rejected.
+fs.sync_dir|Synchronise directory changes after creating or renaming entries.
+fs.Entry|Inspect the type and metadata of a filesystem entry.
+fs.stat|Read metadata for the target, following a symbolic link.
+fs.lstat|Read metadata for the entry itself, including whether it is a symbolic link.
+fs.read_link|Read the target text stored in a symbolic link.
+fs.symlink|Create a symbolic link referring to the supplied target.
+fs.chmod|Set the permission bits on the specified path.
+fs.mkdir_all|Create the requested directory and missing parent directories.
+fs.Usage|Collect filesystem usage counters for part of a directory tree.
+fs.inventory|Capture the root directory’s entry names for reuse across worker shards.
+fs.usage_shard|Compute one zero-based shard of a shared inventory. Use the same worker count for every shard.
+fs.usage|Capture an inventory and measure one shard. Reuse inventory explicitly for multiple workers.
+gpu.Device|Own a compute device. Keep the handle local to its owner and inspect the backend before reporting results.
+gpu.Kernel|Hold a compiled compute kernel associated with a device.
+gpu.F32Buffer|Own a device allocation of single-precision elements.
+gpu.U32Buffer|Own a device allocation of unsigned 32-bit elements.
+gpu.open|Request a compute backend by name. Check for an unavailable device before allocating buffers.
+gpu.backend_name|Read the selected backend’s name for diagnostics.
+gpu.device_name|Read the device label supplied by the backend.
+gpu.is_hardware_gpu|Distinguish hardware execution from software implementations when measuring a workload.
+gpu.close|Consume the owner to release its compute resource.
+gpu.kernel|Load kernel code for an open device and handle compilation or backend failure.
+gpu.alloc_f32|Allocate space for n single-precision elements on the device.
+gpu.F32Buffer.len|Return capacity in float elements, independent of byte size.
+gpu.F32Buffer.upload|Copy a vector of floats to an element offset. Check the success flag before dispatch.
+gpu.F32Buffer.download|Read n floats beginning at the given element offset into a new host vector.
+gpu.alloc_u32|Allocate space for n unsigned 32-bit elements.
+gpu.U32Buffer.len|Return the number of 32-bit elements in this allocation.
+gpu.U32Buffer.upload|Upload a host vector of unsigned integers to the specified element offset.
+gpu.U32Buffer.download|Retrieve a range of unsigned integers as a host vector or report a transfer error.
+gpu.saxpy|Dispatch a scaled vector addition over n elements, writing into c.
+gpu.matmul_f32|Multiply a rows-by-inner matrix by an inner-by-cols matrix and write the output to c.
+gpu.raytrace_tile|Run the ray intersection calculation for a tile of n inputs.
+gpu.polynomial|Evaluate a quadratic with the supplied coefficients over n input values.
+gpu.xor_mask|Apply the same bit mask with exclusive OR to each input element and store the result in c.
+http.Header|Pair a field name with its value. The headers vector can preserve repeated fields.
+http.Request|Carry a request method, target path, headers and body through routing.
+http.Response|Represent the status code, headers and payload of a response.
+http.Route|Associate a method and path pattern with an application-defined handler ID.
+http.Router|Store registered routes in lookup order. Add routes before dispatching requests.
+http.header|Look up a header by name without regard to ASCII case. Handle a missing field explicitly.
+http.parse_request|Decode a complete HTTP request from a string and report malformed framing.
+http.parse_response|Decode an HTTP response from a complete buffer. Check status separately from parsing success.
+http.request|Make a request with explicit headers, body, CA file and timeout. Check both the transport result and HTTP status.
+http.request_tls13_with|Use a caller-supplied TLS client configuration for a TLS 1.3 request. Experimental and unaudited.
+http.get|Issue a GET request with the supplied time limit and return the response.
+http.post_json|Send a JSON payload by POST and return the server’s response or a transport error.
+http.router|Start with an empty route table. Register handlers with add.
+http.add|Register a method, pattern and numeric handler ID in the supplied router.
+http.param|Extract the named path parameter when the request matches the pattern.
+http.status|Construct a response from a status code and a body.
+http.json_response|Check the body as JSON and create a JSON response. Invalid JSON returns an error.
+http.serialize|Encode a response as HTTP wire bytes without opening a socket.
+http.read_request|Await one request on an open file descriptor within the time limit.
+http.write_response|Consume and write the response asynchronously, returning the number of bytes written.
+http.read_tls|Read a request over an existing TLS connection. The alpha TLS implementation is unaudited.
+http.write_tls|Send an HTTP response on an open TLS connection with a deadline.
+http.async_write_tls|Consume the response while asynchronously sending it over TLS.
+http.async_next_tls|Await the next TLS exchange, carrying forward pending bytes and the remaining request budget.
+http.async_reply_tls|Send a TLS reply and apply the connection reuse decision for this exchange.
+http.Head|Represent the parsed start line, headers and body framing before consuming a payload.
+http.stream_tcp|Wrap an open TCP descriptor for incremental HTTP I/O. The caller still owns the descriptor.
+http.stream_tls|Wrap a TLS connection with an I/O time limit for streaming HTTP messages.
+http.read_head|Consume the start line and fields. Set the response and no-body flags to match the exchange.
+http.write_head|Write a message head and set the stream’s framing state for subsequent body writes.
+http.write_body|Send a payload segment using the framing already established by write_head.
+http.finish_body|Complete the current body, including any required final chunk.
+io.open|Open a path for reading. Release the returned descriptor with finish.
+io.read|Read up to the requested number of bytes. An empty successful read can indicate end of file.
+io.finish|Close the descriptor after its last read.
+io.buffered|Wrap an open descriptor with a bounded record reader.
+io.read_until|Read a record using a single-byte delimiter. Keep the reader between calls to retain buffered data.
+io.read_line|Read through the next newline using the reader’s configured size limit.
+jobs.key|Derive a stable hexadecimal job key from the supplied data.
+jobs.fresh|Generate an opaque job identifier from fresh random bytes.
+jobs.valid|Check the expected length and hexadecimal alphabet of an identifier before lookup.
+jobs.load|Read the local record for an opaque job ID.
+jobs.save|Persist a record by ID. Choose creation for a new record and update for an existing job.
+jobs.keys|List identifiers available in the local job store.
+jobs.now|Format the current wall-clock time for a job event.
+jobs.record|Associate the job body with its kit, protocol and request fingerprint.
+jobs.lookup|Retrieve a record in the context of the requested kit and protocol.
+jobs.rpc|Encode a successful JSON-RPC result for the supplied request ID.
+jobs.problem|Encode a JSON-RPC error with a code and message.
+jobs.request_id|Recover the JSON-RPC request identifier from a parsed JSON document.
+jobs.publish|Publish a job status update for observers of this kit.
+jobs.poll|Read the next available job events from the supplied polling parameters.
+json.Token|Describe one parsed value’s kind, source span and location in the token tape.
+json.Doc|Keep source text and the parsed token tape together. Use token zero for the root.
+json.parse|Parse one JSON document. Match the result before reading fields from untrusted input.
+json.kind|Look up the JSON value type at a token ID.
+json.raw|Read the original JSON fragment for a token. Use string to decode escaped characters.
+json.size|Count members of an object or elements of an array. Scalar tokens have no size.
+json.at|Return the token ID of an array element by zero-based index, or None if absent.
+json.string|Decode a JSON string token and return None for other kinds.
+json.boolean|Read true or false while distinguishing false from an absent or incompatible token.
+json.is_null|Test whether this token represents the JSON null literal.
+json.number|Read a numeric token as a floating-point value. Use integer for exact signed integer input.
+json.unsigned|Read a nonnegative integral JSON number as an unsigned 64-bit value when representable.
+load.Report|Hold the sample counts, latency statistics and error measurements for a workload.
+load.Workload|Implement one unit of timed work for the measurement runner.
+load.summarize|Consume recorded latencies to produce a report with the supplied run metadata.
+load.measure|Warm up the workload before measuring the requested number of samples.
+load.require|Fail the check when the error rate or 95th percentile latency exceeds its limit.
+map.new|Create an empty insertion-ordered map for the chosen key and value types.
+map.put|Insert or replace a value, transferring ownership into the map.
+map.get|Look up a key. Match the optional result before reading its value.
+map.key_at|Return the key at an insertion-order index. Keep the index below count.
+map.value_at|Return the value at the same index used by key_at.
+map.contains|Check membership without retrieving a value.
+map.clear|Remove all entries from the supplied map.
+map.count|Return the number of distinct keys currently stored.
+map.keys|Collect the map’s keys into a new vector in insertion order.
+math.degrees|Convert an angle from radians to degrees.
+mcp.Message|Describe a parsed protocol message for the current session.
+mcp.Session|Keep pending request IDs and buffered output across incoming messages.
+mcp.session|Create a session with explicit limits for incoming work and outgoing storage.
+mcp.pending|Test whether the supplied request ID still requires a reply.
+mcp.disconnect|Close the session and report its disconnect outcome.
+mcp.receive|Read one protocol line and update the session’s request state. Malformed input returns an error.
+mcp.reply|Queue a result for a pending ID, subject to the session’s output limit.
+mcp.writable|Borrow the outstanding output for the next write. Call written with the actual byte count.
+mcp.written|Advance the output cursor by the number of bytes successfully written.
+mcp.version|Return the protocol version used by this release.
+mcp.member|Extract the raw JSON value of a named top-level field.
+mcp.string_field|Decode a named string field from a protocol document.
+mcp.request|Construct a JSON-RPC request with explicit client capabilities and a numeric ID.
+mcp.request_task|Construct a task-oriented tool call with the supplied parameters and capabilities.
+mcp.dispatch|Handle a wire request with the supplied provider and server information.
+mcp.response|Check that a reply corresponds to the expected request ID and method.
+mcp.send|Send a request to an endpoint and return the checked result or a transport or protocol error.
+mcp.Completion|Collect the final reply and progress information from a completed request.
+mcp.send_progress|Request progress events for a token while waiting for the final operation result.
+mcp.task|Initialise a task at the supplied time with a bounded lifetime.
+mcp.advance|Update a task’s state and payload. Handle expiry or invalid transitions.
+mcp.event|Feed stream data into an event reader. A successful call may still need more input.
+mcp.events|Create a decoder bound to the expected request ID, method and progress token.
+mcp.decode|Feed a byte fragment into an existing decoder, retaining incomplete frames for the next call.
+mcp.finish|Collect a completed event stream or report an incomplete or invalid response.
+mcpkit.dispatch|Route one JSON-RPC message through the generated runner and catalogue for the selected protocol mode.
+mcpkit.watch|Initialise state for observing changes across requests.
+mcpkit.before|Update watch state before dispatching a request and return any preliminary output.
+mcpkit.changed|Compare the observed state after dispatch and construct the relevant notification.
+mcpkit.Reply|Inspect the classified server response, including protocol and tool outcomes.
+mcpkit.decode|Classify a wire response against the expected request ID.
+mcpkit.send|Call an MCP endpoint with explicit capabilities and return a classified reply.
+mcpkit.task_caps|Build the capability declaration for task-aware clients.
+mcpkit.start_task|Submit a named tool call as a task so that work can continue after submission.
+mcpkit.get_task|Retrieve the current task state using the returned key.
+mcpkit.update_task|Send requested follow-up input for an existing task.
+mcpkit.cancel_task|Request cancellation of the task identified by the supplied key.
+mcpkit.poll_events|Poll a named event source from a saved cursor.
+model.Machine|Model the system and its reference state. Reset both before replaying another schedule.
+model.schedule|Apply the specified action sequence to the machine and record the run context for replay.
+mutation.sites|Find candidate edits in the selected source spans, optionally filtered by mutation kind.
+mutation.apply|Produce a modified source string by applying the selected site to the original text.
+net.Datagram|Read a single UDP payload with the sender’s host and port.
+net.listen|Open a blocking TCP listener. Use a loopback address for a local demo and close the returned descriptor.
+net.connect|Open a TCP connection to the host and port. The caller owns the resulting descriptor.
+net.port|Read the bound port, especially after requesting an ephemeral port with zero.
+net.accept|Accept a connection on a listening descriptor. Close each accepted socket separately.
+net.read|Read at most size bytes. Reject a nonpositive size and handle an empty read at end of stream.
+net.write|Send bytes to an open socket and check the returned byte count.
+net.close|Release an open socket descriptor and handle a close error.
+net.async_connect|Await a TCP connection without blocking the current async worker.
+net.async_read|Await incoming bytes up to the specified size and time limit.
+net.async_write|Await transmission and check the result before reusing the socket.
+net.udp_bind|Bind a datagram socket to a local IP address and port.
+net.udp_send_to|Send one datagram to a specific destination without opening a stream.
+net.udp_recv_from|Receive a bounded datagram with its sender information.
+net.unix_listen|Open a Unix domain listener at the given local path.
+net.unix_connect|Connect to a Unix domain socket by path.
+net.unix_accept|Accept one local connection and return a descriptor separate from the listener.
+ollama.Chat|Keep the model configuration used by the local chat adapter.
+ollama.local|Prepare a chat adapter for a named local model. Handle an unsupported configuration before starting a run.
+ollama.payload|Convert an agent transcript into the model’s request payload.
+ollama.action|Translate a model response into an agent action with the supplied identifier.
+ollama.agent.Model for Chat.next|Ask the configured model for the next step within the remaining deadline.
+path.join|Combine a base path and a child path using string operations. No filesystem access is required.
+path.dirname|Extract the directory component of a path.
+path.basename|Extract the final component of a path.
+postgres.Response|Read the row count, first scalar, transaction status and server failure flag.
+postgres.connect|Open a local peer-authenticated PostgreSQL session over a Unix socket. Close it with net.close.
+postgres.query|Execute a fixed SQL statement. For runtime text values use query_params and check Response.failed.
+process.exit|Terminate the process with the given exit code.
+process.Output|Inspect the exit code, captured output streams and timeout flag. A captured command can still have failed.
+process.run|Run a program with separate argument values and capture its output.
+process.run_timeout|Run a child with a deadline in milliseconds. Check both timed_out and the exit code.
+prop.seed|Create a reproducible random stream. Save the seed with a failing test.
+prop.int_range|Draw a signed integer between the inclusive bounds and advance the generator.
+prop.bool|Advance the generator and draw a boolean.
+prop.ascii_str|Generate ASCII text using the supplied size and random state.
+prop.bytes|Generate byte data that can include nonprinting values.
+prop.vec_int|Build a vector of integers sampled within the supplied bounds.
+prop.Property|Define the predicate that every generated input must satisfy.
+prop.shrink_vec|Try to reduce a failing vector while keeping the property failure reproducible.
+prop.check_int|Check a sequence of integer trials with a fixed starting seed and inclusive bounds.
+prop.check_rule|Run a rule against generated integers under the given trial budget.
+prop.check_str|Test generated strings up to the configured limit.
+prop.check_vec|Test generated integer vectors with explicit length and value limits.
+qa.skip|Mark the current check as skipped with a nonempty reason that the test runner can record.
+qa.equal|Compare signed integers and include the label and both values on failure.
+qa.unchanged|Check a value before and after an operation expected to leave it intact.
+qa.text|Compare text exactly and report a labelled mismatch.
+qa.example|Record a named example so the runner can check that the expected case was reached.
+regex.Op|Identify the operation performed by a compiled matching state.
+regex.State|Describe one state in the compiled byte-pattern matcher.
+regex.Regex|Hold the compiled pattern for reuse across input strings.
+regex.compile|Compile a byte pattern and handle invalid syntax before searching.
+regex.compile_limited|Compile a pattern subject to an explicit byte limit.
+regex.Regex.is_match|Test whether the compiled expression matches anywhere in the input.
+regex.Regex.find|Return the byte span of a match or None when absent.
+regex.Regex.find_all|Collect the matching spans so the caller can inspect their byte offsets.
+regex.count_lines|Count input lines that match the given compiled pattern.
+reliability.Estimates|Report trial and pass counts together with the probabilities of at least one success and all successes in a sample of k.
+reliability.estimate|Estimate pass@k and pass^k from c passes in n trials. Invalid counts return an error. Independence depends on the sampling design.
+replay.Input|Hold the decoded inputs and context needed to reproduce a recorded run.
+replay.decode|Parse a replay record and report malformed or unsupported input before running a scenario.
+service.Handler|Implement the request handler used by the application or by a test substitute.
+service.exercise|Run a contract example directly against a handler and check the response.
+service.send|Make the example request against an origin within a deadline. Check the returned response against the contract separately.
+service.live|Send an example to a live origin and assert that its response satisfies the contract.
+service.Stub|Maintain expected HTTP requests and the responses a test should receive.
+service.stub|Create a substitute handler with an empty set of expectations.
+service.Stub.expect|Move an expected request into the stub with the status and body to return.
+service.Stub.finish|Assert that all expected interactions were consumed.
+service.Handler for Stub.handle|Check the incoming request against the next expectation and return the configured response.
+service.loopback_tls|Create a local TLS test listener with a certificate and key. Use disposable test credentials.
+service.Pending|Hold the accepted connection and request until the caller sends a reply.
+service.receive|Await a request on a listener and return the pending exchange or an error.
+service.respond|Consume a response and write it to the accepted connection within a time limit.
+service.Span|Record the trace and operation metadata for one observed HTTP call.
+service.observe|Invoke a handler and append a measurement to the caller’s span vector.
+set.Set|Represent distinct keys without an associated application value.
+set.new|Create an empty set of the chosen key type.
+set.insert|Add a key and report whether membership changed.
+set.remove|Delete a key and report whether it was present.
+set.contains|Check membership without changing the set.
+set.len|Return the number of distinct keys.
+set.clear|Remove every member while retaining the set variable.
+set.keys|Return the current members as a vector.
+sim.Clock|Provide a simulated time source that a test can advance explicitly.
+sim.Entry|Pair a simulated key with its stored value.
+sim.World|Group deterministic time, random state, storage and observable events for one test.
+sim.world|Initialise a world at a chosen time with a seed that can be reused for replay.
+sim.Clock for World.now_ms|Read the current simulated time in milliseconds.
+sim.Clock for World.advance|Move the simulated clock forward without sleeping on the host.
+sim.World.draw|Draw a value within the given bounds using the world’s reproducible random stream.
+sim.World.put|Write a value into simulated key-value storage.
+sim.World.get|Return the value for a simulated key or None when missing.
+sim.World.emit|Append a value to the observable event log.
+sim.World.respond|Set up a response to an expected outgoing request.
+sim.World.send|Match a simulated request to its prepared response.
+sim.World.finish|Check that the simulation consumed the expected interactions.
+sim.Scheduler|Control event delivery, partitions and persistence faults in a repeatable test.
+sim.scheduler|Create an empty scheduler with its own simulation state.
+sim.Scheduler.tick|Advance the scheduler’s virtual time by the supplied delta.
+sim.Scheduler.partition|Interrupt or restore delivery on the named channel.
+sim.Scheduler.ready|Check whether a live event is due and can cross its channel.
+sim.Scheduler.discard|Drop a scheduled event by ID and report whether it could be discarded.
+sim.Scheduler.duplicate|Schedule a copy of an event and return the copy’s identifier.
+sim.Scheduler.deliver|Deliver a ready event once and return its payload, or None if unavailable.
+sim.Scheduler.write|Change the volatile contents of a simulated file.
+sim.Scheduler.read|Read the simulated file’s current contents if present.
+sim.Scheduler.sync|Persist the full simulated file so the next crash can recover it.
+sim.Scheduler.crash|Simulate loss of volatile state and recover the persisted data.
+sync.Mutex|Share ownership of a value protected by mutual exclusion.
+sync.Guard|Hold the lock while accessing the guarded value. Let the guard leave scope before acquiring the same lock again.
+sync.AtomicInt|Share an integer with explicit atomic operations between threads.
+sync.channel|Create a FIFO channel. A positive capacity applies backpressure and zero selects an unbounded queue.
+sync.send|Transfer the payload into the queue. The call can block on a full queue and reports failure when closed.
+sync.recv|Wait for a value. A closed and drained queue yields None.
+sync.try_recv|Try to receive without waiting. None can mean an empty queue that is still open.
+sync.close|Close the queue to new sends and wake waiters. Receivers can still drain queued values.
+sync.mutex|Transfer an initial value into a shared mutex.
+sync.lock|Acquire exclusive access and return a guard scoped to the current owner.
+sync.atomic|Create a shared atomic integer with the specified starting value.
+sync.load|Read the current value atomically.
+sync.store|Replace the current value atomically.
+sync.fetch_add|Add a delta atomically and return the previous value.
+sync.compare_exchange|Replace the value only if it matches expected and report whether the exchange succeeded.
+thread.spawn|Move a closure into a native worker. Keep its handle until the result is needed.
+thread.join|Consume a join handle, wait for completion and return the worker’s result.
+time.monotonic_ns|Read a monotonic timestamp in nanoseconds for durations and deadlines.
+time.unix_ms|Read wall-clock milliseconds since the Unix epoch for external timestamps.
+time.sleep_ms|Pause the calling thread for the specified number of milliseconds.
+tls.Listener|Hold an experimental TLS listening socket. Close it separately from accepted connections.
+tls.connect|Open a TLS connection with a server name, CA file and deadline. This implementation is unaudited.
+tls.connect_plain|Open a plain connection through the same I/O interface. This option provides no TLS protection.
+tls.listen_tls|Start a TLS listener with the configured certificate and key for local experiments.
+tls.port|Return the port bound to the listener.
+tls.accept_tls|Accept a TLS connection and return a separate connection handle.
+tls.read|Read a bounded number of bytes within the connection’s time limit.
+tls.write|Write bytes through the connection and check the reported count.
+tls.version|Read the negotiated protocol version from an established connection.
+tls.close|Release an open connection and check the close result.
+tls.close_listener|Stop listening and release the listener handle.
+tls.client|Load a reusable client configuration from the specified CA file.
+tls.connect_with|Open a connection with an existing client configuration and explicit server name.
+tls.close_client|Release a client configuration when no more connections need it.
+tls.server|Create a reusable server configuration from the certificate and key files.
+tls.close_server|Release the server configuration after its last use.
+tls.async_connect_with|Await an outbound connection using a prepared client and a time limit.
+tls.async_connect|Await a connection with a supplied IP address, server name and CA file.
+tls.async_accept|Await an incoming connection with a millisecond deadline.
+tls.async_read|Await a bounded read and handle timeout or transport errors.
+tls.async_write|Await a write and inspect the completed byte count.
+toolkit.Verdict|Represent the reviewer’s decision and feedback for a proposed change.
+toolkit.Kit|Describe the tools and schemas made available by this executable.
+toolkit.Runner|Implement the dispatch boundary between a validated operation and the underlying application.
+toolkit.field|Find a root member’s token ID or return -1 when absent.
+toolkit.raw|Read a root member in its original JSON representation.
+toolkit.text|Read a string field from a parsed object as decoded text.
+toolkit.obj|Check whether a string represents a JSON object accepted by the toolkit.
+toolkit.get|Extract the encoded value of a named field directly from JSON text.
+toolkit.string|Decode a named string field directly from JSON text.
+toolkit.first|Read the first item of an encoded JSON array.
+toolkit.next|Return the next token after the current subtree or -1 for an invalid token index.
+toolkit.tool|Look up a tool’s declaration in the kit by name.
+toolkit.call|Validate the request against the kit and invoke the selected runner operation. Check the result for schema and tool errors.
+toolkit.error|Format a failure message for machine-readable command output.
+toolkit.usage|Generate usage text from the kit’s operations.
+toolkit.completions|Generate completion text for a supported shell.
+toolkit.command|Dispatch the current command-line arguments through the kit and runner.
+tty.isatty|Check whether the descriptor is connected to a terminal before enabling interactive controls.
+tty.resized|Poll for a terminal resize so a view can recompute its layout.
+tty.interrupted|Poll for an interrupt while running a terminal input loop.
+tty.raw_mode|Acquire exclusive raw mode. Keep the returned owner in scope until normal terminal behavior should resume.
+tty.Size|Store the terminal height in rows and width in columns.
+tty.size|Read the current terminal dimensions or handle the absence of a suitable terminal.
+tty.read_timeout|Read at most limit bytes with a millisecond timeout so other events can still be processed.
+ui.Diagnostic|Capture the details needed to explain a failed browser check.
+ui.Page|Hold the browser session, time budget and results for one UI test.
+ui.start|Start a browser check for a specific adapter case using the requested binary and deadline.
+ui.set_viewport|Set the target browser’s viewport dimensions before checking layout.
+ui.open|Navigate the test page to the supplied URL.
+ui.reload|Reload the current page in the active session.
+ui.expect_visible|Check that an element matching the selector is visible.
+ui.expect_text|Compare the element’s full visible text with the expected string.
+ui.expect_contains|Check that the visible text includes the requested fragment.
+ui.expect_value|Check the current value of a form control.
+ui.expect_label|Check the expected label of a selected control.
+ui.expect_focus|Assert that the selected element has keyboard focus.
+ui.expect_accessible|Check the exposed role and accessible name for the selected element.
+ui.click|Activate the element matching the selector.
+ui.fill|Fill a selected form field with the supplied value.
+ui.press|Send a key to the current page.
+ui.screenshot|Capture the selected element through the browser session and return the encoded screenshot.
+ui.expect_pixels|Compare the captured pixels against a reviewer-supplied baseline.
+ui.finish|Complete the page check and return an adapter item summarising its outcome.
+visual.Image|Represent decoded image dimensions and pixel data.
+visual.Diff|Record the measured differences between two images.
+visual.base64|Decode bounded base64 text to bytes. Reject a malformed length or invalid alphabet.
+visual.decode|Decode a supported PNG into pixel data or report a format error.
+webdriver.Session|Keep the browser endpoint, session identifier and timing information together.
+webdriver.remaining|Calculate the remaining milliseconds before a monotonic deadline, limited by cap.
+webdriver.string|Decode a JSON string value or return an error for another JSON kind.
+webdriver.send|Send a WebDriver command relative to the session and check the reply.
+webdriver.quit|Ask WebDriver to terminate this session.
+webdriver.script|Run a script in the controlled test page with explicit arguments.
+webdriver.element|Locate a page element by selector and return its WebDriver reference.
+webdriver.press|Send a key through the current browser session.
+webdriver.viewport|Request a viewport of the specified width and height.
+ws.Frame|Describe one received WebSocket frame, including its operation type and payload.
+ws.Stream|Track transport, role, limits and buffered state over successive frames.
+ws.tcp|Wrap a connected TCP descriptor with a frame limit and a client or server role.
+ws.secure|Wrap an existing TLS connection for framed reads and writes with a deadline.
+ws.encode|Encode an opcode and payload according to the selected client or server role.
+ws.send|Write a frame through the stream and return its byte count or an error.
+ws.recv|Receive the next frame subject to the stream’s configured size limit.

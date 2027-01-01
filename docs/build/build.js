@@ -122,6 +122,7 @@ async function instantiate(source) {
   const bonus = wasm(new Uint8Array([0,97,115,109,1,0,0,0,1,19,4,96,0,0,96,0,1,127,96,1,127,1,127,96,2,126,126,1,126,3,11,10,0,1,1,1,2,0,0,0,3,0,5,3,1,0,17,6,9,1,127,1,65,240,136,192,0,11,7,96,7,6,109,101,109,111,114,121,2,0,11,115,100,101,101,112,95,114,101,115,101,116,0,0,11,115,100,101,101,112,95,101,114,114,111,114,0,1,15,115,100,101,101,112,95,101,114,114,111,114,95,108,101,110,0,2,12,115,100,101,101,112,95,108,101,110,103,116,104,0,3,11,115,100,101,101,112,95,97,108,108,111,99,0,4,8,97,115,115,105,115,116,101,100,0,8,10,176,3,10,56,0,65,0,66,0,55,3,208,136,128,128,0,65,0,65,240,136,192,128,0,54,2,196,136,128,128,0,65,0,253,12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,253,11,3,216,136,128,128,0,11,11,0,65,0,40,2,208,136,128,128,0,11,11,0,65,0,40,2,216,136,128,128,0,11,4,0,65,0,11,133,1,3,1,127,1,126,1,127,2,64,2,64,2,64,32,0,65,127,76,13,0,65,0,40,2,196,136,128,128,0,34,1,173,32,0,173,124,34,2,66,241,255,255,255,7,90,13,1,2,64,32,2,66,15,124,66,240,255,255,255,63,131,34,2,66,255,255,3,124,66,16,136,167,34,0,63,0,34,3,77,13,0,32,0,32,3,107,64,0,65,127,70,13,3,11,65,0,32,2,62,2,196,136,128,128,0,32,1,15,11,16,133,128,128,128,0,0,11,16,134,128,128,128,0,0,11,16,135,128,128,128,0,0,11,40,0,65,0,66,23,55,3,216,136,128,128,0,65,0,65,128,136,128,128,0,54,2,208,136,128,128,0,65,0,65,0,54,2,224,136,128,128,0,0,11,40,0,65,0,66,17,55,3,216,136,128,128,0,65,0,65,160,136,128,128,0,54,2,208,136,128,128,0,65,0,65,0,54,2,224,136,128,128,0,0,11,40,0,65,0,66,17,55,3,216,136,128,128,0,65,0,65,160,136,128,128,0,54,2,208,136,128,128,0,65,0,65,0,54,2,224,136,128,128,0,0,11,45,0,2,64,2,64,32,0,66,0,83,13,0,32,0,32,1,85,13,0,32,1,66,9,83,13,1,11,16,137,128,128,128,0,0,11,32,0,32,0,32,1,83,173,124,11,40,0,65,0,66,15,55,3,216,136,128,128,0,65,0,65,178,136,128,128,0,54,2,208,136,128,128,0,65,0,65,0,54,2,224,136,128,128,0,0,11,11,83,2,0,65,128,8,11,66,105,110,118,97,108,105,100,32,97,108,108,111,99,97,116,105,111,110,32,115,105,122,101,0,0,0,0,0,0,0,0,0,97,108,108,111,99,97,116,105,111,110,32,102,97,105,108,101,100,0,114,101,113,117,105,114,101,115,32,102,97,105,108,101,100,0,0,65,196,8,11,4,112,4,16,0]));
   const tool = wasm(new Uint8Array([0,97,115,109,1,0,0,0,1,18,4,96,0,0,96,0,1,127,96,1,127,1,127,96,1,126,1,126,3,10,9,0,1,1,1,2,0,0,0,3,5,3,1,0,17,6,9,1,127,1,65,224,136,192,0,11,7,93,7,6,109,101,109,111,114,121,2,0,11,115,100,101,101,112,95,114,101,115,101,116,0,0,11,115,100,101,101,112,95,101,114,114,111,114,0,1,15,115,100,101,101,112,95,101,114,114,111,114,95,108,101,110,0,2,12,115,100,101,101,112,95,108,101,110,103,116,104,0,3,11,115,100,101,101,112,95,97,108,108,111,99,0,4,5,113,117,111,116,97,0,8,10,242,2,9,56,0,65,0,66,0,55,3,192,136,128,128,0,65,0,65,224,136,192,128,0,54,2,180,136,128,128,0,65,0,253,12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,253,11,3,200,136,128,128,0,11,11,0,65,0,40,2,192,136,128,128,0,11,11,0,65,0,40,2,200,136,128,128,0,11,4,0,65,0,11,133,1,3,1,127,1,126,1,127,2,64,2,64,2,64,32,0,65,127,76,13,0,65,0,40,2,180,136,128,128,0,34,1,173,32,0,173,124,34,2,66,241,255,255,255,7,90,13,1,2,64,32,2,66,15,124,66,240,255,255,255,63,131,34,2,66,255,255,3,124,66,16,136,167,34,0,63,0,34,3,77,13,0,32,0,32,3,107,64,0,65,127,70,13,3,11,65,0,32,2,62,2,180,136,128,128,0,32,1,15,11,16,133,128,128,128,0,0,11,16,134,128,128,128,0,0,11,16,135,128,128,128,0,0,11,40,0,65,0,66,23,55,3,200,136,128,128,0,65,0,65,128,136,128,128,0,54,2,192,136,128,128,0,65,0,65,0,54,2,208,136,128,128,0,0,11,40,0,65,0,66,17,55,3,200,136,128,128,0,65,0,65,160,136,128,128,0,54,2,192,136,128,128,0,65,0,65,0,54,2,208,136,128,128,0,0,11,40,0,65,0,66,17,55,3,200,136,128,128,0,65,0,65,160,136,128,128,0,54,2,192,136,128,128,0,65,0,65,0,54,2,208,136,128,128,0,0,11,24,0,32,0,66,0,32,0,66,0,85,27,34,0,66,228,0,32,0,66,228,0,83,27,11,11,67,2,0,65,128,8,11,50,105,110,118,97,108,105,100,32,97,108,108,111,99,97,116,105,111,110,32,115,105,122,101,0,0,0,0,0,0,0,0,0,97,108,108,111,99,97,116,105,111,110,32,102,97,105,108,101,100,0,0,65,180,8,11,4,96,4,16,0]));
   const kits = window.superdeepKits;
+  const briefs = {"cli":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/first-tool/index.md\u000aReference https://superdeep-lang.org/docs/std-cli/index.md\u000aAcceptance checks: Test the new command with both valid and missing arguments. Record the JSON and exit status for each.","mcp":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-inventory/index.md\u000aReference https://superdeep-lang.org/docs/std-mcp/index.md\u000aAcceptance checks: Check tools/list, call the new tool over stdio and inspect structuredContent. Test a missing required field.","a2a":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-routing/index.md\u000aReference https://superdeep-lang.org/docs/std-a2a/index.md\u000aAcceptance checks: Use unique message IDs and verify the task state and artifact value. Test invalid input and show the rejection.","game":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-orbit/index.md\u000aReference https://superdeep-lang.org/docs/webassembly/index.md\u000aAcceptance checks: Test the scoring function, a malformed route and restart behavior. Separate rules tests from browser checks.","fresh":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-tasks/index.md\u000aReference https://superdeep-lang.org/docs/std-fs/index.md\u000aAcceptance checks: Agree on an observable result. Test one valid input, a boundary and an invalid input. Retain the evidence.","harness":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-editor/index.md\u000aReference https://superdeep-lang.org/docs/std-agent/index.md\u000aAcceptance checks: Show the tool allowlist. Demonstrate a rejected edit with the file unchanged and a passing repair checked independently.","verify":"Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\u000aLanguage https://superdeep-lang.org/docs/language/index.md\u000aCommands https://superdeep-lang.org/docs/commands/index.md\u000aExample https://superdeep-lang.org/docs/app-review/index.md\u000aReference https://superdeep-lang.org/docs/verified-edits/index.md\u000aAcceptance checks: Hold the reviewer contract fixed. Reject a wrong candidate and verify a correct candidate. Preserve both reports.","sections":{"codex":"codex","claude":"claude-code","opencode":"opencode","antigravity":"antigravity-and-grok-build","grok":"antigravity-and-grok-build"},"notes":{"linux":"Prepared x86-64 source builds only. Linux release checks remain on hold.","browser":"Plan your project or try the published demos. No compiler or installation required."},"planning":"Paste this plan into any chat. Try the examples here without installing anything.","mac":"Run uname -sm in the coding workspace. Use this kit only on Darwin arm64. On any other host, stop and ask for an Apple Silicon workspace or switch to planning.","linux":"Experimental Linux source workspace only. Confirm uname -sm reports Linux x86_64, deep --version is 0.1.0-alpha.1 and deep guide skill works. Use only a prepared source build. Do not install a kit or change host settings. If unavailable, stop and return a plan. Report the experimental host and any skipped checks. Linux release qualification is still pending. See https://superdeep-lang.org/docs/install/index.md","browser":"Browser only. Plan this project without installing, compiling or writing files. Give me a concrete design, sample input and expected output, a test plan and one task to try at https://superdeep-lang.org/build/ or https://superdeep-lang.org/tools/. Label all unrun checks. Do not claim that a custom app ran in the browser.","proof":"For any edited operation, add tests that exercise it directly. Inspect the specific function and obligations in deep verify --json. A starter proof alone does not cover new behavior. Report unverified functions honestly."};
   const clients = {
     codex: 'codex://new?prompt=',
     claude: 'claude://code/new?q=',
@@ -309,23 +310,23 @@ async function instantiate(source) {
     const skills=client==='claude'?'.claude':'.agents';
     const init='deep init '+name+(game?' --game':fresh?'':' --agent');
     const local=kitEntries.some(([,k])=>k.local);
+    const mac=$('host').value==='mac';
     const available=kitEntries.map(([platform,kit])=>platform+' '+kit.name+' SHA-256 '+kit.sha).join('\n');
-    const lines=[
-      'Use Superdeep 0.1.0-alpha.1. Keep everything local. Run uname -sm in the coding workspace. Only Darwin arm64 is supported. On any other host, stop before installation and ask for an Apple Silicon workspace or offer to design an eight-digit Orbit Shift level.',
-      'If deep --version matches and deep guide skill works, use that compiler.'
-    ];
-    if(available){
+    const lines=[briefs[mode],briefs[$('host').value],briefs.proof];
+    if(mac) lines.push('If deep --version matches 0.1.0-alpha.1 and deep guide skill works, use that compiler.');
+    if(mac && available){
       lines.push(local?'Otherwise use the supplied local kit for this host. If it is missing, ask for the matching kit. Do not fetch anything.':
         'Otherwise follow '+standard+' for this host. Ask before installing anything.');
       lines.push(available);
       lines.push('The prebuilt Mac kit is ad hoc signed and has no Apple notarization. If blocked, stop and ask to build from source. Verify the ZIP checksum before extracting. From its root read START.txt and skills/superdeep/SKILL.md. Set export PATH="$PWD/bin:$PATH" for this shell only.');
-    }else lines.push('If absent, ask for the matching kit or a prepared workspace.');
+    }else if(mac) lines.push('If absent, ask for the matching kit or a prepared workspace.');
     lines.push('Run deep doctor'+(game?' --game':'')+' --json and read deep guide skill. Stop on setup errors. Choose a fresh directory.');
     const ref=harnesses[mode];
     if(ref) {
       const source=local||!available?'Use the supplied '+ref.file+' or ask for that ZIP if missing.':'Use https://superdeep-lang.org/build/'+ref.file+'.';
       lines.push(source+' Verify SHA-256 '+ref.hash+'. Extract a fresh copy, enter its folder and read README.md and AGENTS.md. Run sh run.sh before and after edits.');
-    } else if(fresh) lines.push('In a fresh kit run sh start.sh app my-app '+client+'. With an installed compiler use '+init+' instead. Enter my-app and keep the matching skill in the project.');
+    } else if(!mac) lines.push('Run '+init+' and enter '+name+'. Read the generated project instructions.');
+    else if(fresh) lines.push('In a fresh kit run sh start.sh app my-app '+client+'. With an installed compiler use '+init+' instead. Enter my-app and keep the matching skill in the project.');
     else lines.push('In a fresh kit run sh start.sh '+(game?'game':'tool')+' '+name+' '+client+'. With an installed compiler use '+init+' instead. If supplied a starter, use a copy. Enter the project and read AGENTS.md.');
     lines.push('If absent, save deep guide skill output to '+skills+'/skills/superdeep/SKILL.md inside this new project.');
     return lines.join('\n');
@@ -339,7 +340,15 @@ async function instantiate(source) {
     const how='Check the visible result, explain how to use it and report what ran or was skipped. No commits or publishing.';
     let prompt;
     $('summaryIdea').textContent=idea?(idea.length>150?idea.slice(0,147)+'…':idea):'Your idea goes here.';
-    if (harnesses[mode]) {
+    const host=mode==='level'?'level':$('host').value;
+    $('getkit').hidden=host!=='mac';
+    $('hostPicker').hidden=host==='level';
+    $('hostNote').textContent=briefs.notes[host]||'';
+    const section=briefs.sections[client];
+    $('workspaceGuide').href='../docs/workspaces/index.html'+(section?'#'+section:'');
+    if(host==='browser') {
+      prompt=briefs.browser+'\n\n'+idea+'\n\n'+briefs[mode];
+    } else if (harnesses[mode]) {
       const ref=harnesses[mode];
       prompt='Build a Superdeep '+(mode==='verify'?'verification harness':'coding agent harness')+'.\n'+idea+'\n\n'+setup(client)+
         '\n\n'+ref.instructions+' Add a failing case and a successful one for my change. Return the source, run command and evidence from both runs. '+how;
@@ -360,6 +369,7 @@ async function instantiate(source) {
         '\n\nKeep quota('+units+') = '+quota+' and the original tests. Implement a typed public function in tools.sd with a useful contract. '+task+
         ' Regenerate with deep tools. Run deep tools --check, deep check main.sd --json, deep verify main.sd --json --min-proofs 1, deep test main.sd --release and deep build main.sd --release -o tool. '+protocols[mode][4]+' '+how;
     }
+    if(host!=='level') prompt+='\nWorkspace guide: https://superdeep-lang.org/docs/workspaces/'+(section?'#'+section:'');
     const url=clients[client];
     $('brief').textContent=idea?prompt:'Describe your idea above first.';
     $('feedback').textContent='';
@@ -369,7 +379,7 @@ async function instantiate(source) {
       $('handoff').href=url+encodeURIComponent(prompt);
       $('handoff').textContent='Open in '+$('client').selectedOptions[0].textContent+' ↗';
     } else $('handoff').removeAttribute('href');
-    $('sendNote').textContent=mode==='level'?'Paste into any chat. Your agent designs the level. Superdeep checks it here.':
+    $('sendNote').textContent=host==='browser'?briefs.planning:mode==='level'?'Paste into any chat. Your agent designs the level. Superdeep checks it here.':
       url?'Review the draft in the desktop app before sending. Copy the prompt for cloud sessions.':
       client==='generic'?'Paste into a coding session with file and command access. Review before sending.':
       'Copy the prompt into '+$('client').selectedOptions[0].textContent+' with file and command access. Review before sending.';
@@ -419,6 +429,7 @@ async function instantiate(source) {
   $('editGame').onclick=()=>switchTo('game');
   $('editLevel').onclick=()=>switchTo('level');
   $('client').onchange=update;
+  $('host').onchange=update;
   $('units').oninput=update;
   $('idea').oninput=()=>{drafts[mode][selected[mode]]=$('idea').value;update()};
   $('copyIdea').onclick=async()=>{

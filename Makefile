@@ -1,6 +1,6 @@
 DEEP ?= deep
 
-.PHONY: all check check-pages
+.PHONY: all check check-pages check-lessons
 
 all:
 	$(DEEP) run site.sd --release
@@ -39,6 +39,7 @@ check:
 	sh -n assets/install.sh
 	$(DEEP) run site.sd --release
 	$(MAKE) check-pages
+	$(MAKE) check-lessons
 	sh -n docs/install.sh
 	test "$$(sed -n "s/^    pin='\(.*\)'/\1/p" docs/install.sh)" = "$$(cat content/release.sha256)"
 	@if grep -qx PENDING content/release.sha256; then \
@@ -49,15 +50,27 @@ check:
 		! grep -q 'data-inactive' docs/index.html docs/start/index.html; \
 	fi
 
+# Exercise the generated Markdown, downloadable sources and local protocols.
+check-lessons:
+	$(DEEP) check lessons.sd
+	$(DEEP) verify lessons.sd --json --min-proofs 1 > /dev/null
+	$(DEEP) run lessons.sd --release
+
 # Verify the routes and files served by Pages, including the URL in the film.
 check-pages:
 	grep -q 'docs/index.html' docs/index.html
 	test -s docs/docs/index.html && test -s docs/docs/index.json
 	test -s docs/docs/search-data.js && test -s docs/llms-full.txt
 	cmp manual.sd docs/manual.sd
+	cmp briefs.sd docs/briefs.sd
 	cmp assets/manual.js docs/docs/manual.js
 	cmp assets/manual.css docs/docs/manual.css
-	test "$$(find docs/docs -name index.md | wc -l)" -eq 111
+	test "$$(find docs/docs -name index.md | wc -l)" -eq $$(cat handbook/pages.txt handbook/modules.txt handbook/apps.txt | wc -l)
+	test -s docs/apps/index.html && grep -q 'apps/index.html' docs/index.html
+	grep -q 'app-status' docs/docs/search-data.js
+	grep -q 'id="host"' docs/build/index.html
+	! grep -q '@brief_data@' docs/build/build.js
+	! grep -Fq 'docs/4)' docs/docs/threads-and-streams/index.md
 	for dir in docs/docs/*/; do \
 		slug=$$(basename "$$dir"); \
 		url="https://superdeep-lang.org/docs/$$slug/"; \

@@ -18,11 +18,15 @@ pub struct Rng { state: int }
 
 ## seed
 
+Create a reproducible random stream. Save the seed with a failing test.
+
 ```sd
 pub fn seed(n: int) -> Rng
 ```
 
 ## int_range
+
+Draw a signed integer between the inclusive bounds and advance the generator.
 
 ```sd
 pub fn int_range(inout rng: Rng, low: int, high: int) -> int
@@ -30,11 +34,15 @@ pub fn int_range(inout rng: Rng, low: int, high: int) -> int
 
 ## bool
 
+Advance the generator and draw a boolean.
+
 ```sd
 pub fn bool(inout rng: Rng) -> bool
 ```
 
 ## ascii_str
+
+Generate ASCII text using the supplied size and random state.
 
 ```sd
 pub fn ascii_str(inout rng: Rng, size: int) -> str
@@ -42,20 +50,26 @@ pub fn ascii_str(inout rng: Rng, size: int) -> str
 
 ## bytes
 
+Generate byte data that can include nonprinting values.
+
 ```sd
 pub fn bytes(inout rng: Rng, size: int) -> str
 ```
 
 ## vec_int
 
+Build a vector of integers sampled within the supplied bounds.
+
 ```sd
 pub fn vec_int(inout rng: Rng, size: int, low: int, high: int) -> Vec[int]
 ```
 
-## holds
+## Property
+
+Define the predicate that every generated input must satisfy.
 
 ```sd
-pub trait Property[T]
+pub trait Property[T] { fn holds(self, input: T) -> bool }
 ```
 
 ## shrink_int
@@ -76,25 +90,31 @@ pub fn shrink_str[P: Property[str]](p: P, input: str) -> str
 
 ## shrink_vec
 
+Try to reduce a failing vector while keeping the property failure reproducible.
+
 ```sd
 pub fn shrink_vec[P: Property[Vec[int]]](p: P, input: Vec[int]) -> Vec[int]
 ```
 
 ## check_int
 
+Check a sequence of integer trials with a fixed starting seed and inclusive bounds.
+
 ```sd
 pub fn check_int[P: Property[int]](p: P, initial: int, trials: int, low: int, high: int)
 ```
 
-## violation
+## Rule
 
 Use a stable, nonempty violation name for each distinct failing rule. A candidate that hits a different rule cannot replace the original.
 
 ```sd
-pub trait Rule
+pub trait Rule { fn violation(self, input: int) -> str }
 ```
 
 ## check_rule
+
+Run a rule against generated integers under the given trial budget.
 
 ```sd
 pub fn check_rule[P: Rule](p: P, initial: int, trials: int, low: int, high: int)
@@ -102,11 +122,15 @@ pub fn check_rule[P: Rule](p: P, initial: int, trials: int, low: int, high: int)
 
 ## check_str
 
+Test generated strings up to the configured limit.
+
 ```sd
 pub fn check_str[P: Property[str]](p: P, initial: int, trials: int, limit: int)
 ```
 
 ## check_vec
+
+Test generated integer vectors with explicit length and value limits.
 
 ```sd
 pub fn check_vec[P: Property[Vec[int]]](p: P, initial: int, trials: int, limit: int, low: int, high: int)

@@ -39,7 +39,7 @@ fn esc(s: str) -> str {
     return sub(sub(t, "'", "&#39;"), "\"", "&quot;")
 }
 
-fn trim(s: str) -> str {
+pub fn trim(s: str) -> str {
     var i = 0
     var end = len(s)
     while i < end and is_space(s[i]) { i += 1 }
@@ -47,7 +47,7 @@ fn trim(s: str) -> str {
     return segment(s, i, end)
 }
 
-fn split(s: str, delim: int) -> Vec[str] {
+pub fn split(s: str, delim: int) -> Vec[str] {
     var fields = Vec[str]()
     var pos = 0
     while pos < len(s) {
@@ -74,12 +74,84 @@ fn ident(s: str) -> str {
     return b.as_str()
 }
 
+// The gallery, individual chapters, downloads and agent briefs share one inventory.
+fn applications() -> Vec[str] {
+    return split(read_file("handbook/apps.txt"), 10)
+}
+
+fn app_code(id: str) -> str {
+    if id == "editor" { return read_file("examples/coding-harness/tools.sd") }
+    if id == "review" { return read_file("examples/verification-harness/tools.sd") }
+    if id == "orbit" { return read_file("build/orbit.sd") }
+    if id == "field" { return read_file("examples/field.sd") }
+    return read_file("examples/apps/" + id + ".sd")
+}
+
+fn project_prompt(row: str) -> str {
+    let a = split(row, '|')
+    if len(a) != 8 { fail("invalid project prompt") }
+    return "Use Superdeep 0.1.0-alpha.1. " + a[2] + "\nRead https://superdeep-lang.org/llms.txt and " + absolute("app-" + a[0]) + "index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult " + absolute(a[4]) + "index.md and " + absolute("commands") + "index.md.\nCheck uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.\n" + a[5] + " Run the lesson tests. Report commands, results and unverified behavior. Do not publish."
+}
+
+fn app_chapter(p: Page) -> str {
+    let a = split(p.path, '|')
+    if len(a) != 8 { fail("invalid application chapter") }
+    let id = a[0]
+    let zip = find(a[7], ".zip") > 0
+    let tools = id == "inventory" or id == "routing"
+    let url = if zip { "/build/" + a[7] } else { "/docs/" + p.slug + "/" + a[7] }
+    let code = app_code(id)
+    let file = if tools { "tools.sd" } else if id == "orbit" { "orbit.sd" } else if zip { "tools.sd" } else { a[7] }
+    if not zip { write("docs/" + p.slug + "/" + a[7], code) }
+    let setup = if zip { "Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites." }
+        else { "Use an empty folder. Save the download as `" + file + "`." }
+    let build = if zip or id == "energy" { "" }
+        else if tools { "deep tools\ndeep tools --check\ndeep check main.sd\ndeep verify main.sd --json\ndeep test main.sd --release\ndeep build main.sd --release -o tool\n" }
+        else { "deep check " + file + "\ndeep test " + file + " --release\ndeep build " + file + " --release -o " + id + "\n" }
+    let prompt = project_prompt(p.path)
+    var out = bytes.new(6000)
+    out.push_str("# " + p.title + "\n\n" + p.description + "\n\n[Download source](" + url + ") · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](/apps/)\n\n")
+    out.push_str("## 1. Prepare the project\n\n" + setup + " Use the [Apple Silicon alpha](/start/). For local experiments only.\n\n```sh\ndeep --version\ndeep doctor --json\n" + build + "```\n\n")
+    out.push_str("## 2. Run the example\n\n" + read_file("handbook/apps/" + id + ".md"))
+    out.push_str("\n## 3. Verify the result\n\n" + a[5] + " See the [reference](/docs/" + a[4] + "/) for the underlying API.\n\n")
+    out.push_str("## Agent prompt\n\n```prompt\n" + prompt + "\n```\n\n")
+    out.push_str("## Source code\n\n`" + file + "`" + if zip { " is part of the project. Use the ZIP for the support files." } else { " is the complete source." })
+    out.push_str("\n\n```sd\n" + trim(code) + "\n```\n")
+    return out.as_str()
+}
+
+pub fn gallery() -> str {
+    let list = applications()
+    var out = bytes.new(12000)
+    out.push_str(read_file("content/project-icons.html"))
+    for i in 0..len(list) {
+        let a = split(list[i], '|')
+        if len(a) != 8 { fail("invalid application card") }
+        let n = if i < 9 { "0" + to_str(i + 1) } else { to_str(i + 1) }
+        let slug = "app-" + a[0]
+        let icon = "<svg class='project-icon' viewBox='0 0 32 32' aria-hidden='true'><use href='#icon-" + a[3] + "'/></svg>"
+        let file = if find(a[7], ".zip") > 0 { "../build/" + a[7] } else { "../docs/" + slug + "/" + a[7] }
+        let url = "../docs/" + slug + "/index.html"
+        out.push_str("<article><div class='work-meta'>" + icon + esc(a[6]) + "<span>" + n + "</span></div><h2><a href='" + url + "'>" + esc(a[1]) + "</a></h2><p>" + esc(a[2]) + "</p>")
+        out.push_str("<div class='work-links'><a href='" + url + "'>Build it →</a><a href='" + url + "#agent-prompt' data-project-brief='" + esc(project_prompt(list[i])) + "' aria-live='polite'>Copy prompt</a><a download href='" + file + "'>Source ↓</a></div></article>")
+    }
+    return out.as_str()
+}
+
 fn catalog() -> Vec[Page] {
     var pages = Vec[Page]()
     let guide = split(read_file("handbook/pages.txt"), 10)
     for i in 0..len(guide) {
         let f = split(guide[i], '|')
         assert(len(f) == 5)
+        if f[1] == "language" {
+            let apps = applications()
+            for row in apps {
+                let a = split(row, '|')
+                assert(len(a) == 8)
+                push(inout pages, Page("Build an app", "app-" + a[0], a[1], a[2], row))
+            }
+        }
         push(inout pages, Page(f[0], f[1], f[2], f[3], f[4]))
     }
     let modules = split(read_file("handbook/modules.txt"), 10)
@@ -146,7 +218,45 @@ fn local(url: str) -> str {
     return "../../" + path + suffix
 }
 
+// Use the same fence grammar in link conversion and HTML rendering.
+// A longer opening fence may contain a shorter run or a different marker.
+fn fence(line: str) -> int {
+    if len(line) < 3 or (line[0] != 96 and line[0] != 126) { return 0 }
+    var n = 1
+    while n < len(line) and line[n] == line[0] { n += 1 }
+    return if n >= 3 { n } else { 0 }
+}
+
+fn closes(line: str, marker: int, width: int) -> bool {
+    let n = fence(line)
+    return n >= width and n == len(line) and n > 0 and line[0] == marker
+}
+
 fn links(s: str, path: str, pages: Vec[Page]) -> str {
+    let lines = split(s, 10)
+    var out = bytes.new(len(s))
+    var marker = 0
+    var width = 0
+    for i in 0..len(lines) {
+        let raw = lines[i]
+        let line = trim(raw)
+        if width > 0 {
+            out.push_str(raw)
+            if closes(line, marker, width) { width = 0 }
+        } else if len(line) > 0 and fence(line) > 0 {
+            marker = line[0]
+            width = fence(line)
+            out.push_str(raw)
+        } else if starts_with(raw, "    ") or find(raw, "](") < 0 {
+            out.push_str(raw)
+        } else { out.push_str(inline_links(raw, path, pages)) }
+        if i+1 < len(lines) or (len(s) > 0 and s[len(s)-1] == 10) { out.push_str("\n") }
+    }
+    if width != 0 { fail("Unclosed code block in " + path) }
+    return out.as_str()
+}
+
+fn inline_links(s: str, path: str, pages: Vec[Page]) -> str {
     var b = bytes.new(len(s))
     var pos = 0
     var code = false
@@ -213,7 +323,12 @@ fn mark(s: str) -> str {
 
 pub fn smoke() {
     let pages = catalog()
-    assert(len(pages) == 111)
+    assert(len(pages) >= 111)
+    let sample = "~~~sd\nlet q = sync.channel[str](4)\n~~~\n````sd\n```\n````\n"
+    assert(links(sample, "docs/thread.md", pages) == sample)
+    let rendered = render(sample, "Test")
+    assert(find(rendered.html, "href=") < 0 and find(rendered.html, "```") >= 0)
+    assert(not closes("~~~", 96, 3) and not closes("```", 96, 4))
     assert(find(offline_guide(false), "## deep guide a2a") > 0)
     assert(find(offline_guide(false), "```sh\ndeep fmt") > 0)
     assert(normalize("docs/example.md", "../README.md") == "README.md")
@@ -232,6 +347,20 @@ fn signatures(p: Page) -> str {
     out.push_str("# " + p.title + "\n\n" + p.description + "\n\n")
     if name != "core" and name != "native" { out.push_str("```sd\nimport " + p.title + "\n```\n\n") }
     out.push_str("[Related guide](" + guide + ") · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/" + name + ".sd)\n\n")
+    let glossary = "\n" + read_file("handbook/api-notes.txt")
+    let examples = split(read_file("handbook/api-examples.txt"), 10)
+    var demo = ""
+    for row in examples {
+        let entry = split(row, '|')
+        assert(len(entry) == 4)
+        if entry[0] == name {
+            let program = read_file("handbook/api/" + name + ".sd")
+            let link = absolute(p.slug) + "example.sd"
+            write("docs/" + p.slug + "/example.sd", program)
+            demo = "## Working example\n\n" + entry[3] + "\n\n[Download example.sd](" + link + ") · [Related tutorial](" + absolute(entry[2]) + ")\n\n```sd\n" + trim(program) + "\n```\n\nRun `deep run example.sd --release` in a fresh directory. Expect `" + entry[1] + "`.\n\n"
+            out.push_str("[Run a working example](#working-example)\n\n")
+        }
+    }
     var notes = ""
     var scope = ""
     var i = 0
@@ -241,7 +370,8 @@ fn signatures(p: Page) -> str {
         i += 1
         if starts_with(line, "//") {
             let start = if starts_with(line, "///") { 3 } else { 2 }
-            notes = notes + trim(segment(line, start, len(line))) + " "
+            let note = trim(segment(line, start, len(line)))
+            if note != "@on-demand" { notes = notes + note + " " }
             continue
         }
         if starts_with(line, "impl ") {
@@ -252,14 +382,21 @@ fn signatures(p: Page) -> str {
             if len(line) > 0 { notes = "" }
             continue
         }
-        let isfn = find(line, "fn ") >= 0
+        let isfn = find(line, "fn ") >= 0 and not starts_with(line, "pub trait ")
         var start = if isfn { find(line, "fn ") + 3 } else { find_from(line, " ", 4) + 1 }
         var end = start
         while end >= 0 and end < len(line) and (alpha(line[end]) or is_digit(line[end])) { end += 1 }
         assert(end > start)
         let member = if top { "" } else { scope + "." }
-        out.push_str("## " + member + segment(line, start, end) + "\n\n")
-        if len(notes) > 0 { out.push_str(trim(notes) + "\n\n") }
+        let label = member + segment(line, start, end)
+        let key = "\n" + name + "." + label + "|"
+        let at = find(glossary, key)
+        if at >= 0 {
+            let lo = at + len(key)
+            notes = segment(glossary, lo, find_byte(glossary, 10, lo))
+        }
+        if len(trim(notes)) == 0 { fail("Missing API description for " + p.title + "." + label) }
+        out.push_str("## " + label + "\n\n" + trim(notes) + "\n\n")
         notes = ""
         var sig = line
         if isfn {
@@ -273,6 +410,7 @@ fn signatures(p: Page) -> str {
         }
         out.push_str("```sd\n" + sig + "\n```\n\n")
     }
+    out.push_str(demo)
     if name == "native" { out.push_str("## C declarations\n\n" + trim(notes) + "\n") }
     return out.as_str()
 }
@@ -314,6 +452,7 @@ fn offline_guide(skill: bool) -> str {
 }
 
 fn source(p: Page, pages: Vec[Page]) -> str {
+    if p.section == "Build an app" { return links(app_chapter(p), "apps/index.md", pages) }
     if p.path == "agent.txt" or p.path == "starter-skill" { return offline_guide(p.path == "starter-skill") }
     if p.section == "Standard library" { return trim(signatures(p)) + "\n" }
     if p.path == "commands.txt" {
@@ -380,6 +519,11 @@ fn source(p: Page, pages: Vec[Page]) -> str {
         let offset = find(md, "For a standalone app")
         md = "# Agent language guide\n\n" + segment(md, offset, len(md))
     }
+    // Keep the pinned compiler snapshot intact. The later PostgreSQL guide
+    // describes the text bindings shipped in the same release.
+    if p.slug == "services" {
+        md = sub(md, "profile omits remote authentication, pooling and parameter binding.", "profile omits remote authentication and pooling. Use [postgres.query_params](postgres.md) for positional text parameters on the local session. SQL NULL and binary parameters are unavailable.")
+    }
     return links(md, p.path, pages)
 }
 
@@ -415,9 +559,10 @@ fn color(code: str) -> str {
 }
 
 fn snippet(kind: str, code: str) -> str {
-    let label = if kind == "sd" { "Superdeep" } else if kind == "sh" { "Terminal" } else if kind == "" { "Text" } else { esc(kind) }
+    let action = if kind == "prompt" { "Copy prompt" } else { "Copy" }
+    let label = if kind == "prompt" { "Agent prompt" } else if kind == "sd" { "Superdeep" } else if kind == "sh" { "Terminal" } else if kind == "" { "Text" } else { esc(kind) }
     let html = if kind == "sd" { color(code) } else { esc(code) }
-    return "<div class='snippet'><div><span>" + label + "</span><button type='button' data-snippet>Copy</button></div><pre tabindex='0'><code>" + html + "</code></pre></div>\n"
+    return "<div class='snippet'><div><span>" + label + "</span><button type='button' data-snippet>" + action + "</button></div><pre tabindex='0'><code>" + html + "</code></pre></div>\n"
 }
 
 fn table_row(line: str, tag: str) -> str {
@@ -492,13 +637,16 @@ fn render(input: str, title: str) -> Render {
             }
             seen = seen + id + "|"
             if n == 2 { toc.push_str("<a href='#" + id + "'>" + esc(heading) + "</a>") }
+            if title == "std.prop" and id == "property" { out.push_str("<span id='holds'></span>") }
+            if title == "std.prop" and id == "rule" { out.push_str("<span id='violation'></span>") }
             out.push_str(f"<h{n} id='{id}'>" + mark(label) + f"<a href='#{id}' aria-label='Link to section'>#</a></h{n}>\n")
             continue
         }
-        if starts_with(line, "```") {
-            let kind = trim(segment(line, 3, len(line)))
+        let width = fence(line)
+        if width > 0 and len(line) >= width {
+            let kind = trim(segment(line, width, len(line)))
             var code = bytes.new(2048)
-            while i < len(lines) and not starts_with(trim(lines[i]), "```") {
+            while i < len(lines) and not closes(trim(lines[i]), line[0], width) {
                 code.push_str(lines[i] + "\n")
                 i += 1
             }
@@ -526,7 +674,7 @@ fn render(input: str, title: str) -> Render {
         var chunk = trim(segment(line, start, len(line)))
         while i < len(lines) {
             let t = trim(lines[i])
-            if t == "" or starts_with(t, "#") or starts_with(t, "```") or starts_with(t, "|") { break }
+            if t == "" or starts_with(t, "#") or fence(t) > 0 or starts_with(t, "|") { break }
             if tag == "blockquote" and starts_with(t, ">") {
                 chunk = chunk + " " + trim(segment(t, 1, len(t)))
             } else if starts_with(t, ">") or list_start(t) > 0 { break }
@@ -621,6 +769,32 @@ fn directory_link(url: str) -> str {
     return "  <url><loc>" + url + "</loc></url>\n"
 }
 
+fn intentions(pages: Vec[Page]) -> str {
+    let rows = split(read_file("handbook/search.txt"), 10)
+    var items = bytes.new(5000)
+    var seen = "|"
+    for row in rows {
+        let terms = split(row, '|')
+        assert(len(terms) >= 2)
+        let target = split(terms[0], '#')
+        if len(target) < 1 or len(target) > 2 { fail("invalid alias target") }
+        var found = false
+        for p in pages { if p.slug == target[0] { found = true } }
+        assert(found)
+        if len(target) == 2 {
+            let page = read_file("docs/docs/" + target[0] + "/index.html")
+            assert(find(page, "id='" + target[1] + "'") > 0)
+        }
+        for i in 1..len(terms) {
+            assert(len(terms[i]) > 0 and find(seen, "|" + terms[i] + "|") < 0)
+            if seen != "|" { items.push_str(",") }
+            seen += terms[i] + "|"
+            items.push_str(json.quote(terms[i]) + ":" + json.quote(terms[0]))
+        }
+    }
+    return "const superdeepIntents = {" + items.as_str() + "};\n"
+}
+
 pub fn generate(layout: str) -> str {
     let pages = catalog()
     let version = trim(read_file("handbook/revision.txt"))
@@ -642,8 +816,11 @@ pub fn generate(layout: str) -> str {
         let p = pages[i]
         let url = absolute(p.slug)
         let dir = "docs/" + p.slug + "/"
+        assert(is_Ok(fs.mkdir_all("docs/" + dir)))
         let text = source(p, pages)
-        let r = render(text, p.title)
+        // The chapter template already displays the project description.
+        let body = if p.section == "Build an app" { sub(text, p.description + "\n\n", "") } else { text }
+        let r = render(body, p.title)
         assert(is_Ok(fs.mkdir_all("docs/" + dir)))
         write(dir + "index.md", text)
         write(dir + "index.html", frame(layout, url, p.title + " · Superdeep documentation", p.description, chapter(pages, i, r), false))
@@ -661,7 +838,7 @@ pub fn generate(layout: str) -> str {
     }
     search.push_str("\n];\n")
     list.push_str("\n]}\n")
-    write("docs/search-data.js", search.as_str())
+    write("docs/search-data.js", search.as_str() + intentions(pages))
     write("docs/index.json", list.as_str())
     write("llms.txt", machine.as_str())
     write("llms-full.txt", trim(full.as_str()) + "\n")

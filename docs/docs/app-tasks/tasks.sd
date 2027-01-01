@@ -1,0 +1,48 @@
+import std.cli
+import std.fs
+import std.json
+
+fn valid(label: str) -> bool {
+    return len(label) > 0 and find(label, "\n") < 0 and find(label, "\r") < 0
+}
+
+fn test_labels() {
+    assert(valid("Ship a demo"))
+    assert(not valid("") and not valid("one\ntwo"))
+}
+
+fn tasks() -> Result[bool, str] {
+    var options = cli.specs()
+    push(inout options, cli.text("add", "a", ""))
+    push(inout options, cli.flag("done", "d"))
+    var argv = Vec[str]()
+    for i in 0..arg_count() { push(inout argv, arg(i)) }
+    let flags = cli.parse(options, argv)?
+    if flags.help { print(cli.usage("tasks", options)) return Result.Ok(true) }
+    let name = flags.get("add")
+    let path = "queue.txt"
+    if len(flags.positional) != 0 or (flags.enabled("done") and len(name) > 0) {
+        return Result.Err("Use --add LABEL or --done")
+    }
+    if len(name) > 0 {
+        if not valid(name) { return Result.Err("Use a single line") }
+        let n = fs.append_file(path, name + "\n")?
+    }
+    var data = if fs.is_file(path) { read_file(path) } else { "" }
+    if flags.enabled("done") {
+        let first = find(data, "\n")
+        if first < 0 or first >= len(data) { return Result.Err("No complete task") }
+        data = data[first+1..len(data)]
+        let n = fs.write_file(path, data)?
+    }
+    let end = find(data, "\n")
+    let next = if end >= 0 and end <= len(data) { data[0..end] } else { "" }
+    println("{\"next\":" + json.quote(next) + "}")
+    return Result.Ok(true)
+}
+
+fn main() -> int {
+    let result = tasks()
+    if is_Err(result) { write(2, as_Err(result) + "\n") return 2 }
+    return 0
+}

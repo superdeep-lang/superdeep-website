@@ -1,0 +1,8 @@
+import std.json
+
+fn main() {
+    let doc = as_Ok(json.parse("{\"count\":7}"))
+    assert(is_None(json.get(doc, 0, "missing")))
+    let field = as_Some(json.get(doc, 0, "count"))
+    println(as_Some(json.integer(doc, field)))
+}

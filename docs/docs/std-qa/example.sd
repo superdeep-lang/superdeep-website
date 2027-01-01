@@ -1,0 +1,7 @@
+import std.qa
+
+fn main() {
+    qa.equal("items", 2 + 3, 5)
+    qa.text("state", "ready", "ready")
+    println("passed")
+}

@@ -1,0 +1,219 @@
+// Run reviewed Superdeep examples extracted from the generated chapters.
+// Never pass a Markdown command to a shell. Inputs are data, not commands.
+import std.process
+import std.fs
+import std.json
+import "manual.sd"
+
+fn ends_with(text: str, tail: str) -> bool {
+    let start = len(text) - len(tail)
+    if start < 0 or start > len(text) { return false }
+    return text[start..len(text)] == tail
+}
+
+fn store(path: str, data: str) {
+    assert(as_Ok(fs.write_file(path, data)) == len(data))
+}
+fn extract(page: str, opening: str, closing: str) -> str {
+    let start = find(page, opening)
+    if start < 0 { fail("Missing example " + opening) }
+    let pos = start + len(opening)
+    let end = find_from(page, closing, pos)
+    if pos < 0 or end <= pos or end > len(page) { fail("Incomplete example") }
+    return page[pos..end]
+}
+fn chapter(slug: str) -> str { return read_file("docs/docs/" + slug + "/index.md") }
+
+fn execute(command: str, success: bool) -> str {
+    var args = Vec[str]()
+    push(inout args, "-c")
+    push(inout args, command)
+    let result = as_Ok(process.run_timeout("/bin/sh", args, 120000))
+    if result.timed_out or (result.code == 0) != success {
+        fail(command + "\n" + result.stderr + result.stdout)
+    }
+    return result.stdout + result.stderr
+}
+fn run(command: str) -> str { return execute(command, true) }
+
+fn lesson(slug: str, expect: str) {
+    let md = chapter(slug)
+    let code = if slug == "threads-and-streams" { extract(md, "~~~sd\n", "~~~") } else { extract(md, "```sd\n", "```") }
+    let file = "build/lessons/" + slug + ".sd"
+    store(file, code)
+    run("deep check " + file)
+    if slug == "contracts" {
+        run("deep verify " + file + " --json --min-proofs 1")
+        run("deep test " + file + " --release")
+    }
+    let output = run("deep run " + file + " --release")
+    if output != expect + "\n" { fail(slug + " returned " + output) }
+    println("PASS " + slug)
+}
+
+fn amount(reply: str, protocol: str) -> int {
+    let data = as_Ok(json.parse(reply))
+    let result = as_Some(json.get(data, 0, "result"))
+    var content = 0
+    if protocol == "mcp" {
+        content = as_Some(json.get(data, result, "structuredContent"))
+    } else {
+        let task = as_Some(json.get(data, result, "task"))
+        let status = as_Some(json.get(data, task, "status"))
+        assert(as_Some(json.string(data, as_Some(json.get(data, status, "state")))) == "TASK_STATE_COMPLETED")
+        let item = as_Some(json.at(data, as_Some(json.get(data, task, "artifacts")), 0))
+        let part = as_Some(json.at(data, as_Some(json.get(data, item, "parts")), 0))
+        content = as_Some(json.get(data, part, "data"))
+    }
+    return as_Some(json.integer(data, as_Some(json.get(data, content, "value"))))
+}
+
+fn agent() {
+    let md = chapter("first-tool")
+    let op = extract(md, "```sd\n", "```")
+    let base = "build/lessons/agent/"
+    let cwd = "cd " + base + " && "
+    // Get a pristine copy of the exact compiler starter on every run.
+    let original = run("unzip -p docs/build/agent-tool.zip agent-tool/tools.sd")
+    assert(is_Ok(fs.mkdir_all(base)))
+    store(base + "tools.sd", original)
+    run(cwd + "deep tools")
+    let tools = original + "\n" + op
+    store(base + "tools.sd", tools)
+    assert(find(execute(cwd + "deep tools --check", false), "stale") >= 0)
+    run(cwd + "deep tools && deep tools --check && deep check main.sd")
+    let report = as_Ok(json.parse(run(cwd + "deep verify main.sd --json")))
+    let functions = as_Some(json.get(report, 0, "functions"))
+    var verified_count = 0
+    for i in 0..as_Some(json.size(report, functions)) {
+        let f = as_Some(json.at(report, functions, i))
+        let name = as_Some(json.string(report, as_Some(json.get(report, f, "name"))))
+        let file = as_Some(json.string(report, as_Some(json.get(report, f, "file"))))
+        if ends_with(file, "/tools.sd") and ends_with(name, "$remaining") {
+            assert(as_Some(json.boolean(report, as_Some(json.get(report, f, "verified")))))
+            verified_count += 1
+        }
+    }
+    assert(verified_count == 1)
+    let tests = run(cwd + "deep test main.sd --release")
+    assert(find(tests, "test_remaining") >= 0 and find(tests, "test_quota") >= 0)
+    run(cwd + "deep build main.sd --release -o tool")
+    let cli = cwd + "./tool remaining --limit 100"
+    assert(run(cli + " --used 35 --json") == "{\"value\":65}\n")
+    assert(run(cli + " --used -1 --json") == "{\"value\":0}\n")
+    assert(find(execute(cli + " --json", false), "missing required $.used") >= 0)
+    let input = extract(md, "echo '", "' | ./tool mcp")
+    let second = extract(md, "' | ./tool mcp\necho '", "' | ./tool a2a")
+    store(base + "mcp.json", input + "\n")
+    store(base + "a2a.json", second + "\n")
+    assert(amount(run(cwd + "./tool mcp < mcp.json"), "mcp") == 65)
+    assert(amount(run(cwd + "./tool a2a < a2a.json"), "a2a") == 65)
+    // A broken result must fail even when quota and its proof are untouched.
+    let token = "return limit - used"
+    let at = find(tools, token)
+    let end = at + len(token)
+    if at < 0 or at > len(tools) or end < 0 or end > len(tools) { fail("missing subtraction") }
+    store(base + "tools.sd", tools[0..at] + "return 0" + tools[end..len(tools)])
+    let bad = execute(cwd + "deep verify main.sd --json", false)
+    assert(find(bad, "\"discharged\":false") >= 0)
+    store(base + "tools.sd", tools)
+    println("PASS remaining proof, tests, CLI, MCP, A2A, rejection and incorrect implementation")
+}
+
+fn api_examples() {
+    let list = manual.split(read_file("handbook/api-examples.txt"), 10)
+    for row in list {
+        let item = manual.split(row, '|')
+        if len(item) != 4 { fail("invalid API test row") }
+        let name = item[0]
+        let example = "docs/docs/std-" + name + "/example.sd"
+        let source = read_file(example)
+        assert(find(chapter("std-" + name), "```sd\n" + source + "```") >= 0)
+        store("build/lessons/example.sd", source)
+        let actual = run("cd build/lessons && deep run example.sd --release")
+        if actual != item[1] + "\n" { fail(name + " unexpected output " + actual) }
+    }
+    println("PASS " + to_str(len(list)) + " standard library examples")
+}
+
+fn projects() {
+    let all = manual.split(read_file("handbook/apps.txt"), 10)
+    for row in all {
+        let fields = manual.split(row, '|')
+        if len(fields) != 8 { fail("invalid project test row") }
+        let id = fields[0]
+        let md = chapter("app-" + id)
+        let code = extract(md, "```sd\n", "```")
+        assert(find(md, "https://superdeep-lang.org/llms.txt") >= 0 and find(md, fields[5]) >= 0)
+        let base = "build/lessons/" + id + "/"
+        // Names from the reviewed project catalogue are also directory names.
+        for ch in id { assert(ch >= 'a' and ch <= 'z') }
+        assert(is_Ok(fs.mkdir_all(base)))
+        let cwd = "cd " + base + " && "
+        if id == "editor" or id == "review" or id == "orbit" {
+            let dir = if id == "orbit" { "orbit-shift" } else if id == "editor" { "coding-harness" } else { "verification-harness" }
+            let file = if id == "orbit" { "orbit.sd" } else { "tools.sd" }
+            let archived = run("unzip -p docs/build/" + dir + ".zip " + dir + "/" + file)
+            assert(manual.trim(archived) == manual.trim(code))
+        } else {
+            assert(read_file("docs/docs/app-" + id + "/" + id + ".sd") == code)
+        }
+        if id == "inventory" or id == "routing" or id == "editor" or id == "review" {
+            store(base + "tools.sd", code)
+            run(cwd + "deep tools && deep tools --check && deep check main.sd && deep verify main.sd --json")
+            if id == "inventory" or id == "routing" {
+                run(cwd + "deep test main.sd --release && deep build main.sd --release -o tool")
+                let mode = if id == "inventory" { "mcp" } else { "a2a" }
+                let mark = "' | ./tool " + mode
+                store(base + "one.json", extract(md, "echo '", mark) + "\n")
+                store(base + "two.json", extract(md, mark + "\necho '", mark) + "\n")
+                let first = run(cwd + "./tool " + mode + " < one.json")
+                let second = run(cwd + "./tool " + mode + " < two.json")
+                if id == "inventory" {
+                    assert(find(first, "\"name\":\"inventory\"") >= 0 and amount(second, mode) == 7)
+                    assert(find(execute(cwd + "./tool inventory --code soap --json", false), "Unknown item") >= 0)
+                } else {
+                    assert(find(first, "\"value\":\"box\"") >= 0 and amount(second, mode) == 8)
+                    execute(cwd + "./tool classify --grams 0 --json", false)
+                }
+            }
+        } else {
+            store(base + id + ".sd", code)
+            run(cwd + "deep test " + id + ".sd --release")
+            if id == "energy" {
+                run(cwd + "deep check energy.sd --lib && deep build energy.sd --lib --release && deep bind energy.sd --python")
+            } else if id == "orbit" or id == "field" {
+                run(cwd + "deep build " + id + ".sd --target wasm32 --release -o demo.wasm")
+            } else {
+                if id == "port" { run(cwd + "deep verify port.sd --json --min-proofs 1") }
+                run(cwd + "deep build " + id + ".sd --release -o app")
+                if id == "tasks" {
+                    assert(run(cwd + "./app --add first") == "{\"next\":\"first\"}\n")
+                    run(cwd + "./app --add second")
+                    assert(run(cwd + "./app --done") == "{\"next\":\"second\"}\n")
+                    run(cwd + "./app --done")
+                    execute(cwd + "./app --done", false)
+                } else {
+                    let actual = run(cwd + if id == "dashboard" { "./app --snapshot" } else { "./app" })
+                    let expected = if id == "status" { "{\"ready\":true}" } else if id == "meter" { "16384" } else if id == "rollup" { "52" } else if id == "port" { "2" } else if id == "ledger" { "Usage: ledger SOCKET USER DATABASE ITEM" } else { "Verify" }
+                    assert(actual == expected + "\n")
+                }
+            }
+        }
+        println("PASS project " + id)
+    }
+}
+
+fn main() {
+    assert(is_Ok(fs.mkdir_all("build/lessons")))
+    lesson("first-program", "Hello, Superdeep!")
+    lesson("values", "600")
+    lesson("ownership", "42")
+    lesson("contracts", "100")
+    lesson("threads-and-streams", "done")
+    assert(find(chapter("services"), "postgres.query_params") > 0)
+    assert(find(chapter("services"), "pooling and parameter binding") < 0)
+    agent()
+    projects()
+    api_examples()
+}

@@ -1,0 +1,14 @@
+tasks|A task manager|Save a queue to disk and read the next task as JSON.|cli|std-cli|Add two tasks, restart, finish the first and verify the second survives. Reject an empty queue.|CLI|tasks.sd
+status|A local REST API|Serve JSON over HTTP and handle a missing route.|fresh|std-http|GET /status must return HTTP 200 and a ready flag. Test a missing route for 404.|HTTP|status.sd
+ledger|A PostgreSQL lookup|Bind a text value to a query over a local PostgreSQL socket.|fresh|std-postgres|Look up pen for 7 and an unknown product for no match. Use a local test database only.|SQL|ledger.sd
+inventory|An MCP inventory server|Expose a typed stock lookup and call it over standard input.|mcp|std-mcp|Discover inventory, look up pen for 7 and check the error for soap.|MCP|inventory.sd
+routing|Two A2A workers|Pass a parcel classification to a second agent for pricing.|a2a|std-a2a|Send 500 and 501 grams to intake, forward the returned class to pricing and expect 2 and 8. Reject zero.|A2A|routing.sd
+editor|A coding agent harness|Replay a rejected edit and a successful repair with an independent test.|harness|std-agent|Keep the original test intact. Reject the first proposal without writing, then show the accepted diff.|Agent|coding-harness.zip
+review|A verification harness|Compare two agent proposals against one fixed contract.|verify|verified-edits|Reject the identity function and prove the corrected clamp. Preserve both reports.|QA|verification-harness.zip
+orbit|A browser game|Edit the flight rules in Orbit Shift and replay all eight decisions.|game|webassembly|Check a perfect route, an invalid route and restart. Return play.html and the test output.|Wasm|orbit-shift.zip
+field|Interactive graphics|Explore the Superdeep equations behind the homepage light field.|fresh|webassembly|Keep the height test passing. Vary one coefficient, explain the visual change and produce the Wasm file.|Graphics|field.sd
+meter|An audio peak meter|Measure the loudest sample in a 16-bit PCM recording.|fresh|std-bytes|Expect 0 for silence, 32768 for the minimum sample and an error for a truncated sample.|Audio|meter.sd
+dashboard|A terminal dashboard|Handle keyboard input and render a selection in a terminal.|fresh|std-tty|Check both list ends, non-interactive output and a clean exit with q.|Terminal|dashboard.sd
+rollup|Parallel JSON processing|Split a batch between two threads and combine their totals.|fresh|std-json|The sample must total 52. Test an empty batch and a non-integer element.|Data|rollup.sd
+energy|A Python extension|Build a native library and generate a Python binding for borrowed samples.|fresh|native|Compute the energy of 1, -2 and 3 as 14.0 in Python and check the same result in Superdeep.|Python|energy.sd
+port|Port an existing function|Move a billing rule into Superdeep and check it against saved outputs.|fresh|migrate|Preserve the independent reference cases. Compare 59, 60 and 61 seconds and report any differences.|Migration|port.sd

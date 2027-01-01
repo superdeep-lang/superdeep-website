@@ -10,17 +10,23 @@ import std.time
 
 ## monotonic_ns
 
+Read a monotonic timestamp in nanoseconds for durations and deadlines.
+
 ```sd
 pub fn monotonic_ns() -> int
 ```
 
 ## unix_ms
 
+Read wall-clock milliseconds since the Unix epoch for external timestamps.
+
 ```sd
 pub fn unix_ms() -> int
 ```
 
 ## sleep_ms
+
+Pause the calling thread for the specified number of milliseconds.
 
 ```sd
 pub fn sleep_ms(ms: int)

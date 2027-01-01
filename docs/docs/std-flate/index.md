@@ -26,6 +26,8 @@ pub verified fn inflate_into(data: bytes, inout dst: [u8]) -> Result[int, str]
 
 ## gunzip_into
 
+Expand a gzip stream into a caller-provided buffer and report the number of bytes written.
+
 ```sd
 pub verified fn gunzip_into(data: bytes, inout dst: [u8]) -> Result[int, str]
 ```
@@ -40,11 +42,15 @@ pub verified fn owned(data: bytes, gzip: bool, hint: int) -> Result[Vec[u8], str
 
 ## inflate
 
+Decode a raw DEFLATE stream into a new byte vector.
+
 ```sd
 pub verified fn inflate(data: bytes) -> Result[Vec[u8], str]
 ```
 
 ## gunzip
+
+Decode gzip data, returning an error for invalid input.
 
 ```sd
 pub verified fn gunzip(data: bytes) -> Result[Vec[u8], str]
@@ -52,11 +58,15 @@ pub verified fn gunzip(data: bytes) -> Result[Vec[u8], str]
 
 ## deflate
 
+Compress bytes into a raw DEFLATE stream.
+
 ```sd
 pub verified fn deflate(data: bytes) -> Result[Vec[u8], str]
 ```
 
 ## gzip
+
+Compress bytes and include the gzip wrapper.
 
 ```sd
 pub verified fn gzip(data: bytes) -> Result[Vec[u8], str]

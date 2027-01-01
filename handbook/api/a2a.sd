@@ -1,0 +1,8 @@
+import std.a2a
+
+fn main() {
+    let msg = as_Ok(a2a.message("sample-1", "quote", "{}"))
+    assert(find(msg, "quote") >= 0)
+    assert(is_Err(a2a.message("", "quote", "{}")))
+    println("ready")
+}

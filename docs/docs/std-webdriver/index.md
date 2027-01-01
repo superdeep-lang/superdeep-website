@@ -10,17 +10,23 @@ import std.webdriver
 
 ## Session
 
+Keep the browser endpoint, session identifier and timing information together.
+
 ```sd
 pub struct Session { endpoint: str, version: str, deadline: int }
 ```
 
 ## remaining
 
+Calculate the remaining milliseconds before a monotonic deadline, limited by cap.
+
 ```sd
 pub fn remaining(end: int, cap: int) -> int
 ```
 
 ## string
+
+Decode a JSON string value or return an error for another JSON kind.
 
 ```sd
 pub fn string(data: str) -> Result[str, str]
@@ -36,11 +42,15 @@ pub fn start(binary: str, isolated_ci: bool, end: int) -> Result[Session, str]
 
 ## send
 
+Send a WebDriver command relative to the session and check the reply.
+
 ```sd
 pub fn send(s: Session, method: str, suffix: str, data: str) -> Result[str, str]
 ```
 
 ## quit
+
+Ask WebDriver to terminate this session.
 
 ```sd
 pub fn quit(s: Session) -> Result[str, str]
@@ -48,11 +58,15 @@ pub fn quit(s: Session) -> Result[str, str]
 
 ## script
 
+Run a script in the controlled test page with explicit arguments.
+
 ```sd
 pub fn script(s: Session, source: str, args: str) -> Result[str, str]
 ```
 
 ## element
+
+Locate a page element by selector and return its WebDriver reference.
 
 ```sd
 pub fn element(s: Session, selector: str) -> Result[str, str]
@@ -60,11 +74,15 @@ pub fn element(s: Session, selector: str) -> Result[str, str]
 
 ## press
 
+Send a key through the current browser session.
+
 ```sd
 pub fn press(s: Session, key: str) -> Result[str, str]
 ```
 
 ## viewport
+
+Request a viewport of the specified width and height.
 
 ```sd
 pub fn viewport(s: Session, w: int, h: int) -> Result[str, str]

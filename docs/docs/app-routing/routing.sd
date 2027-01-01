@@ -1,0 +1,19 @@
+/// Classify a parcel before asking the pricing worker for a quote.
+pub fn classify(grams: int) -> Result[str, str] {
+    if grams <= 0 { return Result.Err("Invalid weight") }
+    if grams <= 500 { return Result.Ok("letter") }
+    return Result.Ok("box")
+}
+
+/// Accept a class returned by the intake worker.
+pub fn quote(parcel: str) -> Result[int, str] {
+    if parcel == "letter" { return Result.Ok(2) }
+    if parcel == "box" { return Result.Ok(8) }
+    return Result.Err("Unknown class")
+}
+
+fn test_workers() {
+    assert(as_Ok(quote(as_Ok(classify(500)))) == 2)
+    assert(as_Ok(quote(as_Ok(classify(501)))) == 8)
+    assert(is_Err(classify(0)) and is_Err(quote("other")))
+}

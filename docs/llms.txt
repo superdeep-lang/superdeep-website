@@ -4,6 +4,8 @@
 
 ## Start here
 
+- [Application guides](https://superdeep-lang.org/apps/) include full code, prompts, test cases and expected results.
+
 - [Documentation hub](https://superdeep-lang.org/docs/): Search the human-readable guides.
 - [Agent setup](https://superdeep-lang.org/start/0.1.0-alpha.1/agent.txt): Read the supported host, package checks and startup instructions before installing.
 - [Release skill](https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md): Editing and validation commands for the installed compiler.
@@ -19,6 +21,24 @@
 - [Contracts and unit tests](https://superdeep-lang.org/docs/contracts/index.md): Specify a quota, find a bug and check the repair with a proof and a test.
 - [Build an agent tool](https://superdeep-lang.org/docs/first-tool/index.md): Generate a CLI, an MCP tool and an Agent2Agent operation from a typed function.
 - [Start with a coding agent](https://superdeep-lang.org/docs/coding-agents/index.md): Give your agent a versioned reference, a project brief and a verification checklist.
+- [Set up a coding workspace](https://superdeep-lang.org/docs/workspaces/index.md): Configure Codex, Claude Code, OpenCode, Antigravity, Grok Build or VS Code. Choose a supported Mac, prepared Linux workspace or browser.
+
+## Build an app
+
+- [A task manager](https://superdeep-lang.org/docs/app-tasks/index.md): Save a queue to disk and read the next task as JSON.
+- [A local REST API](https://superdeep-lang.org/docs/app-status/index.md): Serve JSON over HTTP and handle a missing route.
+- [A PostgreSQL lookup](https://superdeep-lang.org/docs/app-ledger/index.md): Bind a text value to a query over a local PostgreSQL socket.
+- [An MCP inventory server](https://superdeep-lang.org/docs/app-inventory/index.md): Expose a typed stock lookup and call it over standard input.
+- [Two A2A workers](https://superdeep-lang.org/docs/app-routing/index.md): Pass a parcel classification to a second agent for pricing.
+- [A coding agent harness](https://superdeep-lang.org/docs/app-editor/index.md): Replay a rejected edit and a successful repair with an independent test.
+- [A verification harness](https://superdeep-lang.org/docs/app-review/index.md): Compare two agent proposals against one fixed contract.
+- [A browser game](https://superdeep-lang.org/docs/app-orbit/index.md): Edit the flight rules in Orbit Shift and replay all eight decisions.
+- [Interactive graphics](https://superdeep-lang.org/docs/app-field/index.md): Explore the Superdeep equations behind the homepage light field.
+- [An audio peak meter](https://superdeep-lang.org/docs/app-meter/index.md): Measure the loudest sample in a 16-bit PCM recording.
+- [A terminal dashboard](https://superdeep-lang.org/docs/app-dashboard/index.md): Handle keyboard input and render a selection in a terminal.
+- [Parallel JSON processing](https://superdeep-lang.org/docs/app-rollup/index.md): Split a batch between two threads and combine their totals.
+- [A Python extension](https://superdeep-lang.org/docs/app-energy/index.md): Build a native library and generate a Python binding for borrowed samples.
+- [Port an existing function](https://superdeep-lang.org/docs/app-port/index.md): Move a billing rule into Superdeep and check it against saved outputs.
 
 ## Reference
 

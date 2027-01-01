@@ -1,0 +1,10 @@
+import std.map
+
+fn main() {
+    var prices = map.new[str, int]()
+    map.put(inout prices, "book", 7)
+    map.put(inout prices, "book", 9)
+    assert(map.count(prices) == 1)
+    assert(is_None(map.get(prices, "pen")))
+    println(as_Some(map.get(prices, "book")))
+}

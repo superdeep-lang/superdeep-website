@@ -1,0 +1,60 @@
+// Build the reference and acceptance criteria for each project in Superdeep.
+// The browser adds only the visitor's selections and the live demo values.
+import std.json
+
+fn page(path: str) -> str { return "https://superdeep-lang.org/docs/" + path + "/index.md" }
+
+pub fn reference(mode: str) -> str {
+    var guide = "app-tasks"
+    var module = "std-fs"
+    var acceptance = "Agree on an observable result. Test one valid input, a boundary and an invalid input. Retain the evidence."
+    if mode == "harness" {
+        guide = "app-editor"
+        module = "std-agent"
+        acceptance = "Show the tool allowlist. Demonstrate a rejected edit with the file unchanged and a passing repair checked independently."
+    } else if mode == "verify" {
+        guide = "app-review"
+        module = "verified-edits"
+        acceptance = "Hold the reviewer contract fixed. Reject a wrong candidate and verify a correct candidate. Preserve both reports."
+    } else if mode == "mcp" {
+        guide = "app-inventory"
+        module = "std-mcp"
+        acceptance = "Check tools/list, call the new tool over stdio and inspect structuredContent. Test a missing required field."
+    } else if mode == "a2a" {
+        guide = "app-routing"
+        module = "std-a2a"
+        acceptance = "Use unique message IDs and verify the task state and artifact value. Test invalid input and show the rejection."
+    } else if mode == "cli" {
+        guide = "first-tool"
+        module = "std-cli"
+        acceptance = "Test the new command with both valid and missing arguments. Record the JSON and exit status for each."
+    } else if mode == "game" {
+        guide = "app-orbit"
+        module = "webassembly"
+        acceptance = "Test the scoring function, a malformed route and restart behavior. Separate rules tests from browser checks."
+    }
+    return "Use the matching Superdeep 0.1.0-alpha.1 references. Start at https://superdeep-lang.org/llms.txt or use the offline copy.\nLanguage " + page("language") + "\nCommands " + page("commands") + "\nExample " + page(guide) + "\nReference " + page(module) + "\nAcceptance checks: " + acceptance
+}
+
+pub fn data() -> str {
+    let modes = ["cli", "mcp", "a2a", "game", "fresh", "harness", "verify"]
+    var output = "{"
+    for id in modes {
+        output += json.quote(id) + ":" + json.quote(reference(id)) + ","
+    }
+    output += "\"sections\":{\"codex\":\"codex\",\"claude\":\"claude-code\",\"opencode\":\"opencode\",\"antigravity\":\"antigravity-and-grok-build\",\"grok\":\"antigravity-and-grok-build\"},"
+    output += "\"notes\":{\"linux\":\"Prepared x86-64 source builds only. Linux release checks remain on hold.\",\"browser\":\"Plan your project or try the published demos. No compiler or installation required.\"},"
+    output += "\"planning\":" + json.quote("Paste this plan into any chat. Try the examples here without installing anything.") + ","
+    let linux = "Experimental Linux source workspace only. Confirm uname -sm reports Linux x86_64, deep --version is 0.1.0-alpha.1 and deep guide skill works. Use only a prepared source build. Do not install a kit or change host settings. If unavailable, stop and return a plan. Report the experimental host and any skipped checks. Linux release qualification is still pending. See " + page("install")
+    let mac = "Run uname -sm in the coding workspace. Use this kit only on Darwin arm64. On any other host, stop and ask for an Apple Silicon workspace or switch to planning."
+    let browser = "Browser only. Plan this project without installing, compiling or writing files. Give me a concrete design, sample input and expected output, a test plan and one task to try at https://superdeep-lang.org/build/ or https://superdeep-lang.org/tools/. Label all unrun checks. Do not claim that a custom app ran in the browser."
+    let proof = "For any edited operation, add tests that exercise it directly. Inspect the specific function and obligations in deep verify --json. A starter proof alone does not cover new behavior. Report unverified functions honestly."
+    return output + "\"mac\":" + json.quote(mac) + ",\"linux\":" + json.quote(linux) + ",\"browser\":" + json.quote(browser) + ",\"proof\":" + json.quote(proof) + "}"
+}
+
+pub fn smoke() {
+    assert(is_Ok(json.parse(data())))
+    assert(find(reference("mcp"), "/std-mcp/") > 0)
+    assert(find(reference("cli"), "/first-tool/") > 0)
+    assert(find(reference("game"), "/webassembly/") > 0)
+}

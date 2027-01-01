@@ -18,7 +18,7 @@ import std.thread
 import std.sync
 
 fn main() {
-    let q = sync.channel[str](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/docs/4)
+    let q = sync.channel[str](4)
     let writer = q
     let count = sync.atomic(0)
     let counter = count

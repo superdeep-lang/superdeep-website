@@ -1,0 +1,9 @@
+import std.http
+
+fn main() {
+    var routes = http.router()
+    http.add(inout routes, "GET", "/stock", 7)
+    let request = as_Ok(http.parse_request("GET /stock HTTP/1.1\r\nHost: localhost\r\n\r\n"))
+    assert(is_Err(http.parse_request("not a request")))
+    println(http.resolve(routes, request))
+}

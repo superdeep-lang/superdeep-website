@@ -1,0 +1,8 @@
+import std.regex
+
+fn main() {
+    let word = as_Ok(regex.compile("cat"))
+    assert(word.is_match("a cat"))
+    assert(not word.is_match("dog"))
+    println("match")
+}

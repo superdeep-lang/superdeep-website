@@ -1,0 +1,8 @@
+import std.mcp
+
+fn main() {
+    let wire = as_Ok(mcp.request(7, "tools/list", "{}", "{}"))
+    assert(find(wire, "tools/list") >= 0)
+    assert(is_Err(mcp.request(7, "tools/list", "bad", "{}")))
+    println(mcp.version())
+}

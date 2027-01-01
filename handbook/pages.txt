@@ -4,6 +4,7 @@ Learn|ownership|Ownership and error handling|Borrow a vector, change it with ino
 Learn|contracts|Contracts and unit tests|Specify a quota, find a bug and check the repair with a proof and a test.|lessons/contracts.md
 Learn|first-tool|Build an agent tool|Generate a CLI, an MCP tool and an Agent2Agent operation from a typed function.|lessons/first-tool.md
 Learn|coding-agents|Start with a coding agent|Give your agent a versioned reference, a project brief and a verification checklist.|lessons/coding-agents.md
+Learn|workspaces|Set up a coding workspace|Configure Codex, Claude Code, OpenCode, Antigravity, Grok Build or VS Code. Choose a supported Mac, prepared Linux workspace or browser.|lessons/workspaces.md
 Reference|language|Language reference|Look up functions, types, generics, ownership, expressions, contracts, traits and async code.|docs/language.md
 Reference|commands|Command reference|Read the full command inventory and options from the matching deep compiler.|commands.txt
 Reference|standard-library|Standard library|Browse the modules shipped with Superdeep and inspect their public declarations.|library

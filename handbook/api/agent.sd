@@ -1,0 +1,9 @@
+import std.agent
+
+fn main() {
+    let policy = agent.Allow("lookup,quote")
+    assert(policy.allow("lookup", "{}"))
+    assert(not policy.allow("look", "{}"))
+    let limits = agent.defaults()
+    println(limits.turns)
+}

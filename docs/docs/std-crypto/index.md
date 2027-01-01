@@ -10,11 +10,15 @@ import std.crypto
 
 ## sha256
 
+Compute the SHA-256 digest of the supplied bytes in binary form.
+
 ```sd
 pub fn sha256(data: bytes) -> str
 ```
 
 ## sha256_hex
+
+Encode the SHA-256 digest as hexadecimal text suitable for file comparisons.
 
 ```sd
 pub fn sha256_hex(data: bytes) -> str
@@ -22,11 +26,15 @@ pub fn sha256_hex(data: bytes) -> str
 
 ## hmac_sha256
 
+Compute a binary HMAC-SHA-256 tag over the input using the supplied key.
+
 ```sd
 pub fn hmac_sha256(key: bytes, data: bytes) -> str
 ```
 
 ## hmac_sha256_hex
+
+Compute an HMAC-SHA-256 tag and format it as hexadecimal text.
 
 ```sd
 pub fn hmac_sha256_hex(key: bytes, data: bytes) -> str
@@ -34,11 +42,15 @@ pub fn hmac_sha256_hex(key: bytes, data: bytes) -> str
 
 ## ct_eq
 
+Compare two byte sequences using the runtime’s constant-time comparison primitive.
+
 ```sd
 pub fn ct_eq(a: bytes, b: bytes) -> bool
 ```
 
 ## random_bytes
+
+Request up to 16 MiB from the system random source. Check the result before using the bytes.
 
 ```sd
 pub fn random_bytes(count: int) -> Result[str, str]

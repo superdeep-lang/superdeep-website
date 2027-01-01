@@ -1,0 +1,9 @@
+import std.set
+
+fn main() {
+    var seen = set.new[str]()
+    assert(set.insert(inout seen, "one"))
+    assert(not set.insert(inout seen, "one"))
+    assert(set.contains(seen, "one"))
+    println(set.len(seen))
+}

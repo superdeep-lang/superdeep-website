@@ -36,9 +36,22 @@ Look for the required integer field `requested` in the input schema. The second 
 Append this function to `tools.sd`.
 
 ```sd
-pub fn remaining(limit: int, used: int) -> int {
+/// Return the units left. A negative input is invalid and grants zero.
+pub verified fn remaining(limit: int, used: int) -> int
+    ensures(result >= 0)
+    ensures((used >= 0 and used < limit) or result == 0)
+    ensures(used < 0 or used >= limit or result == limit - used) {
+    if used < 0 { return 0 }
     if used >= limit { return 0 }
     return limit - used
+}
+
+fn test_remaining() {
+    assert(remaining(100, 35) == 65)
+    assert(remaining(100, 100) == 0)
+    assert(remaining(100, 110) == 0)
+    assert(remaining(-1, 0) == 0)
+    assert(remaining(100, -1) == 0)
 }
 ```
 
@@ -53,7 +66,29 @@ deep build main.sd --release -o tool
 ./tool remaining --limit 100 --used 35 --json
 ```
 
-The output should contain `65`. Check the generated interface with `./tool schema remaining`. Use [the interactive protocol example](https://superdeep-lang.org/tools/) to compare the CLI, MCP and A2A representations of a request.
+Expect `{"value":65}`. The test runner should list both `test_quota` and `test_remaining`. In the verification report, find the function ending in `$remaining` from `tools.sd` and check that `verified` is true and all its obligations were discharged. The original quota proof alone tells you nothing about the new operation.
+
+## Check all three interfaces
+
+Send the following JSON requests to the local executable, one per line. These examples use standard input. No network service is required.
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"remaining","arguments":{"limit":100,"used":35},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' | ./tool mcp
+echo '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"review-1","role":"ROLE_USER","parts":[{"data":{"name":"remaining","arguments":{"limit":100,"used":35}}}]}}}' | ./tool a2a
+```
+
+The MCP result contains `structuredContent.value` equal to 65. The A2A task reaches `TASK_STATE_COMPLETED` with 65 in the first artifact’s data. Now try two failures.
+
+```sh
+./tool remaining --limit 100 --used -1 --json
+./tool remaining --limit 100 --json
+```
+
+A negative input grants zero by policy. The last command must exit with an error because `used` is required. Change the subtraction to `return 0` and confirm that both the postcondition and the test catch the mistake. Restore the subtraction before continuing.
+
+## Review the schema
+
+Check the generated interface with `./tool schema remaining`. Use [the interactive protocol example](https://superdeep-lang.org/tools/) to compare the CLI, MCP and A2A representations of a request.
 
 ## Decide what other agents may call
 

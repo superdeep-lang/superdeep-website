@@ -1,0 +1,8 @@
+import std.postgres
+
+fn main() {
+    let values = Vec[str]()
+    let result = postgres.query_params(-1, "", values)
+    assert(is_Err(result))
+    println("rejected")
+}

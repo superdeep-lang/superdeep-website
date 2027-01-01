@@ -1,6 +1,20 @@
 "use strict";
 // Superdeep generates the example byte arrays. Neither demo needs a network request.
 (() => {
+  // With clipboard access unavailable, open the guide at its selectable prompt.
+  for (const link of document.querySelectorAll("[data-project-brief]")) {
+    link.addEventListener("click", async event => {
+      if (!navigator.clipboard?.writeText || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      try {
+        await navigator.clipboard.writeText(link.dataset.projectBrief);
+        link.textContent = "Copied";
+        setTimeout(() => { link.textContent = "Copy prompt"; }, 1700);
+      } catch {
+        location.assign(link.href);
+      }
+    });
+  }
   // A file opened from disk has no server to deliver attachment headers.
   if (location.protocol === "file:") {
     const sources = {@sources@};

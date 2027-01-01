@@ -1,0 +1,24 @@
+// Peak of signed 16-bit little-endian mono PCM. No header or codec.
+fn peak(pcm: bytes) -> Result[int, str] {
+    if len(pcm) % 2 != 0 { return Result.Err("Incomplete sample") }
+    var high = 0
+    var i = 0
+    while i < len(pcm) {
+        let word = pcm[i] + 256 * pcm[i+1]
+        let level = if word >= 32768 { 65536 - word } else { word }
+        if level > high { high = level }
+        i += 2
+    }
+    return Result.Ok(high)
+}
+
+fn test_meter() {
+    assert(as_Ok(peak("\x00\x00")) == 0)
+    assert(as_Ok(peak("\x00\x80")) == 32768)
+    assert(is_Err(peak("x")))
+}
+
+fn main() {
+    let data = if arg_count() == 0 { "\x00\x00\x00\x40\xff\xff" } else { read_file(arg(0)) }
+    println(as_Ok(peak(data)))
+}

@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>
   <url><loc>https://superdeep-lang.org/</loc></url>
+  <url><loc>https://superdeep-lang.org/apps/</loc></url>
   <url><loc>https://superdeep-lang.org/build/</loc></url>
   <url><loc>https://superdeep-lang.org/start/</loc></url>
   <url><loc>https://superdeep-lang.org/language/</loc></url>
@@ -16,6 +17,21 @@
   <url><loc>https://superdeep-lang.org/docs/contracts/</loc></url>
   <url><loc>https://superdeep-lang.org/docs/first-tool/</loc></url>
   <url><loc>https://superdeep-lang.org/docs/coding-agents/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/workspaces/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-tasks/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-status/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-ledger/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-inventory/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-routing/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-editor/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-review/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-orbit/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-field/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-meter/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-dashboard/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-rollup/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-energy/</loc></url>
+  <url><loc>https://superdeep-lang.org/docs/app-port/</loc></url>
   <url><loc>https://superdeep-lang.org/docs/language/</loc></url>
   <url><loc>https://superdeep-lang.org/docs/commands/</loc></url>
   <url><loc>https://superdeep-lang.org/docs/standard-library/</loc></url>

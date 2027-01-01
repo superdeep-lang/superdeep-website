@@ -10,6 +10,8 @@ import std.net
 
 ## listen
 
+Open a blocking TCP listener. Use a loopback address for a local demo and close the returned descriptor.
+
 ```sd
 pub fn listen(host: str, port: int) -> Result[int, str]
 ```
@@ -24,11 +26,15 @@ pub fn listen_shared(host: str, port: int) -> Result[int, str]
 
 ## connect
 
+Open a TCP connection to the host and port. The caller owns the resulting descriptor.
+
 ```sd
 pub fn connect(host: str, port: int) -> Result[int, str]
 ```
 
 ## port
+
+Read the bound port, especially after requesting an ephemeral port with zero.
 
 ```sd
 pub fn port(fd: int) -> Result[int, str]
@@ -36,11 +42,15 @@ pub fn port(fd: int) -> Result[int, str]
 
 ## accept
 
+Accept a connection on a listening descriptor. Close each accepted socket separately.
+
 ```sd
 pub fn accept(fd: int) -> Result[int, str]
 ```
 
 ## read
+
+Read at most size bytes. Reject a nonpositive size and handle an empty read at end of stream.
 
 ```sd
 pub fn read(fd: int, size: int) -> Result[bytes, str]
@@ -48,11 +58,15 @@ pub fn read(fd: int, size: int) -> Result[bytes, str]
 
 ## write
 
+Send bytes to an open socket and check the returned byte count.
+
 ```sd
 pub fn write(fd: int, data: bytes) -> Result[int, str]
 ```
 
 ## close
+
+Release an open socket descriptor and handle a close error.
 
 ```sd
 pub fn close(fd: int) -> Result[bool, str]
@@ -68,11 +82,15 @@ pub async fn async_accept(listener: int, timeout_ms: int) -> Result[int, str]
 
 ## async_connect
 
+Await a TCP connection without blocking the current async worker.
+
 ```sd
 pub async fn async_connect(ip: str, port: int, timeout_ms: int) -> Result[int, str]
 ```
 
 ## async_read
+
+Await incoming bytes up to the specified size and time limit.
 
 ```sd
 pub async fn async_read(fd: int, size: int, timeout_ms: int) -> Result[bytes, str]
@@ -80,13 +98,15 @@ pub async fn async_read(fd: int, size: int, timeout_ms: int) -> Result[bytes, st
 
 ## async_write
 
+Await transmission and check the result before reusing the socket.
+
 ```sd
 pub async fn async_write(fd: int, data: bytes, timeout_ms: int) -> Result[int, str]
 ```
 
 ## Datagram
 
-@on-demand
+Read a single UDP payload with the sender’s host and port.
 
 ```sd
 pub struct Datagram { host: str, port: int, data: bytes }
@@ -94,11 +114,15 @@ pub struct Datagram { host: str, port: int, data: bytes }
 
 ## udp_bind
 
+Bind a datagram socket to a local IP address and port.
+
 ```sd
 pub fn udp_bind(ip: str, port: int) -> Result[int, str]
 ```
 
 ## udp_send_to
+
+Send one datagram to a specific destination without opening a stream.
 
 ```sd
 pub fn udp_send_to(fd: int, ip: str, port: int, data: bytes) -> Result[int, str]
@@ -106,11 +130,15 @@ pub fn udp_send_to(fd: int, ip: str, port: int, data: bytes) -> Result[int, str]
 
 ## udp_recv_from
 
+Receive a bounded datagram with its sender information.
+
 ```sd
 pub fn udp_recv_from(fd: int, limit: int) -> Result[Datagram, str]
 ```
 
 ## unix_listen
+
+Open a Unix domain listener at the given local path.
 
 ```sd
 pub fn unix_listen(path: str) -> Result[int, str]
@@ -118,11 +146,15 @@ pub fn unix_listen(path: str) -> Result[int, str]
 
 ## unix_connect
 
+Connect to a Unix domain socket by path.
+
 ```sd
 pub fn unix_connect(path: str) -> Result[int, str]
 ```
 
 ## unix_accept
+
+Accept one local connection and return a descriptor separate from the listener.
 
 ```sd
 pub fn unix_accept(fd: int) -> Result[int, str]

@@ -9,6 +9,7 @@
   const bonus = wasm(@magnet_wasm@);
   const tool = wasm(@quota_wasm@);
   const kits = window.superdeepKits;
+  const briefs = @brief_data@;
   const clients = {
     codex: 'codex://new?prompt=',
     claude: 'claude://code/new?q=',
@@ -196,23 +197,23 @@
     const skills=client==='claude'?'.claude':'.agents';
     const init='deep init '+name+(game?' --game':fresh?'':' --agent');
     const local=kitEntries.some(([,k])=>k.local);
+    const mac=$('host').value==='mac';
     const available=kitEntries.map(([platform,kit])=>platform+' '+kit.name+' SHA-256 '+kit.sha).join('\n');
-    const lines=[
-      'Use Superdeep 0.1.0-alpha.1. Keep everything local. Run uname -sm in the coding workspace. Only Darwin arm64 is supported. On any other host, stop before installation and ask for an Apple Silicon workspace or offer to design an eight-digit Orbit Shift level.',
-      'If deep --version matches and deep guide skill works, use that compiler.'
-    ];
-    if(available){
+    const lines=[briefs[mode],briefs[$('host').value],briefs.proof];
+    if(mac) lines.push('If deep --version matches 0.1.0-alpha.1 and deep guide skill works, use that compiler.');
+    if(mac && available){
       lines.push(local?'Otherwise use the supplied local kit for this host. If it is missing, ask for the matching kit. Do not fetch anything.':
         'Otherwise follow '+standard+' for this host. Ask before installing anything.');
       lines.push(available);
       lines.push('The prebuilt Mac kit is ad hoc signed and has no Apple notarization. If blocked, stop and ask to build from source. Verify the ZIP checksum before extracting. From its root read START.txt and skills/superdeep/SKILL.md. Set export PATH="$PWD/bin:$PATH" for this shell only.');
-    }else lines.push('If absent, ask for the matching kit or a prepared workspace.');
+    }else if(mac) lines.push('If absent, ask for the matching kit or a prepared workspace.');
     lines.push('Run deep doctor'+(game?' --game':'')+' --json and read deep guide skill. Stop on setup errors. Choose a fresh directory.');
     const ref=harnesses[mode];
     if(ref) {
       const source=local||!available?'Use the supplied '+ref.file+' or ask for that ZIP if missing.':'Use https://superdeep-lang.org/build/'+ref.file+'.';
       lines.push(source+' Verify SHA-256 '+ref.hash+'. Extract a fresh copy, enter its folder and read README.md and AGENTS.md. Run sh run.sh before and after edits.');
-    } else if(fresh) lines.push('In a fresh kit run sh start.sh app my-app '+client+'. With an installed compiler use '+init+' instead. Enter my-app and keep the matching skill in the project.');
+    } else if(!mac) lines.push('Run '+init+' and enter '+name+'. Read the generated project instructions.');
+    else if(fresh) lines.push('In a fresh kit run sh start.sh app my-app '+client+'. With an installed compiler use '+init+' instead. Enter my-app and keep the matching skill in the project.');
     else lines.push('In a fresh kit run sh start.sh '+(game?'game':'tool')+' '+name+' '+client+'. With an installed compiler use '+init+' instead. If supplied a starter, use a copy. Enter the project and read AGENTS.md.');
     lines.push('If absent, save deep guide skill output to '+skills+'/skills/superdeep/SKILL.md inside this new project.');
     return lines.join('\n');
@@ -226,7 +227,15 @@
     const how='Check the visible result, explain how to use it and report what ran or was skipped. No commits or publishing.';
     let prompt;
     $('summaryIdea').textContent=idea?(idea.length>150?idea.slice(0,147)+'…':idea):'Your idea goes here.';
-    if (harnesses[mode]) {
+    const host=mode==='level'?'level':$('host').value;
+    $('getkit').hidden=host!=='mac';
+    $('hostPicker').hidden=host==='level';
+    $('hostNote').textContent=briefs.notes[host]||'';
+    const section=briefs.sections[client];
+    $('workspaceGuide').href='../docs/workspaces/index.html'+(section?'#'+section:'');
+    if(host==='browser') {
+      prompt=briefs.browser+'\n\n'+idea+'\n\n'+briefs[mode];
+    } else if (harnesses[mode]) {
       const ref=harnesses[mode];
       prompt='Build a Superdeep '+(mode==='verify'?'verification harness':'coding agent harness')+'.\n'+idea+'\n\n'+setup(client)+
         '\n\n'+ref.instructions+' Add a failing case and a successful one for my change. Return the source, run command and evidence from both runs. '+how;
@@ -247,6 +256,7 @@
         '\n\nKeep quota('+units+') = '+quota+' and the original tests. Implement a typed public function in tools.sd with a useful contract. '+task+
         ' Regenerate with deep tools. Run deep tools --check, deep check main.sd --json, deep verify main.sd --json --min-proofs 1, deep test main.sd --release and deep build main.sd --release -o tool. '+protocols[mode][4]+' '+how;
     }
+    if(host!=='level') prompt+='\nWorkspace guide: https://superdeep-lang.org/docs/workspaces/'+(section?'#'+section:'');
     const url=clients[client];
     $('brief').textContent=idea?prompt:'Describe your idea above first.';
     $('feedback').textContent='';
@@ -256,7 +266,7 @@
       $('handoff').href=url+encodeURIComponent(prompt);
       $('handoff').textContent='Open in '+$('client').selectedOptions[0].textContent+' ↗';
     } else $('handoff').removeAttribute('href');
-    $('sendNote').textContent=mode==='level'?'Paste into any chat. Your agent designs the level. Superdeep checks it here.':
+    $('sendNote').textContent=host==='browser'?briefs.planning:mode==='level'?'Paste into any chat. Your agent designs the level. Superdeep checks it here.':
       url?'Review the draft in the desktop app before sending. Copy the prompt for cloud sessions.':
       client==='generic'?'Paste into a coding session with file and command access. Review before sending.':
       'Copy the prompt into '+$('client').selectedOptions[0].textContent+' with file and command access. Review before sending.';
@@ -306,6 +316,7 @@
   $('editGame').onclick=()=>switchTo('game');
   $('editLevel').onclick=()=>switchTo('level');
   $('client').onchange=update;
+  $('host').onchange=update;
   $('units').oninput=update;
   $('idea').oninput=()=>{drafts[mode][selected[mode]]=$('idea').value;update()};
   $('copyIdea').onclick=async()=>{

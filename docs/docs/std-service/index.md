@@ -10,6 +10,8 @@ import std.service
 
 ## Handler
 
+Implement the request handler used by the application or by a test substitute.
+
 ```sd
 pub trait Handler {
     fn handle(inout self, request: http.Request) -> http.Response
@@ -18,17 +20,23 @@ pub trait Handler {
 
 ## exercise
 
+Run a contract example directly against a handler and check the response.
+
 ```sd
 pub fn exercise[H: Handler](inout handler: H, c: contract.Example)
 ```
 
 ## send
 
+Make the example request against an origin within a deadline. Check the returned response against the contract separately.
+
 ```sd
 pub fn send(origin: str, ca: str, timeout_ms: int, c: contract.Example) -> Result[http.Response, str]
 ```
 
 ## live
+
+Send an example to a live origin and assert that its response satisfies the contract.
 
 ```sd
 pub fn live(origin: str, ca: str, timeout_ms: int, c: contract.Example)
@@ -44,11 +52,15 @@ pub struct Exchange { request: http.Request, status: int, json: str }
 
 ## Stub
 
+Maintain expected HTTP requests and the responses a test should receive.
+
 ```sd
 pub struct Stub { calls: Vec[Exchange], next: int }
 ```
 
 ## stub
+
+Create a substitute handler with an empty set of expectations.
 
 ```sd
 pub fn stub() -> Stub
@@ -56,17 +68,23 @@ pub fn stub() -> Stub
 
 ## Stub.expect
 
+Move an expected request into the stub with the status and body to return.
+
 ```sd
 pub fn expect(inout self, move request: http.Request, status: int, body: str)
 ```
 
 ## Stub.finish
 
+Assert that all expected interactions were consumed.
+
 ```sd
 pub fn finish(self)
 ```
 
 ## Handler for Stub.handle
+
+Check the incoming request against the next expectation and return the configured response.
 
 ```sd
 pub fn handle(inout self, request: http.Request) -> http.Response
@@ -82,11 +100,15 @@ pub fn loopback() -> int
 
 ## loopback_tls
 
+Create a local TLS test listener with a certificate and key. Use disposable test credentials.
+
 ```sd
 pub fn loopback_tls(cert: str, key: str) -> tls.Listener
 ```
 
 ## Pending
+
+Hold the accepted connection and request until the caller sends a reply.
 
 ```sd
 pub struct Pending { fd: int, request: http.Request }
@@ -94,11 +116,15 @@ pub struct Pending { fd: int, request: http.Request }
 
 ## receive
 
+Await a request on a listener and return the pending exchange or an error.
+
 ```sd
 pub async fn receive(listener: int, timeout_ms: int) -> Result[Pending, str]
 ```
 
 ## respond
+
+Consume a response and write it to the accepted connection within a time limit.
 
 ```sd
 pub async fn respond(fd: int, move response: http.Response, timeout_ms: int) -> Result[int, str]
@@ -106,11 +132,15 @@ pub async fn respond(fd: int, move response: http.Response, timeout_ms: int) -> 
 
 ## Span
 
+Record the trace and operation metadata for one observed HTTP call.
+
 ```sd
 pub struct Span { trace: str, operation: str, status: int, duration_ns: int, bytes: int }
 ```
 
 ## observe
+
+Invoke a handler and append a measurement to the caller’s span vector.
 
 ```sd
 pub fn observe[H: Handler](inout h: H, req: http.Request, trace: str, operation: str, inout spans: Vec[Span]) -> http.Response

@@ -10,11 +10,15 @@ import std.env
 
 ## get
 
+Read a process environment variable. Missing or invalid names return None.
+
 ```sd
 pub fn get(name: str) -> Option[str]
 ```
 
 ## cwd
+
+Return the current working directory or an operating system error.
 
 ```sd
 pub fn cwd() -> Result[str, str]

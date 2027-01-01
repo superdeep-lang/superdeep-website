@@ -258,9 +258,22 @@ Look for the required integer field `requested` in the input schema. The second 
 Append this function to `tools.sd`.
 
 ```sd
-pub fn remaining(limit: int, used: int) -> int {
+/// Return the units left. A negative input is invalid and grants zero.
+pub verified fn remaining(limit: int, used: int) -> int
+    ensures(result >= 0)
+    ensures((used >= 0 and used < limit) or result == 0)
+    ensures(used < 0 or used >= limit or result == limit - used) {
+    if used < 0 { return 0 }
     if used >= limit { return 0 }
     return limit - used
+}
+
+fn test_remaining() {
+    assert(remaining(100, 35) == 65)
+    assert(remaining(100, 100) == 0)
+    assert(remaining(100, 110) == 0)
+    assert(remaining(-1, 0) == 0)
+    assert(remaining(100, -1) == 0)
 }
 ```
 
@@ -275,7 +288,29 @@ deep build main.sd --release -o tool
 ./tool remaining --limit 100 --used 35 --json
 ```
 
-The output should contain `65`. Check the generated interface with `./tool schema remaining`. Use [the interactive protocol example](https://superdeep-lang.org/tools/) to compare the CLI, MCP and A2A representations of a request.
+Expect `{"value":65}`. The test runner should list both `test_quota` and `test_remaining`. In the verification report, find the function ending in `$remaining` from `tools.sd` and check that `verified` is true and all its obligations were discharged. The original quota proof alone tells you nothing about the new operation.
+
+## Check all three interfaces
+
+Send the following JSON requests to the local executable, one per line. These examples use standard input. No network service is required.
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"remaining","arguments":{"limit":100,"used":35},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' | ./tool mcp
+echo '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"review-1","role":"ROLE_USER","parts":[{"data":{"name":"remaining","arguments":{"limit":100,"used":35}}}]}}}' | ./tool a2a
+```
+
+The MCP result contains `structuredContent.value` equal to 65. The A2A task reaches `TASK_STATE_COMPLETED` with 65 in the first artifact’s data. Now try two failures.
+
+```sh
+./tool remaining --limit 100 --used -1 --json
+./tool remaining --limit 100 --json
+```
+
+A negative input grants zero by policy. The last command must exit with an error because `used` is required. Change the subtraction to `return 0` and confirm that both the postcondition and the test catch the mistake. Restore the subtraction before continuing.
+
+## Review the schema
+
+Check the generated interface with `./tool schema remaining`. Use [the interactive protocol example](https://superdeep-lang.org/tools/) to compare the CLI, MCP and A2A representations of a request.
 
 ## Decide what other agents may call
 
@@ -289,6 +324,8 @@ Source: https://superdeep-lang.org/docs/coding-agents/
 # Start with a coding agent
 
 Use a coding agent that can read project files and run terminal commands. The compiler and your project must be available in the agent’s workspace. A remote coding session can run on a different operating system from your laptop.
+
+Choose [your coding agent and workspace](https://superdeep-lang.org/docs/workspaces/) or [a complete application guide](https://superdeep-lang.org/apps/).
 
 ## Copy a project brief
 
@@ -324,6 +361,1284 @@ Ask for the exact compiler version, changed files, test output and any unverifie
 ## Use the documentation offline
 
 Download the [complete text](https://superdeep-lang.org/llms-full.txt) for local retrieval, or use the [page manifest](https://superdeep-lang.org/docs/index.json) to select relevant chapters. Each chapter has a Markdown version. Use the [language skill](https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md) packaged with the compiler when working offline.
+
+
+---
+
+Source: https://superdeep-lang.org/docs/workspaces/
+
+# Set up a coding workspace
+
+The compiler must run where the agent edits files. A browser, a laptop and a cloud workspace may be three different machines. Choose the environment in [Build with your agent](https://superdeep-lang.org/build/) before copying the prompt. Start with a disposable project and inspect every proposed install.
+
+## Apple Silicon macOS
+
+Run `uname -sm` inside the coding session and look for `Darwin arm64`. Follow the [alpha installation steps](https://superdeep-lang.org/start/) on that host. The Mac kit has an ad hoc signature and no Apple notarization. Check the archive digest and read the supplied instructions.
+
+```sh
+deep --version
+deep doctor --json
+deep guide skill
+```
+
+Expect `deep 0.1.0-alpha.1`. Use `deep doctor --game --json` for the browser game. If a check fails, stop and report which dependency is missing.
+
+## Prepared Linux environment
+
+This path is for contributors using an existing x86-64 Linux source build. The published Mac kit cannot run here. No Linux release has been qualified. Read [installation and limitations](https://superdeep-lang.org/docs/install/) and [the diagnostic report](https://superdeep-lang.org/benchmarks/linux/). Do not treat passing local examples as release validation.
+
+```sh
+uname -sm
+deep --version
+deep doctor --json
+```
+
+Use this mode only if the workspace already contains the matching source-built compiler and dependencies. If a command fails, keep the output, stop the build and switch to planning. Never install the Mac archive in a Linux workspace.
+
+## Browser only
+
+[Play Orbit Shift](https://superdeep-lang.org/build/#level), [call a WebAssembly example](https://superdeep-lang.org/tools/) or [try a repair](https://superdeep-lang.org/#repair-lab). For a custom project ask for a design, input examples and acceptance tests. The browser runs precompiled examples. It does not compile an arbitrary project.
+
+## Codex
+
+In a local project, ask Codex to run the host checks in its terminal and read `AGENTS.md`. In a cloud task, check the remote environment independently. Supply the project ZIP and the matching skill if external reading is disabled. Ask for a diff and the exact test output before accepting work.
+
+## Claude Code
+
+Start in the new project directory. Give the session the [release skill](https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md) and the project prompt. Check the working directory before approving commands. Ask it to keep generated interfaces separate from the editable `tools.sd` and show the result of `deep tools --check`.
+
+## OpenCode
+
+Open the project root and point the agent at `AGENTS.md` and the release skill. Ask it to identify the entry file and run the host checks in the same shell that will run tests. Keep shell permissions narrow. Review the patch, the verification report and a failing input.
+
+## Antigravity and Grok Build
+
+Paste the selected brief into a workspace with access to the project files. Ask for the workspace host, compiler version and proposed commands before it changes anything. In a chat without a terminal, select browser only. Never report a planned command as a completed check.
+
+## VS Code
+
+Open the folder that contains the entry file. Use the integrated terminal for `deep check main.sd --json`, then open the reported filename at the first line and column. Use `deep fmt main.sd` on a working copy and review the diff. For generated agent projects edit `tools.sd` and run `deep tools` first. These steps work without an editor extension.
+
+## Troubleshooting
+
+- Command missing. Check the PATH in the agent session and reopen the terminal after selecting the compiler.
+- Documentation blocked. Provide [the offline text](https://superdeep-lang.org/llms-full.txt) and [the release skill](https://superdeep-lang.org/start/0.1.0-alpha.1/SKILL.md).
+- Tests pass but a change is unverified. Find the edited function in the JSON report. Check its contract, proof status and boundary cases independently.
+- A game fails to build. Check `deep doctor --game --json` and report the missing tools. A browser can still run the published demo.
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-tasks/
+
+# A task manager
+
+Save a queue to disk and read the next task as JSON.
+
+[Download source](https://superdeep-lang.org/docs/app-tasks/tasks.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `tasks.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check tasks.sd
+deep test tasks.sd --release
+deep build tasks.sd --release -o tasks
+```
+
+## 2. Run the example
+
+Keep a single queue in your project folder. The first line is the next task. `std.cli` reads flags, `std.fs` persists lines and `json.quote` escapes each value for another program.
+
+```sh
+./tasks --add 'Read the guide'
+./tasks --add 'Build a tool'
+./tasks
+./tasks --done
+```
+
+The third invocation prints `{"next":"Read the guide"}`. The fourth removes one line and prints `{"next":"Build a tool"}`. Run `./tasks --done` twice more. The final call must report an empty queue and exit with code 2.
+
+Use a disposable folder. This single-writer example rewrites `queue.txt` on completion. A useful extension is to write a temporary file and rename it on success.
+
+## 3. Verify the result
+
+Add two tasks, restart, finish the first and verify the second survives. Reject an empty queue. See the [reference](https://superdeep-lang.org/docs/std-cli/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Save a queue to disk and read the next task as JSON.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-tasks/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-cli/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Add two tasks, restart, finish the first and verify the second survives. Reject an empty queue. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`tasks.sd` is the complete source.
+
+```sd
+import std.cli
+import std.fs
+import std.json
+
+fn valid(label: str) -> bool {
+    return len(label) > 0 and find(label, "\n") < 0 and find(label, "\r") < 0
+}
+
+fn test_labels() {
+    assert(valid("Ship a demo"))
+    assert(not valid("") and not valid("one\ntwo"))
+}
+
+fn tasks() -> Result[bool, str] {
+    var options = cli.specs()
+    push(inout options, cli.text("add", "a", ""))
+    push(inout options, cli.flag("done", "d"))
+    var argv = Vec[str]()
+    for i in 0..arg_count() { push(inout argv, arg(i)) }
+    let flags = cli.parse(options, argv)?
+    if flags.help { print(cli.usage("tasks", options)) return Result.Ok(true) }
+    let name = flags.get("add")
+    let path = "queue.txt"
+    if len(flags.positional) != 0 or (flags.enabled("done") and len(name) > 0) {
+        return Result.Err("Use --add LABEL or --done")
+    }
+    if len(name) > 0 {
+        if not valid(name) { return Result.Err("Use a single line") }
+        let n = fs.append_file(path, name + "\n")?
+    }
+    var data = if fs.is_file(path) { read_file(path) } else { "" }
+    if flags.enabled("done") {
+        let first = find(data, "\n")
+        if first < 0 or first >= len(data) { return Result.Err("No complete task") }
+        data = data[first+1..len(data)]
+        let n = fs.write_file(path, data)?
+    }
+    let end = find(data, "\n")
+    let next = if end >= 0 and end <= len(data) { data[0..end] } else { "" }
+    println("{\"next\":" + json.quote(next) + "}")
+    return Result.Ok(true)
+}
+
+fn main() -> int {
+    let result = tasks()
+    if is_Err(result) { write(2, as_Err(result) + "\n") return 2 }
+    return 0
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-status/
+
+# A local REST API
+
+Serve JSON over HTTP and handle a missing route.
+
+[Download source](https://superdeep-lang.org/docs/app-status/status.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `status.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check status.sd
+deep test status.sd --release
+deep build status.sd --release -o status
+```
+
+## 2. Run the example
+
+The normal entry point runs the handler in memory. The server option binds one ephemeral loopback port, accepts one request, closes the connection and exits. Use only a trusted local client.
+
+```sh
+./status
+./status serve
+```
+
+Copy the printed URL into a second terminal and run `curl -i` followed by that URL. Expect HTTP 200 and `{"ready":true}`. Start a new server for the next request and change the printed path to `/missing`. Expect 404.
+
+`http.read_head` parses one request before dispatch. `http.json_response` validates the JSON. Both sockets are owned by the caller. To add a route, test the method and path in `route` before touching the socket code.
+
+## 3. Verify the result
+
+GET /status must return HTTP 200 and a ready flag. Test a missing route for 404. See the [reference](https://superdeep-lang.org/docs/std-http/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Serve JSON over HTTP and handle a missing route.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-status/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-http/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+GET /status must return HTTP 200 and a ready flag. Test a missing route for 404. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`status.sd` is the complete source.
+
+```sd
+import std.http
+import std.json
+import std.net
+
+fn route(method: str, path: str) -> str {
+    if method == "GET" and path == "/status" {
+        return as_Ok(http.serialize(as_Ok(http.json_response(200, "{\"ready\":true}"))))
+    }
+    return as_Ok(http.serialize(as_Ok(http.json_response(404, "{\"error\":\"unknown route\"}"))))
+}
+
+fn test_routes() {
+    let ok = as_Ok(http.parse_response(route("GET", "/status")))
+    let doc = as_Ok(json.parse(ok.body))
+    assert(as_Some(json.boolean(doc, as_Some(json.get(doc, 0, "ready")))))
+    assert(as_Ok(http.parse_response(route("GET", "/missing"))).status == 404)
+}
+
+fn serve(fd: int) -> Result[int, str] {
+    var stream = http.stream_tcp(fd)
+    let req = http.read_head(inout stream, false, false)?
+    return net.write(fd, route(req.method, req.path))
+}
+
+fn main() {
+    if arg_count() == 0 {
+        println(as_Ok(http.parse_response(route("GET", "/status"))).body)
+        return
+    }
+    assert(arg(0) == "serve")
+    let server = as_Ok(net.listen("127.0.0.1", 0))
+    println("http://127.0.0.1:" + to_str(as_Ok(net.port(server))) + "/status")
+    flush()
+    let client = as_Ok(net.accept(server))
+    let closed = net.close(server)
+    let response = serve(client)
+    let done = net.close(client)
+    assert(is_Ok(response))
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-ledger/
+
+# A PostgreSQL lookup
+
+Bind a text value to a query over a local PostgreSQL socket.
+
+[Download source](https://superdeep-lang.org/docs/app-ledger/ledger.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `ledger.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check ledger.sd
+deep test ledger.sd --release
+deep build ledger.sd --release -o ledger
+```
+
+## 2. Run the example
+
+Use a disposable local PostgreSQL instance with peer authentication. No schema changes are needed. A two-row table exists only during the query. Set `SOCKET` to the full Unix socket filename for your instance, including the port suffix.
+
+```sh
+./ledger
+./ledger "$SOCKET" "$USER" postgres pen
+./ledger "$SOCKET" "$USER" postgres missing
+```
+
+The second command prints `7`. The last prints `Item not found`. The unit test exercises a closed descriptor without requiring a database. Run both live lookups separately to test the connection.
+
+`query_params` binds the item as text at `$1`. Keep SQL and identifiers fixed. This client returns the first scalar and row count. It does not support binary values or SQL NULL parameters. Close the descriptor after any framing error.
+
+## 3. Verify the result
+
+Look up pen for 7 and an unknown product for no match. Use a local test database only. See the [reference](https://superdeep-lang.org/docs/std-postgres/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Bind a text value to a query over a local PostgreSQL socket.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-ledger/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-postgres/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Look up pen for 7 and an unknown product for no match. Use a local test database only. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`ledger.sd` is the complete source.
+
+```sd
+import std.postgres
+import std.net
+
+fn lookup(fd: int, item: str) -> Result[str, str] {
+    var values = Vec[str]()
+    push(inout values, item)
+    let sql = "SELECT qty::text FROM (VALUES ('pen',7),('book',3)) AS stock(item,qty) WHERE item = $1::text"
+    let reply = postgres.query_params(fd, sql, values)?
+    if reply.failed { return Result.Err("Query failed") }
+    if reply.rows != 1 { return Result.Err("Item not found") }
+    return Result.Ok(reply.scalar)
+}
+
+fn test_sql() {
+    assert(is_Err(lookup(-1, "pen")))
+}
+
+fn main() {
+    if arg_count() != 4 {
+        println("Usage: ledger SOCKET USER DATABASE ITEM")
+        return
+    }
+    let fd = as_Ok(postgres.connect(arg(0), arg(1), arg(2)))
+    let result = lookup(fd, arg(3))
+    let closed = net.close(fd)
+    match result {
+        Ok(value) => { println(value) }
+        Err(msg) => { println(msg) }
+    }
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-inventory/
+
+# An MCP inventory server
+
+Expose a typed stock lookup and call it over standard input.
+
+[Download source](https://superdeep-lang.org/docs/app-inventory/inventory.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `tools.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep tools
+deep tools --check
+deep check main.sd
+deep verify main.sd --json
+deep test main.sd --release
+deep build main.sd --release -o tool
+```
+
+## 2. Run the example
+
+The generated CLI and MCP server call the same operation. The parameter name becomes a required field. First run the command, then ask the local server what it exposes.
+
+```sh
+./tool inventory --code pen --json
+echo '{"jsonrpc":"2.0","id":0,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' | ./tool mcp
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"inventory","arguments":{"code":"pen"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}' | ./tool mcp
+```
+
+Check that `tools/list` includes `inventory` and its string field `code`. The final response returns `7` in `result.structuredContent.value`. Replace `pen` with `soap` and look for the tool error. Omitting the field should fail input validation before the function runs.
+
+To connect a local client, use the absolute executable path and pass `mcp` as its argument. Keep standard output for protocol traffic. This exercise uses the release’s local stdio profile.
+
+## 3. Verify the result
+
+Discover inventory, look up pen for 7 and check the error for soap. See the [reference](https://superdeep-lang.org/docs/std-mcp/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Expose a typed stock lookup and call it over standard input.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-inventory/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-mcp/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Discover inventory, look up pen for 7 and check the error for soap. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`tools.sd` is the complete source.
+
+```sd
+/// Look up stock by exact product code.
+pub fn inventory(code: str) -> Result[int, str] {
+    if code == "pen" { return Result.Ok(7) }
+    if code == "book" { return Result.Ok(3) }
+    return Result.Err("Unknown item")
+}
+
+fn test_inventory() {
+    assert(as_Ok(inventory("pen")) == 7)
+    assert(is_Err(inventory("soap")))
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-routing/
+
+# Two A2A workers
+
+Pass a parcel classification to a second agent for pricing.
+
+[Download source](https://superdeep-lang.org/docs/app-routing/routing.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `tools.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep tools
+deep tools --check
+deep check main.sd
+deep verify main.sd --json
+deep test main.sd --release
+deep build main.sd --release -o tool
+```
+
+## 2. Run the example
+
+Use one executable in two local processes. The first receives a weight and the second prices the returned class. Each tool host contains both operations. This walkthrough makes the handoff explicit so you can inspect it.
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"review-1","role":"ROLE_USER","parts":[{"data":{"name":"classify","arguments":{"grams":501}}}]}}}' | ./tool a2a
+echo '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"review-2","role":"ROLE_USER","parts":[{"data":{"name":"quote","arguments":{"parcel":"box"}}}]}}}' | ./tool a2a
+```
+
+Read `result.task.artifacts[0].parts[0].data.value`. The first task returns `box`. Pass that exact value as `parcel` in the second message to obtain `8`. Try 500 grams and forward `letter` for `2`. Use a new message ID per request.
+
+`test_workers` automates the same handoff in process and checks invalid input. Before automating transport, check for `TASK_STATE_COMPLETED` and stop if the first task failed.
+
+## 3. Verify the result
+
+Send 500 and 501 grams to intake, forward the returned class to pricing and expect 2 and 8. Reject zero. See the [reference](https://superdeep-lang.org/docs/std-a2a/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Pass a parcel classification to a second agent for pricing.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-routing/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-a2a/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Send 500 and 501 grams to intake, forward the returned class to pricing and expect 2 and 8. Reject zero. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`tools.sd` is the complete source.
+
+```sd
+/// Classify a parcel before asking the pricing worker for a quote.
+pub fn classify(grams: int) -> Result[str, str] {
+    if grams <= 0 { return Result.Err("Invalid weight") }
+    if grams <= 500 { return Result.Ok("letter") }
+    return Result.Ok("box")
+}
+
+/// Accept a class returned by the intake worker.
+pub fn quote(parcel: str) -> Result[int, str] {
+    if parcel == "letter" { return Result.Ok(2) }
+    if parcel == "box" { return Result.Ok(8) }
+    return Result.Err("Unknown class")
+}
+
+fn test_workers() {
+    assert(as_Ok(quote(as_Ok(classify(500)))) == 2)
+    assert(as_Ok(quote(as_Ok(classify(501)))) == 8)
+    assert(is_Err(classify(0)) and is_Err(quote("other")))
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-editor/
+
+# A coding agent harness
+
+Replay a rejected edit and a successful repair with an independent test.
+
+[Download source](https://superdeep-lang.org/build/coding-harness.zip) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+```
+
+## 2. Run the example
+
+The ZIP includes the Superdeep editor, scripted model, independent Python verifier and a replay driver. Use Python 3.11 or newer and allow local loopback sockets. Review the tool list before running the example. It is scoped to a disposable `solution.py`.
+
+```sh
+deep guide repair
+sh run.sh
+```
+
+The first proposal misses the lower bound. Check the rejection for input -3 and confirm the file did not change. A second proposal passes. Compare the resulting file to the initial one and inspect the recorded observations in the printed working directory.
+
+The model is scripted. No account or network model is required. Add another held-out boundary case in the reviewer and rerun the original sequence. Keep review policy outside the model’s permitted edits.
+
+## 3. Verify the result
+
+Keep the original test intact. Reject the first proposal without writing, then show the accepted diff. See the [reference](https://superdeep-lang.org/docs/std-agent/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Replay a rejected edit and a successful repair with an independent test.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-editor/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-agent/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Keep the original test intact. Reject the first proposal without writing, then show the accepted diff. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`tools.sd` is part of the project. Use the ZIP for the support files.
+
+```sd
+// Only use this example in a disposable, single-writer task directory.
+// There is no shell or test execution tool. The evaluator stays external.
+import std.fs
+import std.env
+
+fn target(path: str) -> Result[str, str] {
+    let cwd = env.cwd()?
+    let file = "solution.py"
+    if path != file and path != cwd + "/" + file { return Result.Err("expected solution.py") }
+    let stat = fs.lstat(file)?
+    if not stat.is_file or stat.is_symlink or stat.size > 16384 { return Result.Err("expected a small regular file") }
+    return Result.Ok(file)
+}
+
+/// Read the current contents of solution.py.
+pub fn read(path: str) -> Result[str, str] {
+    let file = target(path)?
+    return Result.Ok(read_file(file))
+}
+
+/// Replace the entire contents of solution.py.
+pub fn write(path: str, content: str) -> Result[str, str] {
+    let file = target(path)?
+    if len(content) > 16384 { return Result.Err("file too large") }
+    let saved = fs.create_sync("staged.txt", content)?
+    let replaced = fs.rename("staged.txt", file)?
+    return Result.Ok("Saved solution.py")
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-review/
+
+# A verification harness
+
+Compare two agent proposals against one fixed contract.
+
+[Download source](https://superdeep-lang.org/build/verification-harness.zip) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+```
+
+## 2. Run the example
+
+The reviewer owns a contract that clamps a value to 0 through 100 and preserves inputs already in range. The model supplies only the body. Inspect `tools.sd` and `review.sd` in the extracted folder.
+
+```sh
+deep guide repair
+sh run.sh
+```
+
+The reviewer rejects the identity function, then verifies the corrected clamp. Check both entries in `observations.jsonl` in the printed run folder. The candidate bodies are checked without installing or executing them. Keep logs containing local paths private.
+
+Try a body that always returns zero. It satisfies a range-only contract but fails the preservation rule. Retain both reports when comparing repairs.
+
+## 3. Verify the result
+
+Reject the identity function and prove the corrected clamp. Preserve both reports. See the [reference](https://superdeep-lang.org/docs/verified-edits/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Compare two agent proposals against one fixed contract.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-review/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/verified-edits/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Reject the identity function and prove the corrected clamp. Preserve both reports. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`tools.sd` is part of the project. Use the ZIP for the support files.
+
+```sd
+// Keep the requested property separate from the body the model proposes.
+// This host never executes the proposal or writes to the caller's source file.
+import std.env
+import std.fs
+import std.process
+import std.jobs
+import std.toolkit
+
+pub struct Review { passed: bool, candidate: str, report: str }
+
+/// Read the local task and the required postcondition.
+pub fn inspect() -> str {
+    return "Implement cap for signed integers. Return the input clamped to 0..100. Preserve values inside that range. Submit a function body to propose."
+}
+
+fn wrapper(body: str) -> str {
+    return "verified fn cap(n: int) -> int ensures(result >= 0 and result <= 100 and (n < 0 or n > 100 or result == n) and (n >= 0 or result == 0) and (n <= 100 or result == 100)) {\n" + body + "\n}\nfn main() {}\n"
+}
+
+/// Review a small proposed function body and return the compiler's evidence.
+pub fn propose(body: str) -> Result[Review, str] {
+    let compiler = env.get("SDEEP_COMPILER")
+    if is_None(compiler) or not starts_with(as_Some(compiler), "/") { return Result.Err("set SDEEP_COMPILER to an absolute path") }
+    if len(body) == 0 or len(body) > 8192 { return Result.Err("proposal size outside limits") }
+    // Only the exercise's expression and control-flow vocabulary is allowed.
+    var word = ""
+    let tokens = body + " "
+    for i in 0..len(tokens) {
+        let c = tokens[i]
+        if c >= 'a' and c <= 'z' {
+            word += tokens[i..i + 1]
+            continue
+        }
+        if word != "" and word != "n" and word != "if" and word != "else" and word != "return" {
+            return Result.Err("unsupported word in proposed body")
+        }
+        word = ""
+        if not is_digit(c) and not is_space(c) and c != '{' and c != '}' and c != '>' and c != '<' and c != '=' and c != '-' {
+            return Result.Err("unsupported character in proposed body")
+        }
+    }
+    let source = wrapper(body)
+    let cwd = env.cwd()?
+    let file = "proposal_" + jobs.fresh() + ".sd"
+    let created = fs.create_sync(file, source)?
+    var args = Vec[str]()
+    push(inout args, "verify")
+    push(inout args, file)
+    push(inout args, "--json")
+    push(inout args, "--min-proofs")
+    push(inout args, "1")
+    let ran = process.run_clean(as_Some(compiler), args, 10000, cwd)
+    let removed = fs.remove(file)?
+    if is_Err(ran) { return Result.Err(as_Err(ran)) }
+    let result = as_Ok(ran)
+    if result.timed_out or not toolkit.obj(result.stdout) { return Result.Err("incomplete compiler evidence") }
+    let passed = result.code == 0 and toolkit.get(result.stdout, "ok") == "true" and toolkit.string(result.stdout, "kind") == "verify"
+    return Result.Ok(Review(passed, jobs.key(source), result.stdout))
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-orbit/
+
+# A browser game
+
+Edit the flight rules in Orbit Shift and replay all eight decisions.
+
+[Download source](https://superdeep-lang.org/build/orbit-shift.zip) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Extract the archive into a new folder and enter the extracted project. Review its README and local prerequisites. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+```
+
+## 2. Run the example
+
+[Play Orbit Shift in the browser](https://superdeep-lang.org/build/#game) first. Use the toggle to change lanes. Select the level editor to design a new eight-digit course with no installation. The ZIP contains the game page and the Superdeep rules.
+
+```sh
+deep doctor --game --json
+deep test orbit.sd --release
+deep game
+```
+
+Open `play.html` and restart a round. A matching eight-digit route scores eight. A trace containing a non-binary digit returns -1. The route and level are separate inputs, so replaying a recorded trace gives a repeatable check.
+
+Change the win threshold in `won` and update the boundary tests deliberately. Keep the tests for invalid traces.
+
+## 3. Verify the result
+
+Check a perfect route, an invalid route and restart. Return play.html and the test output. See the [reference](https://superdeep-lang.org/docs/webassembly/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Edit the flight rules in Orbit Shift and replay all eight decisions.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-orbit/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/webassembly/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check a perfect route, an invalid route and restart. Return play.html and the test output. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`orbit.sd` is part of the project. Use the ZIP for the support files.
+
+```sd
+// Orbit Shift. Lane 0 is high. A replay records the lane at each crossing.
+pub verified fn lane(star: int) -> int ensures(result == 0 or result == 1) {
+    if star == 1 or star == 2 or star == 4 or star == 7 { return 1 }
+    return 0
+}
+
+pub verified fn change(current: int) -> int
+ensures(result == 0 or result == 1) {
+    if current == 0 { return 1 }
+    return 0
+}
+
+// Count at most one point per crossing, with a hard ceiling of eight.
+pub verified fn collect(score: int, caught: bool) -> int
+ensures(result >= 0 and result <= 8) {
+    if score < 0 { return 0 }
+    if score >= 8 { return 8 }
+    if caught { return score + 1 }
+    return score
+}
+
+pub fn valid_level(level: str) -> bool {
+    if len(level) != 8 { return false }
+    for i in 0..8 {
+        if level[i] != 48 and level[i] != 49 { return false }
+    }
+    return true
+}
+pub fn target_lane(level: str, star: int) -> int {
+    if star < 0 or star >= len(level) or not valid_level(level) { return -1 }
+    return level[star] - 48
+}
+pub fn score_run(level: str, trace: str) -> int {
+    if not valid_level(level) { return -1 }
+    if len(trace) > 8 { return -1 }
+    var score = 0
+    for i in 0..len(trace) {
+        let choice = trace[i] - 48
+        if choice != 0 and choice != 1 { return -1 }
+        score = collect(score, choice == target_lane(level, i))
+    }
+    return score
+}
+
+pub fn replay(trace: str) -> int { return score_run("01101001", trace) }
+
+pub fn won(score: int) -> bool { return score >= 6 and score <= 8 }
+
+fn test_level() {
+    assert(score_run("00110011", "00110011") == 8)
+    assert(score_run("00110011", "11001100") == 0)
+    assert(score_run("0011001x", "00000000") == -1)
+    assert(score_run("0011001", "") == -1)
+    assert(target_lane("00110011", 8) == -1)
+    for i in 0..8 { assert(target_lane("01101001", i) == lane(i)) }
+}
+fn test_route() {
+    assert(replay("01101001") == 8)
+    assert(replay("10010110") == 0)
+    assert(replay("00000000") == 4)
+    assert(replay("01101000") == 7)
+    assert(replay("01100000") == 6)
+    assert(won(6) and not won(5))
+}
+fn test_bad_trace() {
+    assert(replay("011x") == -1)
+    assert(replay("011000010") == -1)
+}
+fn test_switch() {
+    assert(change(0) == 1 and change(1) == 0)
+    assert(collect(8, true) == 8 and collect(0, false) == 0)
+}
+fn main() {
+    test_level()
+    test_route()
+    test_bad_trace()
+    test_switch()
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-field/
+
+# Interactive graphics
+
+Explore the Superdeep equations behind the homepage light field.
+
+[Download source](https://superdeep-lang.org/docs/app-field/field.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `field.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check field.sd
+deep test field.sd --release
+deep build field.sd --release -o field
+```
+
+## 2. Run the example
+
+[Move the light field on the homepage](https://superdeep-lang.org/) to see the compiled height function. The host supplies position, phase and tilt. The function computes the vertical position of one filament.
+
+```sh
+deep build field.sd --target wasm32 --release -o field.wasm
+deep bind field.sd --wasm
+```
+
+The test compares two points on the same surface. Increase the coefficient of `ripple` and run it again. The phase term is zero at the two test points, so add a test with a nonzero phase to cover the change. A local build does not change the published illustration.
+
+## 3. Verify the result
+
+Keep the height test passing. Vary one coefficient, explain the visual change and produce the Wasm file. See the [reference](https://superdeep-lang.org/docs/webassembly/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Explore the Superdeep equations behind the homepage light field.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-field/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/webassembly/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Keep the height test passing. Vary one coefficient, explain the visual change and produce the Wasm file. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`field.sd` is the complete source.
+
+```sd
+// A cross section of the light field in the homepage illustration.
+// u runs across the screen. v selects a filament on the curved surface.
+pub fn height(u: float, v: float, phase: float, tilt: float) -> float {
+    let bend = 2.6 * u - 1.72
+    let sweep = 0.5 + 0.5 * bend / sqrt(0.052 + bend * bend)
+    let fold = (u - 0.39) * (u - 0.83)
+    let spread = 1460.0 * fold * v
+    let crest = 145.0 * (1.0 - v * v) / (1.0 + 28.0 * (u - 0.47) * (u - 0.47))
+    let ripple = phase * (1.0 - v * v) * 18.0
+    return 594.0 - 357.0 * sweep - spread + crest + ripple + tilt * (u - 0.66) * 170.0
+}
+
+fn test_field() {
+    assert(height(0.25, 0.0, 0.0, 0.0) > height(0.85, 0.0, 0.0, 0.0))
+}
+
+fn main() { test_field() }
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-meter/
+
+# An audio peak meter
+
+Measure the loudest sample in a 16-bit PCM recording.
+
+[Download source](https://superdeep-lang.org/docs/app-meter/meter.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `meter.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check meter.sd
+deep test meter.sd --release
+deep build meter.sd --release -o meter
+```
+
+## 2. Run the example
+
+The meter reads two bytes per signed mono sample. Its built-in fixture contains silence, a half-scale positive sample and a small negative sample. No audio device is required.
+
+```sh
+./meter
+printf '\000\000\000\100' > samples.pcm
+./meter samples.pcm
+```
+
+Both commands print `16384`. The test also checks that the most negative 16-bit value has magnitude 32768 and an incomplete sample is rejected. Use small headerless little-endian PCM files. A WAV or MP3 container would need a separate decoder.
+
+## 3. Verify the result
+
+Expect 0 for silence, 32768 for the minimum sample and an error for a truncated sample. See the [reference](https://superdeep-lang.org/docs/std-bytes/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Measure the loudest sample in a 16-bit PCM recording.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-meter/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-bytes/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Expect 0 for silence, 32768 for the minimum sample and an error for a truncated sample. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`meter.sd` is the complete source.
+
+```sd
+// Peak of signed 16-bit little-endian mono PCM. No header or codec.
+fn peak(pcm: bytes) -> Result[int, str] {
+    if len(pcm) % 2 != 0 { return Result.Err("Incomplete sample") }
+    var high = 0
+    var i = 0
+    while i < len(pcm) {
+        let word = pcm[i] + 256 * pcm[i+1]
+        let level = if word >= 32768 { 65536 - word } else { word }
+        if level > high { high = level }
+        i += 2
+    }
+    return Result.Ok(high)
+}
+
+fn test_meter() {
+    assert(as_Ok(peak("\x00\x00")) == 0)
+    assert(as_Ok(peak("\x00\x80")) == 32768)
+    assert(is_Err(peak("x")))
+}
+
+fn main() {
+    let data = if arg_count() == 0 { "\x00\x00\x00\x40\xff\xff" } else { read_file(arg(0)) }
+    println(as_Ok(peak(data)))
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-dashboard/
+
+# A terminal dashboard
+
+Handle keyboard input and render a selection in a terminal.
+
+[Download source](https://superdeep-lang.org/docs/app-dashboard/dashboard.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `dashboard.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check dashboard.sd
+deep test dashboard.sd --release
+deep build dashboard.sd --release -o dashboard
+```
+
+## 2. Run the example
+
+A terminal is interactive only if both input and output are attached to a TTY. In a script, the program runs a deterministic snapshot instead.
+
+```sh
+./dashboard --snapshot
+./dashboard
+```
+
+The snapshot prints `Verify`. In a terminal, press `j` to move down, `k` to move up and `q` to quit. The raw-mode handle stays in scope until the loop ends. Exiting the scope restores the terminal.
+
+Extend the list and check both end positions. Keep the snapshot path so a coding agent can test selection in a non-interactive workspace.
+
+## 3. Verify the result
+
+Check both list ends, non-interactive output and a clean exit with q. See the [reference](https://superdeep-lang.org/docs/std-tty/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Handle keyboard input and render a selection in a terminal.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-dashboard/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-tty/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Check both list ends, non-interactive output and a clean exit with q. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`dashboard.sd` is the complete source.
+
+```sd
+import std.tty
+
+fn select_row(row: int, key: str) -> int {
+    if key == "j" and row < 2 { return row + 1 }
+    if key == "k" and row > 0 { return row - 1 }
+    return row
+}
+
+fn test_bounds() {
+    assert(select_row(2, "j") == 2)
+    assert(select_row(0, "k") == 0)
+    assert(select_row(0, "j") == 1)
+}
+
+fn main() {
+    let steps = ["Check", "Verify", "Run"]
+    if not tty.isatty(0) or not tty.isatty(1) or arg_count() > 0 {
+        println(steps[select_row(0, "j")])
+        return
+    }
+    let raw = as_Ok(tty.raw_mode())
+    var row = 0
+    while not tty.interrupted() {
+        print("\r" + steps[row] + "    j/k select, q quit   ")
+        flush()
+        let key = as_Ok(tty.read_timeout(200, 1))
+        if key == "q" or key == "\x03" { break }
+        row = select_row(row, key)
+    }
+    println("")
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-rollup/
+
+# Parallel JSON processing
+
+Split a batch between two threads and combine their totals.
+
+[Download source](https://superdeep-lang.org/docs/app-rollup/rollup.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `rollup.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check rollup.sd
+deep test rollup.sd --release
+deep build rollup.sd --release -o rollup
+```
+
+## 2. Run the example
+
+The worker owns the first JSON batch. The main thread handles the second and joins the worker exactly once. Both return integers, so no shared mutable accumulator is needed.
+
+```sh
+./rollup
+```
+
+Expect `52` from 42 plus 10. The test covers an empty batch and a boolean where an integer is required. Change one batch to `[1,2,3]` and predict the sum first. The example uses small, trusted integer arrays. Validate the top-level kind and handle overflow before accepting arbitrary input.
+
+## 3. Verify the result
+
+The sample must total 52. Test an empty batch and a non-integer element. See the [reference](https://superdeep-lang.org/docs/std-json/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Split a batch between two threads and combine their totals.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-rollup/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/std-json/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+The sample must total 52. Test an empty batch and a non-integer element. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`rollup.sd` is the complete source.
+
+```sd
+import std.thread
+import std.json
+
+fn total(text: str) -> Result[int, str] {
+    let doc = json.parse(text)?
+    let count = as_Some(json.size(doc, 0))
+    var sum = 0
+    for i in 0..count {
+        let row = as_Some(json.at(doc, 0, i))
+        let units = json.integer(doc, row)
+        if is_None(units) { return Result.Err("Expected integers") }
+        sum += as_Some(units)
+    }
+    return Result.Ok(sum)
+}
+
+fn test_batches() {
+    assert(as_Ok(total("[]")) == 0)
+    assert(is_Err(total("[true]")))
+}
+
+fn main() {
+    let first = "[8,13,21]"
+    let task = thread.spawn(move || -> int { return as_Ok(total(first)) })
+    let second = as_Ok(total("[2,3,5]"))
+    println(join(move task) + second)
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-energy/
+
+# A Python extension
+
+Build a native library and generate a Python binding for borrowed samples.
+
+[Download source](https://superdeep-lang.org/docs/app-energy/energy.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `energy.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+```
+
+## 2. Run the example
+
+Use Python 3 on the same host as the compiler. Keep the generated module and native library together. The binding borrows a packed array of doubles during the call.
+
+```sh
+deep check energy.sd --lib
+deep test energy.sd --release
+deep build energy.sd --lib --release
+deep bind energy.sd --python
+python3 -c 'from array import array; import energy; print(energy.energy(array("d", [1, -2, 3])))'
+```
+
+Expect `14.0`, the sum of the squares. Use `array("d")` for double precision. Regenerate the binding whenever the public signature changes. Measure the whole calling path before drawing conclusions about speed.
+
+## 3. Verify the result
+
+Compute the energy of 1, -2 and 3 as 14.0 in Python and check the same result in Superdeep. See the [reference](https://superdeep-lang.org/docs/native/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Build a native library and generate a Python binding for borrowed samples.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-energy/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/native/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Compute the energy of 1, -2 and 3 as 14.0 in Python and check the same result in Superdeep. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`energy.sd` is the complete source.
+
+```sd
+pub fn energy(samples: [float]) -> float {
+    var sum = 0.0
+    for x in samples { sum += x * x }
+    return sum
+}
+
+fn test_energy() {
+    let values = [1.0, -2.0, 3.0]
+    assert(energy(values) == 14.0)
+}
+```
+
+
+---
+
+Source: https://superdeep-lang.org/docs/app-port/
+
+# Port an existing function
+
+Move a billing rule into Superdeep and check it against saved outputs.
+
+[Download source](https://superdeep-lang.org/docs/app-port/port.sd) · [View code](#source-code) · [Agent prompt](#agent-prompt) · [All projects](https://superdeep-lang.org/apps/)
+
+## 1. Prepare the project
+
+Use an empty folder. Save the download as `port.sd`. Use the [Apple Silicon alpha](https://superdeep-lang.org/start/). For local experiments only.
+
+```sh
+deep --version
+deep doctor --json
+deep check port.sd
+deep test port.sd --release
+deep build port.sd --release -o port
+```
+
+## 2. Run the example
+
+Start with a small rule from an existing application. This example rounds a positive number of seconds up to whole minutes. Zero and negative values cost nothing. Save the original outputs before writing the replacement.
+
+```sh
+deep verify port.sd --json
+./port
+```
+
+Expect `2` for 61 seconds. The test compares seven saved results, including 59, 60 and 61 seconds. Change the divisor to 59 only in the implementation and verify that the independent fixtures catch the discrepancy.
+
+For a migration from Blood or another language, preserve a runnable baseline and record inputs, outputs and errors first. Port a single boundary, compare results and investigate mismatches before measuring speed.
+
+## 3. Verify the result
+
+Preserve the independent reference cases. Compare 59, 60 and 61 seconds and report any differences. See the [reference](https://superdeep-lang.org/docs/migrate/) for the underlying API.
+
+## Agent prompt
+
+```prompt
+Use Superdeep 0.1.0-alpha.1. Move a billing rule into Superdeep and check it against saved outputs.
+Read https://superdeep-lang.org/llms.txt and https://superdeep-lang.org/docs/app-port/index.md for the exact source and steps. Use https://superdeep-lang.org/docs/language/index.md for syntax. Consult https://superdeep-lang.org/docs/migrate/index.md and https://superdeep-lang.org/docs/commands/index.md.
+Check uname -sm, deep --version and deep doctor --json in the workspace. The supported kit is for Apple Silicon macOS. Ask before installing anything. If this workspace cannot run the compiler, provide a plan and clearly mark all unrun checks. Use a fresh local directory and sample data.
+Preserve the independent reference cases. Compare 59, 60 and 61 seconds and report any differences. Run the lesson tests. Report commands, results and unverified behavior. Do not publish.
+```
+
+## Source code
+
+`port.sd` is the complete source.
+
+```sd
+// Keep the original results as independent fixtures.
+pub verified fn billable(seconds: int) -> int
+    ensures(seconds <= 0 or result == 1 + (seconds - 1) / 60)
+    ensures(seconds > 0 or result == 0) {
+    if seconds <= 0 { return 0 }
+    return 1 + (seconds - 1) / 60
+}
+
+fn test_original() {
+    let inputs = [-1, 0, 1, 59, 60, 61, 3600]
+    let expected = [0, 0, 1, 1, 1, 2, 60]
+    for i in 0..len(inputs) { assert(billable(inputs[i]) == expected[i]) }
+}
+
+fn main() { println(billable(61)) }
+```
 
 
 ---
@@ -2204,7 +3519,7 @@ import std.thread
 import std.sync
 
 fn main() {
-    let q = sync.channel[str](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/docs/4)
+    let q = sync.channel[str](4)
     let writer = q
     let count = sync.atomic(0)
     let counter = count
@@ -5927,7 +7242,7 @@ the response. Keep the executable and CA in trusted read-only locations.
 Configure peer authentication and server-side statement deadlines. Only
 run reviewed single statements, never interpolate request data or include
 transaction control in migrations. Close on protocol error. This synchronous
-profile omits remote authentication, pooling and parameter binding.
+profile omits remote authentication and pooling. Use [postgres.query_params](https://superdeep-lang.org/docs/postgres/) for positional text parameters on the local session. SQL NULL and binary parameters are unavailable.
 
 Run `python3 -B tests/step42.py target/release/deep` for service substitution
 and an external two-package deployment with a failed health check and
@@ -7040,7 +8355,11 @@ import std.a2a
 
 [Related guide](https://superdeep-lang.org/docs/agent-tools/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/a2a.sd)
 
+[Run a working example](#working-example)
+
 ## card
+
+Describe the kit at its service URL as an Agent Card for discovery.
 
 ```sd
 pub fn card(kit: toolkit.Kit, url: str) -> str
@@ -7048,11 +8367,15 @@ pub fn card(kit: toolkit.Kit, url: str) -> str
 
 ## message
 
+Encode a tool name and JSON arguments as one structured message with the supplied message ID.
+
 ```sd
 pub fn message(mid: str, name: str, args: str) -> Result[str, str]
 ```
 
 ## request
+
+Send an A2A RPC request with a deadline and return the response or transport error.
 
 ```sd
 pub fn request(url: str, method: str, params: str, ca: str, timeout: int) -> Result[str, str]
@@ -7071,11 +8394,15 @@ pub struct Exchange {
 
 ## exchange
 
+Create mutable state for a session that may queue work between requests.
+
 ```sd
 pub fn exchange() -> Exchange
 ```
 
 ## finish
+
+Run the queued operation and update the exchange. An empty queue is an error.
 
 ```sd
 pub fn finish[R: toolkit.Runner](r: R, kit: toolkit.Kit, inout e: Exchange) -> Result[str, str]
@@ -7083,11 +8410,15 @@ pub fn finish[R: toolkit.Runner](r: R, kit: toolkit.Kit, inout e: Exchange) -> R
 
 ## dispatch
 
+Handle a single JSON-RPC request with a runner and its tool catalogue.
+
 ```sd
 pub fn dispatch[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str) -> str
 ```
 
 ## accept
+
+Process a request while retaining task state in the caller’s exchange.
 
 ```sd
 pub fn accept[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str, inout e: Exchange) -> str
@@ -7095,11 +8426,15 @@ pub fn accept[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str, inout e: Exc
 
 ## rest
 
+Map an HTTP request to an A2A operation and return an HTTP response.
+
 ```sd
 pub fn rest[R: toolkit.Runner](r: R, kit: toolkit.Kit, req: http.Request, inout e: Exchange) -> http.Response
 ```
 
 ## open_stream
+
+Start the event stream with the first encoded result.
 
 ```sd
 pub fn open_stream(first: str) -> str
@@ -7107,11 +8442,15 @@ pub fn open_stream(first: str) -> str
 
 ## end_stream
 
+Return the closing bytes for a streamed response.
+
 ```sd
 pub fn end_stream() -> str
 ```
 
 ## changes
+
+Format task changes for the specified request ID.
 
 ```sd
 pub fn changes(id: str, task: str) -> str
@@ -7124,6 +8463,25 @@ Only interrupted tasks remain open across HTTP requests. Subscribers are read-on
 ```sd
 pub async fn follow(fd: int, revision: str, id: str, tid: str)
 ```
+
+## Working example
+
+Construct a message locally using JSON arguments. The caller assigns a fresh message ID and handles validation before transport.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-a2a/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-routing/)
+
+```sd
+import std.a2a
+
+fn main() {
+    let msg = as_Ok(a2a.message("sample-1", "quote", "{}"))
+    assert(find(msg, "quote") >= 0)
+    assert(is_Err(a2a.message("", "quote", "{}")))
+    println("ready")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `ready`.
 
 
 ---
@@ -7142,6 +8500,8 @@ import std.adapter
 
 ## Request
 
+Describe one adapter invocation, including phase, run, requested capability and test IDs.
+
 ```sd
 pub struct Request {
     version: int, run: str, phase: str, target: str, capability: str,
@@ -7151,11 +8511,15 @@ pub struct Request {
 
 ## Item
 
+Record one test ID with its outcome and diagnostic message.
+
 ```sd
 pub struct Item { id: str, status: str, message: str }
 ```
 
 ## Response
+
+Group the engine’s results with the run identity and protocol phase.
 
 ```sd
 pub struct Response {
@@ -7166,17 +8530,23 @@ pub struct Response {
 
 ## request
 
+Read the single JSON command argument. Malformed or extra arguments stop the adapter.
+
 ```sd
 pub fn request() -> Request
 ```
 
 ## reply
 
+Move the collected items into a response for this request and print its JSON.
+
 ```sd
 pub fn reply(q: Request, engine: str, move items: Vec[Item])
 ```
 
 ## launch
+
+Negotiate and run the adapter in the given directory with a time budget and selected IDs.
 
 ```sd
 pub fn launch(dir: str, run: str, target: str, capability: str, timeout_ms: int, ids: Vec[str]) -> Result[Response, str]
@@ -7197,7 +8567,11 @@ import std.agent
 
 [Related guide](https://superdeep-lang.org/docs/verified-edits/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/agent.sd)
 
+[Run a working example](#working-example)
+
 ## Model
+
+Implement the next action given the transcript and remaining time.
 
 ```sd
 pub trait Model {
@@ -7207,6 +8581,8 @@ pub trait Model {
 
 ## Policy
 
+Decide whether a tool may run with the proposed arguments.
+
 ```sd
 pub trait Policy {
     fn allow(self, name: str, arguments: str) -> bool
@@ -7215,11 +8591,15 @@ pub trait Policy {
 
 ## Limits
 
+Limit the number of turns, transcript bytes and elapsed milliseconds.
+
 ```sd
 pub struct Limits { turns: int, bytes: int, timeout_ms: int }
 ```
 
 ## Outcome
+
+Inspect the resulting answer, turn count and conversation transcript.
 
 ```sd
 pub struct Outcome { answer: str, turns: int, transcript: str }
@@ -7227,11 +8607,15 @@ pub struct Outcome { answer: str, turns: int, transcript: str }
 
 ## Allow
 
+Hold a comma-separated list of permitted tool names.
+
 ```sd
 pub struct Allow { names: str }
 ```
 
 ## Policy for Allow.allow
+
+Match the complete tool name. Use a custom policy when argument values also matter.
 
 ```sd
 pub fn allow(self, name: str, arguments: str) -> bool
@@ -7239,17 +8623,23 @@ pub fn allow(self, name: str, arguments: str) -> bool
 
 ## defaults
 
+Start with 32 turns, 1 MiB and 60 seconds. Reduce the limits for short tasks.
+
 ```sd
 pub fn defaults() -> Limits
 ```
 
 ## LocalModel
 
+Configure an HTTP model endpoint and its certificate authority file.
+
 ```sd
 pub struct LocalModel { url: str, ca: str }
 ```
 
 ## Model for LocalModel.next
+
+Request the next action from the configured model within the remaining budget.
 
 ```sd
 pub fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str]
@@ -7267,11 +8657,15 @@ pub trait Verifier {
 
 ## LocalVerifier
 
+Identify the port of an independent local proposal reviewer.
+
 ```sd
 pub struct LocalVerifier { port: int }
 ```
 
 ## Verifier for LocalVerifier.review
+
+Submit one proposal and return its verdict or a communication error.
 
 ```sd
 pub fn review(self, proposal: str, remaining_ms: int) -> Result[toolkit.Verdict, str]
@@ -7279,11 +8673,15 @@ pub fn review(self, proposal: str, remaining_ms: int) -> Result[toolkit.Verdict,
 
 ## run
 
+Drive a bounded conversation and check proposed tool calls against the policy before invoking the runner.
+
 ```sd
 pub fn run[M: Model, R: toolkit.Runner, P: Policy](inout model: M, r: R, kit: toolkit.Kit, p: P, goal: str, budget: Limits) -> Result[Outcome, str]
 ```
 
 ## repair
+
+Ask for changes with a bounded number of attempts and have the supplied verifier review the result.
 
 ```sd
 pub fn repair[M: Model, R: toolkit.Runner, P: Policy, V: Verifier](inout model: M, r: R, kit: toolkit.Kit, p: P, goal: str, budget: Limits, verifier: V, target: str, attempts: int) -> Result[Outcome, str]
@@ -7299,15 +8697,39 @@ pub struct Stdio { started: bool, input: io.BufReader }
 
 ## Model for Stdio.next
 
+Exchange a transcript and the next action through standard I/O.
+
 ```sd
 pub fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str]
 ```
 
 ## interactive
 
+Start a terminal session restricted to the specified tools and goal.
+
 ```sd
 pub fn interactive[R: toolkit.Runner](r: R, kit: toolkit.Kit, names: str, goal: str) -> Result[str, str]
 ```
+
+## Working example
+
+A name policy limits the available tools. The caller must still validate arguments. The turn budget is separate from model token limits.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-agent/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-editor/)
+
+```sd
+import std.agent
+
+fn main() {
+    let policy = agent.Allow("lookup,quote")
+    assert(policy.allow("lookup", "{}"))
+    assert(not policy.allow("look", "{}"))
+    let limits = agent.defaults()
+    println(limits.turns)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `32`.
 
 
 ---
@@ -7326,11 +8748,15 @@ import std.agenthost
 
 ## run
 
+Dispatch the executable’s arguments to a local interface and return its process exit code.
+
 ```sd
 pub fn run[R: toolkit.Runner](r: R, kit: toolkit.Kit) -> int
 ```
 
 ## serve
+
+Serve the kit through the local HTTP host. Keep the runner alive until serving ends.
 
 ```sd
 pub async fn serve[R: toolkit.Runner](r: R, kit: toolkit.Kit) -> int
@@ -7351,6 +8777,8 @@ import std.bytes
 
 [Related guide](https://superdeep-lang.org/docs/language/#building-byte-strings) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/bytes.sd)
 
+[Run a working example](#working-example)
+
 ## Buf
 
 Amortized storage belongs to the builder. Snapshots have independent lifetimes.
@@ -7361,11 +8789,15 @@ pub struct Buf { data: Vec[u8] }
 
 ## new
 
+Create an empty byte builder with reserved capacity. Capacity does not set the length.
+
 ```sd
 pub verified fn new(capacity: int) -> Buf
 ```
 
 ## Buf.push_byte
+
+Append one value from 0 through 255. An out-of-range value stops execution.
 
 ```sd
 pub verified fn push_byte(inout self, value: int)
@@ -7373,11 +8805,15 @@ pub verified fn push_byte(inout self, value: int)
 
 ## Buf.push_str
 
+Copy a string’s bytes onto the end of the builder.
+
 ```sd
 pub verified fn push_str(inout self, s: str)
 ```
 
 ## Buf.push_slice
+
+Append bytes from lo inclusive to hi exclusive. Both bounds must be inside the source or at its end.
 
 ```sd
 pub verified fn push_slice(inout self, s: str, lo: int, hi: int) requires(0 <= lo and lo <= hi and hi <= len(s))
@@ -7385,15 +8821,38 @@ pub verified fn push_slice(inout self, s: str, lo: int, hi: int) requires(0 <= l
 
 ## Buf.as_str
 
+Return a string snapshot and retain the builder for further writes.
+
 ```sd
 pub verified fn as_str(self) -> str
 ```
 
 ## Buf.finish
 
+Consume the builder and return its contents. Use as_str if more writes are needed.
+
 ```sd
 pub verified fn finish(move self) -> str
 ```
+
+## Working example
+
+Append a half-open slice. Keep the builder if you need another append. Calling finish transfers ownership.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-bytes/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-meter/)
+
+```sd
+import std.bytes
+
+fn main() {
+    var data = bytes.new(8)
+    data.push_str("he")
+    data.push_slice("_llo_", 1, 4)
+    println(data.finish())
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `hello`.
 
 
 ---
@@ -7410,6 +8869,8 @@ import std.cli
 
 [Related guide](https://superdeep-lang.org/docs/agent-tools/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/cli.sd)
 
+[Run a working example](#working-example)
+
 ## Kind
 
 Build a reusable schema. Parsing only reads the two input vectors.
@@ -7420,11 +8881,15 @@ pub enum Kind { Flag, Text, Integer }
 
 ## Spec
 
+Describe an option’s names, value kind and default text.
+
 ```sd
 pub struct Spec { name: str, short: str, kind: Kind, value: str }
 ```
 
 ## Args
+
+Hold parsed options, positional arguments and the help flag.
 
 ```sd
 pub struct Args { options: Vec[Spec], positional: Vec[str], help: bool }
@@ -7432,11 +8897,15 @@ pub struct Args { options: Vec[Spec], positional: Vec[str], help: bool }
 
 ## specs
 
+Start an empty option list. Push declarations before calling parse.
+
 ```sd
 pub fn specs() -> Vec[Spec]
 ```
 
 ## flag
+
+Declare a switch that becomes true when present.
 
 ```sd
 pub fn flag(name: str, short: str) -> Spec
@@ -7444,11 +8913,15 @@ pub fn flag(name: str, short: str) -> Spec
 
 ## text
 
+Declare a string argument with a fallback when omitted.
+
 ```sd
 pub fn text(name: str, short: str, fallback: str) -> Spec
 ```
 
 ## integer
+
+Declare a signed integer option and store its default in decimal form.
 
 ```sd
 pub fn integer(name: str, short: str, fallback: int) -> Spec
@@ -7456,11 +8929,15 @@ pub fn integer(name: str, short: str, fallback: int) -> Spec
 
 ## usage
 
+Format a help message for this command and option list.
+
 ```sd
 pub fn usage(command: str, schema: Vec[Spec]) -> str
 ```
 
 ## parse
+
+Read a vector of argument strings against the schema. Handle Err for unknown options or invalid values.
 
 ```sd
 pub fn parse(schema: Vec[Spec], argv: Vec[str]) -> Result[Args, str]
@@ -7468,11 +8945,15 @@ pub fn parse(schema: Vec[Spec], argv: Vec[str]) -> Result[Args, str]
 
 ## Args.get
 
+Read the stored value by its declared long name. An undeclared name stops execution.
+
 ```sd
 pub fn get(self, name: str) -> str
 ```
 
 ## Args.enabled
+
+Check whether a declared flag was supplied.
 
 ```sd
 pub fn enabled(self, name: str) -> bool
@@ -7480,9 +8961,34 @@ pub fn enabled(self, name: str) -> bool
 
 ## Args.number
 
+Read a declared integer as a signed number. Use a matching integer specification.
+
 ```sd
 pub fn number(self, name: str) -> int
 ```
+
+## Working example
+
+Build a schema before parsing. The parser borrows both vectors. An absent value or an invalid integer produces an error. Read a number only for a declared integer option.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-cli/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-tasks/)
+
+```sd
+import std.cli
+
+fn main() {
+    var schema = cli.specs()
+    push(inout schema, cli.integer("count", "c", 1))
+    var argv = Vec[str]()
+    push(inout argv, "--count")
+    assert(is_Err(cli.parse(schema, argv)))
+    push(inout argv, "3")
+    let parsed = as_Ok(cli.parse(schema, argv))
+    println(parsed.number("count"))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `3`.
 
 
 ---
@@ -7501,6 +9007,8 @@ import std.contract
 
 ## Example
 
+Describe an example request and the response its consumer expects.
+
 ```sd
 pub struct Example {
     state: str, method: str, path: str, body: str, status: int, schema: str
@@ -7509,11 +9017,15 @@ pub struct Example {
 
 ## request
 
+Build the HTTP request represented by this example.
+
 ```sd
 pub fn request(c: Example) -> http.Request
 ```
 
 ## unique
+
+Check that the parsed document has no duplicate object member names.
 
 ```sd
 pub fn unique(d: json.Doc) -> bool
@@ -7521,17 +9033,23 @@ pub fn unique(d: json.Doc) -> bool
 
 ## problem
 
+Validate a JSON body against the supported schema subset. An empty string means no reported problem.
+
 ```sd
 pub fn problem(schema: str, body: str) -> str
 ```
 
 ## expect
 
+Stop the test if the response violates the supplied example.
+
 ```sd
 pub fn expect(c: Example, r: http.Response)
 ```
 
 ## operation
+
+Look up the operation and construct a contract example from its state, request and expected status.
 
 ```sd
 pub fn operation(text: str, state: str, method: str, path: str, body: str, status: int) -> Result[Example, str]
@@ -7550,11 +9068,15 @@ Core types, file input and primitive string helpers.
 
 ## Option
 
+Represent a present value with Some or absence with None. Match both cases before using the payload.
+
 ```sd
 pub enum Option[T] { None, Some(T) }
 ```
 
 ## Result
+
+Represent success with Ok or failure with Err. Use ? to propagate errors in a compatible function.
 
 ```sd
 pub enum Result[T,E] { Ok(T), Err(E) }
@@ -7578,11 +9100,15 @@ pub fn read_file(path: str) -> str
 
 ## stdin
 
+Read standard input to the end. Use a buffered reader for incremental processing.
+
 ```sd
 pub fn stdin() -> str
 ```
 
 ## is_digit
+
+Recognize ASCII decimal digits by byte value.
 
 ```sd
 pub fn is_digit(c: int) -> bool
@@ -7590,11 +9116,15 @@ pub fn is_digit(c: int) -> bool
 
 ## is_space
 
+Recognize an ASCII space or a whitespace control byte from 9 through 13.
+
 ```sd
 pub fn is_space(c: int) -> bool
 ```
 
 ## parse_int
+
+Read a signed decimal integer. Empty input, invalid characters and overflow stop execution.
 
 ```sd
 pub fn parse_int(s: str) -> int
@@ -7602,11 +9132,15 @@ pub fn parse_int(s: str) -> int
 
 ## starts_with
 
+Compare the first bytes of a string with a prefix.
+
 ```sd
 pub fn starts_with(s: str, prefix: str) -> bool
 ```
 
 ## find
+
+Find the first byte offset of a substring, returning -1 when absent.
 
 ```sd
 pub fn find(s: str, needle: str) -> int
@@ -7629,11 +9163,15 @@ import std.crypto
 
 ## sha256
 
+Compute the SHA-256 digest of the supplied bytes in binary form.
+
 ```sd
 pub fn sha256(data: bytes) -> str
 ```
 
 ## sha256_hex
+
+Encode the SHA-256 digest as hexadecimal text suitable for file comparisons.
 
 ```sd
 pub fn sha256_hex(data: bytes) -> str
@@ -7641,11 +9179,15 @@ pub fn sha256_hex(data: bytes) -> str
 
 ## hmac_sha256
 
+Compute a binary HMAC-SHA-256 tag over the input using the supplied key.
+
 ```sd
 pub fn hmac_sha256(key: bytes, data: bytes) -> str
 ```
 
 ## hmac_sha256_hex
+
+Compute an HMAC-SHA-256 tag and format it as hexadecimal text.
 
 ```sd
 pub fn hmac_sha256_hex(key: bytes, data: bytes) -> str
@@ -7653,11 +9195,15 @@ pub fn hmac_sha256_hex(key: bytes, data: bytes) -> str
 
 ## ct_eq
 
+Compare two byte sequences using the runtime’s constant-time comparison primitive.
+
 ```sd
 pub fn ct_eq(a: bytes, b: bytes) -> bool
 ```
 
 ## random_bytes
+
+Request up to 16 MiB from the system random source. Check the result before using the bytes.
 
 ```sd
 pub fn random_bytes(count: int) -> Result[str, str]
@@ -7680,17 +9226,23 @@ import std.dbtest
 
 ## run
 
+Execute a test script against the supplied engine and capture its output.
+
 ```sd
 pub fn run(inout e: sql.Engine, script: str) -> str
 ```
 
 ## fresh
 
+Create a clean test database at the given file and apply the setup script. Use a disposable path.
+
 ```sd
 pub fn fresh(file: str, setup: str) -> sql.Engine
 ```
 
 ## reopen
+
+Open the saved database again to check persisted state.
 
 ```sd
 pub fn reopen(file: str) -> sql.Engine
@@ -7721,11 +9273,15 @@ import std.env
 
 ## get
 
+Read a process environment variable. Missing or invalid names return None.
+
 ```sd
 pub fn get(name: str) -> Option[str]
 ```
 
 ## cwd
+
+Return the current working directory or an operating system error.
 
 ```sd
 pub fn cwd() -> Result[str, str]
@@ -7748,6 +9304,8 @@ import std.explore
 
 ## Graph
 
+Define the initial state, transitions, targets and violations of a finite model.
+
 ```sd
 pub trait Graph {
     fn initial(self) -> str
@@ -7760,17 +9318,23 @@ pub trait Graph {
 
 ## Limits
 
+Bound exploration by depth, state count, memory and time.
+
 ```sd
 pub struct Limits { depth: int, states: int, bytes: int, ms: int }
 ```
 
 ## Policy
 
+Choose the action count, target requirement, progress checks and fairness policy.
+
 ```sd
 pub struct Policy { name: str, actions: int, require_target: bool, progress: bool, fair: int }
 ```
 
 ## Report
+
+Inspect the search result and recorded evidence. Check for exhausted limits before interpreting a pass.
 
 ```sd
 pub struct Report {
@@ -7781,11 +9345,15 @@ pub struct Report {
 
 ## exhaust
 
+Explore reachable states breadth first under the supplied limits.
+
 ```sd
 pub fn exhaust[M: Graph](m: M, policy: Policy, cap: Limits) -> Report
 ```
 
 ## strong
+
+Run the graph search with its strong fairness check enabled.
 
 ```sd
 pub fn strong[M: Graph](m: M, policy: Policy, cap: Limits) -> Report
@@ -7801,6 +9369,8 @@ pub struct Call { begin: int, finish: int, request: str, reply: str }
 
 ## Spec
 
+Specify the initial state and legal transitions of a sequential reference model.
+
 ```sd
 pub trait Spec {
     fn initial(self) -> str
@@ -7810,11 +9380,15 @@ pub trait Spec {
 
 ## refines
 
+Replay calls in the given order and check compatibility with the specification.
+
 ```sd
 pub fn refines[M: Spec](spec: M, trace: Vec[Call]) -> bool
 ```
 
 ## linearize
+
+Search for a legal sequential ordering of the recorded calls within the given bounds.
 
 ```sd
 pub fn linearize[M: Spec](spec: M, calls: Vec[Call], cap: Limits) -> Report
@@ -7829,6 +9403,8 @@ pub struct Observation { call: Call, before: str, after: str, silent: bool }
 ```
 
 ## refinement
+
+Check recorded observations against the reference specification. Empty traces fail.
 
 ```sd
 pub fn refinement[M: Spec](spec: M, trace: Vec[Observation]) -> bool
@@ -7867,6 +9443,8 @@ pub verified fn inflate_into(data: bytes, inout dst: [u8]) -> Result[int, str]
 
 ## gunzip_into
 
+Expand a gzip stream into a caller-provided buffer and report the number of bytes written.
+
 ```sd
 pub verified fn gunzip_into(data: bytes, inout dst: [u8]) -> Result[int, str]
 ```
@@ -7881,11 +9459,15 @@ pub verified fn owned(data: bytes, gzip: bool, hint: int) -> Result[Vec[u8], str
 
 ## inflate
 
+Decode a raw DEFLATE stream into a new byte vector.
+
 ```sd
 pub verified fn inflate(data: bytes) -> Result[Vec[u8], str]
 ```
 
 ## gunzip
+
+Decode gzip data, returning an error for invalid input.
 
 ```sd
 pub verified fn gunzip(data: bytes) -> Result[Vec[u8], str]
@@ -7893,11 +9475,15 @@ pub verified fn gunzip(data: bytes) -> Result[Vec[u8], str]
 
 ## deflate
 
+Compress bytes into a raw DEFLATE stream.
+
 ```sd
 pub verified fn deflate(data: bytes) -> Result[Vec[u8], str]
 ```
 
 ## gzip
+
+Compress bytes and include the gzip wrapper.
 
 ```sd
 pub verified fn gzip(data: bytes) -> Result[Vec[u8], str]
@@ -7918,6 +9504,8 @@ import std.fs
 
 [Related guide](https://superdeep-lang.org/docs/system/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/fs.sd)
 
+[Run a working example](#working-example)
+
 ## write_file
 
 Single-file operations return the completed byte count or an error.
@@ -7928,11 +9516,15 @@ pub fn write_file(path: str, data: bytes) -> Result[int, str]
 
 ## append_file
 
+Append bytes to a file and return the completed byte count or an error.
+
 ```sd
 pub fn append_file(path: str, data: bytes) -> Result[int, str]
 ```
 
 ## exists
+
+Test whether the path resolves to an existing entry.
 
 ```sd
 pub fn exists(path: str) -> bool
@@ -7940,11 +9532,15 @@ pub fn exists(path: str) -> bool
 
 ## is_file
 
+Test whether the path identifies a regular file.
+
 ```sd
 pub fn is_file(path: str) -> bool
 ```
 
 ## is_dir
+
+Test whether the path identifies a directory.
 
 ```sd
 pub fn is_dir(path: str) -> bool
@@ -7952,11 +9548,15 @@ pub fn is_dir(path: str) -> bool
 
 ## mkdir
 
+Create one directory. Use mkdir_all when parent directories may be absent.
+
 ```sd
 pub fn mkdir(path: str) -> Result[bool, str]
 ```
 
 ## remove
+
+Remove an entry at the specified path. Check the result before assuming it is gone.
 
 ```sd
 pub fn remove(path: str) -> Result[bool, str]
@@ -7964,11 +9564,15 @@ pub fn remove(path: str) -> Result[bool, str]
 
 ## rename
 
+Rename a filesystem entry. Check for errors such as crossing filesystem boundaries.
+
 ```sd
 pub fn rename(src: str, dst: str) -> Result[bool, str]
 ```
 
 ## list_dir
+
+Collect the names in one directory. Inspect each entry separately for metadata.
 
 ```sd
 pub fn list_dir(path: str) -> Result[Vec[str], str]
@@ -7984,11 +9588,15 @@ pub fn append_sync(path: str, data: bytes) -> Result[int, str]
 
 ## create_sync
 
+Exclusively create a file and synchronise its contents. Existing paths are rejected.
+
 ```sd
 pub fn create_sync(path: str, data: bytes) -> Result[int, str]
 ```
 
 ## sync_dir
+
+Synchronise directory changes after creating or renaming entries.
 
 ```sd
 pub fn sync_dir(path: str) -> Result[bool, str]
@@ -7996,7 +9604,7 @@ pub fn sync_dir(path: str) -> Result[bool, str]
 
 ## Meta
 
-@on-demand
+Inspect byte size, modification time, permission mode and entry type. Use lstat to inspect the link itself.
 
 ```sd
 pub struct Meta { size: int, mtime_ns: int, mode: int, is_file: bool, is_dir: bool, is_symlink: bool }
@@ -8004,11 +9612,15 @@ pub struct Meta { size: int, mtime_ns: int, mode: int, is_file: bool, is_dir: bo
 
 ## Entry
 
+Inspect the type and metadata of a filesystem entry.
+
 ```sd
 pub struct Entry { path: str, meta: Meta }
 ```
 
 ## stat
+
+Read metadata for the target, following a symbolic link.
 
 ```sd
 pub fn stat(path: str) -> Result[Meta, str]
@@ -8016,11 +9628,15 @@ pub fn stat(path: str) -> Result[Meta, str]
 
 ## lstat
 
+Read metadata for the entry itself, including whether it is a symbolic link.
+
 ```sd
 pub fn lstat(path: str) -> Result[Meta, str]
 ```
 
 ## read_link
+
+Read the target text stored in a symbolic link.
 
 ```sd
 pub fn read_link(path: str) -> Result[str, str]
@@ -8028,17 +9644,23 @@ pub fn read_link(path: str) -> Result[str, str]
 
 ## symlink
 
+Create a symbolic link referring to the supplied target.
+
 ```sd
 pub fn symlink(target: str, path: str) -> Result[bool, str]
 ```
 
 ## chmod
 
+Set the permission bits on the specified path.
+
 ```sd
 pub fn chmod(path: str, mode: int) -> Result[bool, str]
 ```
 
 ## mkdir_all
+
+Create the requested directory and missing parent directories.
 
 ```sd
 pub fn mkdir_all(path: str) -> Result[bool, str]
@@ -8070,11 +9692,15 @@ pub struct Inventory { dir: str, names: bytes }
 
 ## Usage
 
+Collect filesystem usage counters for part of a directory tree.
+
 ```sd
 pub struct Usage { files: int, bytes_used: int }
 ```
 
 ## inventory
+
+Capture the root directory’s entry names for reuse across worker shards.
 
 ```sd
 pub fn inventory(dir: str) -> Result[Inventory, str]
@@ -8082,15 +9708,41 @@ pub fn inventory(dir: str) -> Result[Inventory, str]
 
 ## usage_shard
 
+Compute one zero-based shard of a shared inventory. Use the same worker count for every shard.
+
 ```sd
 pub fn usage_shard(root: Inventory, shard: int, workers: int) -> Result[Usage, str]
 ```
 
 ## usage
 
+Capture an inventory and measure one shard. Reuse inventory explicitly for multiple workers.
+
 ```sd
 pub fn usage(dir: str, shard: int, workers: int) -> Result[Usage, str]
 ```
+
+## Working example
+
+Create a file exclusively in a new directory. A second create must fail rather than replace existing data. Release the temporary entry after the check.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-fs/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-tasks/)
+
+```sd
+import std.fs
+
+fn main() {
+    let path = "note.tmp"
+    if fs.exists(path) { fail("Use an empty directory") }
+    let bytes = as_Ok(fs.create_sync(path, "hello"))
+    assert(is_Err(fs.create_sync(path, "other")))
+    assert(read_file(path) == "hello")
+    assert(is_Ok(fs.remove(path)))
+    println(bytes)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `5`.
 
 
 ---
@@ -8109,11 +9761,15 @@ import std.gpu
 
 ## Device
 
+Own a compute device. Keep the handle local to its owner and inspect the backend before reporting results.
+
 ```sd
 pub struct Device { raw: MutPtr }
 ```
 
 ## Kernel
+
+Hold a compiled compute kernel associated with a device.
 
 ```sd
 pub struct Kernel { raw: MutPtr }
@@ -8121,11 +9777,15 @@ pub struct Kernel { raw: MutPtr }
 
 ## F32Buffer
 
+Own a device allocation of single-precision elements.
+
 ```sd
 pub struct F32Buffer { raw: MutPtr }
 ```
 
 ## U32Buffer
+
+Own a device allocation of unsigned 32-bit elements.
 
 ```sd
 pub struct U32Buffer { raw: MutPtr }
@@ -8133,11 +9793,15 @@ pub struct U32Buffer { raw: MutPtr }
 
 ## open
 
+Request a compute backend by name. Check for an unavailable device before allocating buffers.
+
 ```sd
 pub fn open(name: str) -> Result[Device, str]
 ```
 
 ## backend_name
+
+Read the selected backend’s name for diagnostics.
 
 ```sd
 pub fn backend_name(d: Device) -> str
@@ -8145,11 +9809,15 @@ pub fn backend_name(d: Device) -> str
 
 ## device_name
 
+Read the device label supplied by the backend.
+
 ```sd
 pub fn device_name(d: Device) -> str
 ```
 
 ## is_hardware_gpu
+
+Distinguish hardware execution from software implementations when measuring a workload.
 
 ```sd
 pub fn is_hardware_gpu(d: Device) -> bool
@@ -8157,11 +9825,15 @@ pub fn is_hardware_gpu(d: Device) -> bool
 
 ## close
 
+Consume the owner to release its compute resource.
+
 ```sd
 pub fn close[T](move owner: T)
 ```
 
 ## kernel
+
+Load kernel code for an open device and handle compilation or backend failure.
 
 ```sd
 pub fn kernel(d: Device, code: bytes) -> Result[Kernel, str]
@@ -8169,11 +9841,15 @@ pub fn kernel(d: Device, code: bytes) -> Result[Kernel, str]
 
 ## alloc_f32
 
+Allocate space for n single-precision elements on the device.
+
 ```sd
 pub fn alloc_f32(d: Device, n: int) -> Result[F32Buffer, str]
 ```
 
 ## F32Buffer.len
+
+Return capacity in float elements, independent of byte size.
 
 ```sd
 pub fn len(self) -> int
@@ -8181,11 +9857,15 @@ pub fn len(self) -> int
 
 ## F32Buffer.upload
 
+Copy a vector of floats to an element offset. Check the success flag before dispatch.
+
 ```sd
 pub fn upload(inout self, offset: int, src: Vec[f32]) -> bool
 ```
 
 ## F32Buffer.download
+
+Read n floats beginning at the given element offset into a new host vector.
 
 ```sd
 pub fn download(self, offset: int, n: int) -> Result[Vec[f32], str]
@@ -8193,11 +9873,15 @@ pub fn download(self, offset: int, n: int) -> Result[Vec[f32], str]
 
 ## alloc_u32
 
+Allocate space for n unsigned 32-bit elements.
+
 ```sd
 pub fn alloc_u32(d: Device, n: int) -> Result[U32Buffer, str]
 ```
 
 ## U32Buffer.len
+
+Return the number of 32-bit elements in this allocation.
 
 ```sd
 pub fn len(self) -> int
@@ -8205,11 +9889,15 @@ pub fn len(self) -> int
 
 ## U32Buffer.upload
 
+Upload a host vector of unsigned integers to the specified element offset.
+
 ```sd
 pub fn upload(inout self, offset: int, src: Vec[u32]) -> bool
 ```
 
 ## U32Buffer.download
+
+Retrieve a range of unsigned integers as a host vector or report a transfer error.
 
 ```sd
 pub fn download(self, offset: int, n: int) -> Result[Vec[u32], str]
@@ -8217,11 +9905,15 @@ pub fn download(self, offset: int, n: int) -> Result[Vec[u32], str]
 
 ## saxpy
 
+Dispatch a scaled vector addition over n elements, writing into c.
+
 ```sd
 pub fn saxpy(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, n: int, scale: f32) -> bool
 ```
 
 ## matmul_f32
+
+Multiply a rows-by-inner matrix by an inner-by-cols matrix and write the output to c.
 
 ```sd
 pub fn matmul_f32(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, rows: int, cols: int, inner: int) -> bool
@@ -8229,11 +9921,15 @@ pub fn matmul_f32(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, row
 
 ## raytrace_tile
 
+Run the ray intersection calculation for a tile of n inputs.
+
 ```sd
 pub fn raytrace_tile(k: Kernel, half_dot: F32Buffer, disc: F32Buffer, inout c: F32Buffer, n: int) -> bool
 ```
 
 ## polynomial
+
+Evaluate a quadratic with the supplied coefficients over n input values.
 
 ```sd
 pub fn polynomial(k: Kernel, a: F32Buffer, inout c: F32Buffer, n: int, q: f32, s: f32, bias: f32) -> bool
@@ -8248,6 +9944,8 @@ pub fn custom(k: Kernel, a: F32Buffer, b: F32Buffer, inout c: F32Buffer, n: int,
 ```
 
 ## xor_mask
+
+Apply the same bit mask with exclusive OR to each input element and store the result in c.
 
 ```sd
 pub fn xor_mask(k: Kernel, a: U32Buffer, inout c: U32Buffer, n: int, mask: u32) -> bool
@@ -8268,7 +9966,11 @@ import std.http
 
 [Related guide](https://superdeep-lang.org/docs/services/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/http.sd)
 
+[Run a working example](#working-example)
+
 ## Header
+
+Pair a field name with its value. The headers vector can preserve repeated fields.
 
 ```sd
 pub struct Header { name: str, value: str }
@@ -8276,11 +9978,15 @@ pub struct Header { name: str, value: str }
 
 ## Request
 
+Carry a request method, target path, headers and body through routing.
+
 ```sd
 pub struct Request { method: str, path: str, headers: Vec[Header], body: str }
 ```
 
 ## Response
+
+Represent the status code, headers and payload of a response.
 
 ```sd
 pub struct Response { status: int, headers: Vec[Header], body: str }
@@ -8288,11 +9994,15 @@ pub struct Response { status: int, headers: Vec[Header], body: str }
 
 ## Route
 
+Associate a method and path pattern with an application-defined handler ID.
+
 ```sd
 pub struct Route { method: str, pattern: str, id: int }
 ```
 
 ## Router
+
+Store registered routes in lookup order. Add routes before dispatching requests.
 
 ```sd
 pub struct Router { routes: Vec[Route] }
@@ -8300,11 +10010,15 @@ pub struct Router { routes: Vec[Route] }
 
 ## header
 
+Look up a header by name without regard to ASCII case. Handle a missing field explicitly.
+
 ```sd
 pub fn header(headers: Vec[Header], name: str) -> Option[str]
 ```
 
 ## parse_request
+
+Decode a complete HTTP request from a string and report malformed framing.
 
 ```sd
 pub fn parse_request(data: str) -> Result[Request, str]
@@ -8312,11 +10026,15 @@ pub fn parse_request(data: str) -> Result[Request, str]
 
 ## parse_response
 
+Decode an HTTP response from a complete buffer. Check status separately from parsing success.
+
 ```sd
 pub fn parse_response(data: str) -> Result[Response, str]
 ```
 
 ## request
+
+Make a request with explicit headers, body, CA file and timeout. Check both the transport result and HTTP status.
 
 ```sd
 pub fn request(method: str, url: str, headers: Vec[Header], body: str, ca_file: str, timeout_ms: int) -> Result[Response, str]
@@ -8332,11 +10050,15 @@ pub fn request_tls13(method: str, url: str, headers: Vec[Header], body: str, ca_
 
 ## request_tls13_with
 
+Use a caller-supplied TLS client configuration for a TLS 1.3 request. Experimental and unaudited.
+
 ```sd
 pub fn request_tls13_with(config: tls.Client, method: str, url: str, headers: Vec[Header], body: str, timeout_ms: int) -> Result[Response, str]
 ```
 
 ## get
+
+Issue a GET request with the supplied time limit and return the response.
 
 ```sd
 pub fn get(url: str, timeout_ms: int) -> Result[Response, str]
@@ -8344,17 +10066,23 @@ pub fn get(url: str, timeout_ms: int) -> Result[Response, str]
 
 ## post_json
 
+Send a JSON payload by POST and return the server’s response or a transport error.
+
 ```sd
 pub fn post_json(url: str, body: str, timeout_ms: int) -> Result[Response, str]
 ```
 
 ## router
 
+Start with an empty route table. Register handlers with add.
+
 ```sd
 pub fn router() -> Router
 ```
 
 ## add
+
+Register a method, pattern and numeric handler ID in the supplied router.
 
 ```sd
 pub fn add(inout r: Router, method: str, pattern: str, id: int)
@@ -8370,11 +10098,15 @@ pub fn resolve(r: Router, req: Request) -> int
 
 ## param
 
+Extract the named path parameter when the request matches the pattern.
+
 ```sd
 pub fn param(pattern: str, req: Request, key: str) -> Option[str]
 ```
 
 ## status
+
+Construct a response from a status code and a body.
 
 ```sd
 pub fn status(code: int, body: str) -> Response
@@ -8382,11 +10114,15 @@ pub fn status(code: int, body: str) -> Response
 
 ## json_response
 
+Check the body as JSON and create a JSON response. Invalid JSON returns an error.
+
 ```sd
 pub fn json_response(code: int, body: str) -> Result[Response, str]
 ```
 
 ## serialize
+
+Encode a response as HTTP wire bytes without opening a socket.
 
 ```sd
 pub fn serialize(r: Response) -> Result[str, str]
@@ -8394,11 +10130,15 @@ pub fn serialize(r: Response) -> Result[str, str]
 
 ## read_request
 
+Await one request on an open file descriptor within the time limit.
+
 ```sd
 pub async fn read_request(fd: int, timeout_ms: int) -> Result[Request, str]
 ```
 
 ## write_response
+
+Consume and write the response asynchronously, returning the number of bytes written.
 
 ```sd
 pub async fn write_response(fd: int, move r: Response, timeout_ms: int) -> Result[int, str]
@@ -8406,11 +10146,15 @@ pub async fn write_response(fd: int, move r: Response, timeout_ms: int) -> Resul
 
 ## read_tls
 
+Read a request over an existing TLS connection. The alpha TLS implementation is unaudited.
+
 ```sd
 pub fn read_tls(conn: tls.Conn, timeout_ms: int) -> Result[Request, str]
 ```
 
 ## write_tls
+
+Send an HTTP response on an open TLS connection with a deadline.
 
 ```sd
 pub fn write_tls(conn: tls.Conn, r: Response, timeout_ms: int) -> Result[int, str]
@@ -8426,13 +10170,15 @@ pub fn unique_header(headers: Vec[Header], name: str, value: str) -> bool
 
 ## async_read_tls
 
-@on-demand Concurrent, bounded whole-message helpers, using the same parser as TCP.
+Concurrent, bounded whole-message helpers, using the same parser as TCP.
 
 ```sd
 pub async fn async_read_tls(conn: tls.Conn, timeout_ms: int) -> Result[Request, str]
 ```
 
 ## async_write_tls
+
+Consume the response while asynchronously sending it over TLS.
 
 ```sd
 pub async fn async_write_tls(conn: tls.Conn, move r: Response, timeout_ms: int) -> Result[int, str]
@@ -8448,11 +10194,15 @@ pub struct Exchange { request: Request, pending: bytes, reuse: bool }
 
 ## async_next_tls
 
+Await the next TLS exchange, carrying forward pending bytes and the remaining request budget.
+
 ```sd
 pub async fn async_next_tls(conn: tls.Conn, pending: bytes, remaining_requests: int, timeout_ms: int) -> Result[Exchange, str]
 ```
 
 ## async_reply_tls
+
+Send a TLS reply and apply the connection reuse decision for this exchange.
 
 ```sd
 pub async fn async_reply_tls(conn: tls.Conn, move r: Response, reuse: bool, timeout_ms: int) -> Result[int, str]
@@ -8471,11 +10221,15 @@ pub struct Stream {
 
 ## Head
 
+Represent the parsed start line, headers and body framing before consuming a payload.
+
 ```sd
 pub struct Head { method: str, path: str, status: int, headers: Vec[Header], length: int, chunked: bool }
 ```
 
 ## stream_tcp
+
+Wrap an open TCP descriptor for incremental HTTP I/O. The caller still owns the descriptor.
 
 ```sd
 pub fn stream_tcp(fd: int) -> Stream
@@ -8483,11 +10237,15 @@ pub fn stream_tcp(fd: int) -> Stream
 
 ## stream_tls
 
+Wrap a TLS connection with an I/O time limit for streaming HTTP messages.
+
 ```sd
 pub fn stream_tls(c: tls.Conn, ms: int) -> Stream
 ```
 
 ## read_head
+
+Consume the start line and fields. Set the response and no-body flags to match the exchange.
 
 ```sd
 pub fn read_head(inout s: Stream, response: bool, no_body: bool) -> Result[Head, str]
@@ -8503,17 +10261,23 @@ pub fn read_body(inout s: Stream, max: int) -> Result[bytes, str]
 
 ## write_head
 
+Write a message head and set the stream’s framing state for subsequent body writes.
+
 ```sd
 pub fn write_head(inout s: Stream, wire: str, response: bool, no_body: bool) -> Result[int, str]
 ```
 
 ## write_body
 
+Send a payload segment using the framing already established by write_head.
+
 ```sd
 pub fn write_body(inout s: Stream, data: bytes) -> Result[int, str]
 ```
 
 ## finish_body
+
+Complete the current body, including any required final chunk.
 
 ```sd
 pub fn finish_body(inout s: Stream) -> Result[int, str]
@@ -8526,6 +10290,26 @@ One verified TLS session for a bounded sequence of same-origin GETs. Validate ev
 ```sd
 pub fn get_many_tls13(config: tls.Client, urls: Vec[str], timeout_ms: int) -> Result[Vec[Response], str]
 ```
+
+## Working example
+
+Route a request without opening a port. Mutate the table only during registration. Check parsing before dispatching untrusted input.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-http/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-status/)
+
+```sd
+import std.http
+
+fn main() {
+    var routes = http.router()
+    http.add(inout routes, "GET", "/stock", 7)
+    let request = as_Ok(http.parse_request("GET /stock HTTP/1.1\r\nHost: localhost\r\n\r\n"))
+    assert(is_Err(http.parse_request("not a request")))
+    println(http.resolve(routes, request))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `7`.
 
 
 ---
@@ -8544,11 +10328,15 @@ import std.io
 
 ## open
 
+Open a path for reading. Release the returned descriptor with finish.
+
 ```sd
 pub fn open(path:str) -> Result[int,str]
 ```
 
 ## read
+
+Read up to the requested number of bytes. An empty successful read can indicate end of file.
 
 ```sd
 pub fn read(fd:int, size:int) -> Result[str,str]
@@ -8556,13 +10344,15 @@ pub fn read(fd:int, size:int) -> Result[str,str]
 
 ## finish
 
+Close the descriptor after its last read.
+
 ```sd
 pub fn finish(fd:int)
 ```
 
 ## BufReader
 
-@on-demand Borrow the descriptor. A successful empty record denotes EOF. Returned records include the delimiter, except for a final unterminated record.
+Borrow the descriptor. A successful empty record denotes EOF. Returned records include the delimiter, except for a final unterminated record.
 
 ```sd
 pub struct BufReader { fd: int, pending: str, pos: int, limit: int }
@@ -8570,17 +10360,23 @@ pub struct BufReader { fd: int, pending: str, pos: int, limit: int }
 
 ## buffered
 
+Wrap an open descriptor with a bounded record reader.
+
 ```sd
 pub fn buffered(fd: int, limit: int) -> BufReader
 ```
 
 ## read_until
 
+Read a record using a single-byte delimiter. Keep the reader between calls to retain buffered data.
+
 ```sd
 pub fn read_until(inout r: BufReader, delimiter: int) -> Result[bytes, str]
 ```
 
 ## read_line
+
+Read through the next newline using the reader’s configured size limit.
 
 ```sd
 pub fn read_line(inout r: BufReader) -> Result[str, str]
@@ -8603,11 +10399,15 @@ import std.jobs
 
 ## key
 
+Derive a stable hexadecimal job key from the supplied data.
+
 ```sd
 pub fn key(data: str) -> str
 ```
 
 ## fresh
+
+Generate an opaque job identifier from fresh random bytes.
 
 ```sd
 pub fn fresh() -> str
@@ -8615,11 +10415,15 @@ pub fn fresh() -> str
 
 ## valid
 
+Check the expected length and hexadecimal alphabet of an identifier before lookup.
+
 ```sd
 pub fn valid(id: str) -> bool
 ```
 
 ## load
+
+Read the local record for an opaque job ID.
 
 ```sd
 pub fn load(id: str) -> Result[str, str]
@@ -8627,11 +10431,15 @@ pub fn load(id: str) -> Result[str, str]
 
 ## save
 
+Persist a record by ID. Choose creation for a new record and update for an existing job.
+
 ```sd
 pub fn save(id: str, body: str, create: bool) -> Result[bool, str]
 ```
 
 ## keys
+
+List identifiers available in the local job store.
 
 ```sd
 pub fn keys() -> Result[Vec[str], str]
@@ -8647,11 +10455,15 @@ pub fn stamp(ms: int) -> str
 
 ## now
 
+Format the current wall-clock time for a job event.
+
 ```sd
 pub fn now() -> str
 ```
 
 ## record
+
+Associate the job body with its kit, protocol and request fingerprint.
 
 ```sd
 pub fn record(kit: toolkit.Kit, protocol: str, fingerprint: str, body: str) -> str
@@ -8659,11 +10471,15 @@ pub fn record(kit: toolkit.Kit, protocol: str, fingerprint: str, body: str) -> s
 
 ## lookup
 
+Retrieve a record in the context of the requested kit and protocol.
+
 ```sd
 pub fn lookup(kit: toolkit.Kit, protocol: str, id: str) -> Result[str, str]
 ```
 
 ## rpc
+
+Encode a successful JSON-RPC result for the supplied request ID.
 
 ```sd
 pub fn rpc(id: str, result: str) -> str
@@ -8671,11 +10487,15 @@ pub fn rpc(id: str, result: str) -> str
 
 ## problem
 
+Encode a JSON-RPC error with a code and message.
+
 ```sd
 pub fn problem(id: str, code: int, message: str) -> str
 ```
 
 ## request_id
+
+Recover the JSON-RPC request identifier from a parsed JSON document.
 
 ```sd
 pub fn request_id(d: json.Doc) -> str
@@ -8683,11 +10503,15 @@ pub fn request_id(d: json.Doc) -> str
 
 ## publish
 
+Publish a job status update for observers of this kit.
+
 ```sd
 pub fn publish(kit: toolkit.Kit, id: str, status: str) -> Result[bool, str]
 ```
 
 ## poll
+
+Read the next available job events from the supplied polling parameters.
 
 ```sd
 pub fn poll(kit: toolkit.Kit, params: str) -> Result[str, str]
@@ -8708,6 +10532,8 @@ import std.json
 
 [Related guide](https://superdeep-lang.org/docs/json/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/json.sd)
 
+[Run a working example](#working-example)
+
 ## Kind
 
 RFC 8259. Tokens are in preorder. 'next' skips an entire subtree. The document owns the only input reference and the flat tape.
@@ -8718,11 +10544,15 @@ pub enum Kind { Object, Array, String, Number, True, False, Null }
 
 ## Token
 
+Describe one parsed value’s kind, source span and location in the token tape.
+
 ```sd
 pub struct Token { kind: Kind, start: int, end: int, next: int, count: int }
 ```
 
 ## Doc
+
+Keep source text and the parsed token tape together. Use token zero for the root.
 
 ```sd
 pub struct Doc { text: str, tape: Vec[Token] }
@@ -8738,6 +10568,8 @@ pub fn utf8_width(s: str, i: int) -> int
 
 ## parse
 
+Parse one JSON document. Match the result before reading fields from untrusted input.
+
 ```sd
 pub fn parse(text: str) -> Result[Doc,str]
 ```
@@ -8752,11 +10584,15 @@ pub fn parse_limited(text: str, max_bytes: int, max_tokens: int) -> Result[Doc,s
 
 ## kind
 
+Look up the JSON value type at a token ID.
+
 ```sd
 pub fn kind(doc: Doc, id: int) -> Option[Kind]
 ```
 
 ## raw
+
+Read the original JSON fragment for a token. Use string to decode escaped characters.
 
 ```sd
 pub fn raw(doc: Doc, id: int) -> Option[str]
@@ -8764,11 +10600,15 @@ pub fn raw(doc: Doc, id: int) -> Option[str]
 
 ## size
 
+Count members of an object or elements of an array. Scalar tokens have no size.
+
 ```sd
 pub fn size(doc: Doc, id: int) -> Option[int]
 ```
 
 ## at
+
+Return the token ID of an array element by zero-based index, or None if absent.
 
 ```sd
 pub fn at(doc: Doc, id: int, index: int) -> Option[int]
@@ -8784,17 +10624,23 @@ pub fn get(doc: Doc, id: int, key: str) -> Option[int]
 
 ## string
 
+Decode a JSON string token and return None for other kinds.
+
 ```sd
 pub fn string(doc: Doc, id: int) -> Option[str]
 ```
 
 ## boolean
 
+Read true or false while distinguishing false from an absent or incompatible token.
+
 ```sd
 pub fn boolean(doc: Doc, id: int) -> Option[bool]
 ```
 
 ## is_null
+
+Test whether this token represents the JSON null literal.
 
 ```sd
 pub fn is_null(doc: Doc, id: int) -> bool
@@ -8810,6 +10656,8 @@ pub fn integer(doc: Doc, id: int) -> Option[int]
 
 ## number
 
+Read a numeric token as a floating-point value. Use integer for exact signed integer input.
+
 ```sd
 pub fn number(doc: Doc, id: int) -> Option[float]
 ```
@@ -8824,9 +10672,30 @@ pub fn quote(text: str) -> str
 
 ## unsigned
 
+Read a nonnegative integral JSON number as an unsigned 64-bit value when representable.
+
 ```sd
 pub fn unsigned(doc: Doc, id: int) -> Option[u64]
 ```
+
+## Working example
+
+The root token is zero. Field lookup returns a token ID, then integer checks its kind. Missing fields yield None. Validate both steps before unwrapping external input.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-json/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-rollup/)
+
+```sd
+import std.json
+
+fn main() {
+    let doc = as_Ok(json.parse("{\"count\":7}"))
+    assert(is_None(json.get(doc, 0, "missing")))
+    let field = as_Some(json.get(doc, 0, "count"))
+    println(as_Some(json.integer(doc, field)))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `7`.
 
 
 ---
@@ -8845,6 +10714,8 @@ import std.load
 
 ## Report
 
+Hold the sample counts, latency statistics and error measurements for a workload.
+
 ```sd
 pub struct Report {
     workload: str, concurrency: int, warmup: int, samples: int, duration_ns: int,
@@ -8854,6 +10725,8 @@ pub struct Report {
 
 ## Workload
 
+Implement one unit of timed work for the measurement runner.
+
 ```sd
 pub trait Workload {
     fn attempt(inout self) -> bool
@@ -8862,17 +10735,23 @@ pub trait Workload {
 
 ## summarize
 
+Consume recorded latencies to produce a report with the supplied run metadata.
+
 ```sd
 pub fn summarize(name: str, concurrency: int, warmup: int, samples: int, duration_ns: int, errors: int, move values: Vec[int]) -> Report
 ```
 
 ## measure
 
+Warm up the workload before measuring the requested number of samples.
+
 ```sd
 pub fn measure[W: Workload](inout job: W, name: str, warmup: int, samples: int) -> Report
 ```
 
 ## require
+
+Fail the check when the error rate or 95th percentile latency exceeds its limit.
 
 ```sd
 pub fn require(r: Report, max_error_ppm: int, max_p95_ns: int)
@@ -8893,6 +10772,8 @@ import std.map
 
 [Related guide](https://superdeep-lang.org/docs/collections-and-callbacks/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/map.sd)
 
+[Run a working example](#working-example)
+
 ## Map
 
 Dense entries in insertion order. Zero is the empty bucket, so slots store one-based indices and never expose pointers into growable storage.
@@ -8903,11 +10784,15 @@ pub struct Map[K,V] { keys: Vec[K], values: Vec[V], slots: Vec[int] }
 
 ## new
 
+Create an empty insertion-ordered map for the chosen key and value types.
+
 ```sd
 pub fn new[K,V]() -> Map[K,V]
 ```
 
 ## put
+
+Insert or replace a value, transferring ownership into the map.
 
 ```sd
 pub fn put[K,V](inout m: Map[K,V], key: K, move value: V)
@@ -8923,11 +10808,15 @@ pub fn exchange[K,V](inout m: Map[K,V], key: K, move value: V) -> Option[V]
 
 ## get
 
+Look up a key. Match the optional result before reading its value.
+
 ```sd
 pub fn get[K,V](m: Map[K,V], key: K) -> Option[V]
 ```
 
 ## key_at
+
+Return the key at an insertion-order index. Keep the index below count.
 
 ```sd
 pub fn key_at[K,V](m: Map[K,V], i: int) -> K
@@ -8935,11 +10824,15 @@ pub fn key_at[K,V](m: Map[K,V], i: int) -> K
 
 ## value_at
 
+Return the value at the same index used by key_at.
+
 ```sd
 pub fn value_at[K,V](m: Map[K,V], i: int) -> V
 ```
 
 ## contains
+
+Check membership without retrieving a value.
 
 ```sd
 pub fn contains[K,V](m: Map[K,V], key: K) -> bool
@@ -8955,11 +10848,15 @@ pub fn remove[K, V](inout m: Map[K, V], key: K) -> Option[V]
 
 ## clear
 
+Remove all entries from the supplied map.
+
 ```sd
 pub fn clear[K, V](inout m: Map[K, V])
 ```
 
 ## count
+
+Return the number of distinct keys currently stored.
 
 ```sd
 pub fn count[K, V](m: Map[K, V]) -> int
@@ -8967,9 +10864,32 @@ pub fn count[K, V](m: Map[K, V]) -> int
 
 ## keys
 
+Collect the map’s keys into a new vector in insertion order.
+
 ```sd
 pub fn keys[K, V](m: Map[K, V]) -> Vec[K]
 ```
+
+## Working example
+
+Move values into the map and check for an absent key before unwrapping. Replacing a value preserves the key count.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-map/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/collections-and-callbacks/)
+
+```sd
+import std.map
+
+fn main() {
+    var prices = map.new[str, int]()
+    map.put(inout prices, "book", 7)
+    map.put(inout prices, "book", 9)
+    assert(map.count(prices) == 1)
+    assert(is_None(map.get(prices, "pen")))
+    println(as_Some(map.get(prices, "book")))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `9`.
 
 
 ---
@@ -8996,6 +10916,8 @@ pub verified fn radians(deg: float) -> float
 
 ## degrees
 
+Convert an angle from radians to degrees.
+
 ```sd
 pub verified fn degrees(rad: float) -> float
 ```
@@ -9015,13 +10937,19 @@ import std.mcp
 
 [Related guide](https://superdeep-lang.org/docs/mcp/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/mcp.sd)
 
+[Run a working example](#working-example)
+
 ## Message
+
+Describe a parsed protocol message for the current session.
 
 ```sd
 pub struct Message { method: str, id: str, params: str }
 ```
 
 ## Session
+
+Keep pending request IDs and buffered output across incoming messages.
 
 ```sd
 pub struct Session {
@@ -9032,17 +10960,23 @@ pub struct Session {
 
 ## session
 
+Create a session with explicit limits for incoming work and outgoing storage.
+
 ```sd
 pub fn session(limit: int, capacity: int) -> Session
 ```
 
 ## pending
 
+Test whether the supplied request ID still requires a reply.
+
 ```sd
 pub fn pending(s: Session, id: str) -> bool
 ```
 
 ## disconnect
+
+Close the session and report its disconnect outcome.
 
 ```sd
 pub fn disconnect(inout s: Session) -> bool
@@ -9058,11 +10992,15 @@ pub fn feed(inout s: Session, c: int) -> Result[Option[Message], str]
 
 ## receive
 
+Read one protocol line and update the session’s request state. Malformed input returns an error.
+
 ```sd
 pub fn receive(inout s: Session, line: str) -> Result[Message, str]
 ```
 
 ## reply
+
+Queue a result for a pending ID, subject to the session’s output limit.
 
 ```sd
 pub fn reply(inout s: Session, id: str, result: str) -> Result[bool, str]
@@ -9070,11 +11008,15 @@ pub fn reply(inout s: Session, id: str, result: str) -> Result[bool, str]
 
 ## writable
 
+Borrow the outstanding output for the next write. Call written with the actual byte count.
+
 ```sd
 pub fn writable(s: Session) -> str
 ```
 
 ## written
+
+Advance the output cursor by the number of bytes successfully written.
 
 ```sd
 pub fn written(inout s: Session, count: int) -> bool
@@ -9092,11 +11034,15 @@ pub trait Provider {
 
 ## version
 
+Return the protocol version used by this release.
+
 ```sd
 pub fn version() -> str
 ```
 
 ## member
+
+Extract the raw JSON value of a named top-level field.
 
 ```sd
 pub fn member(d: json.Doc, key: str) -> str
@@ -9104,11 +11050,15 @@ pub fn member(d: json.Doc, key: str) -> str
 
 ## string_field
 
+Decode a named string field from a protocol document.
+
 ```sd
 pub fn string_field(d: json.Doc, key: str) -> str
 ```
 
 ## request
+
+Construct a JSON-RPC request with explicit client capabilities and a numeric ID.
 
 ```sd
 pub fn request(id: int, method: str, params: str, capabilities: str) -> Result[str, str]
@@ -9116,17 +11066,23 @@ pub fn request(id: int, method: str, params: str, capabilities: str) -> Result[s
 
 ## request_task
 
+Construct a task-oriented tool call with the supplied parameters and capabilities.
+
 ```sd
 pub fn request_task(id: int, params: str, capabilities: str) -> Result[str, str]
 ```
 
 ## dispatch
 
+Handle a wire request with the supplied provider and server information.
+
 ```sd
 pub fn dispatch[P: Provider](provider: P, wire: str, info: str) -> str
 ```
 
 ## response
+
+Check that a reply corresponds to the expected request ID and method.
 
 ```sd
 pub fn response(wire: str, id: int, method: str) -> Result[str, str]
@@ -9142,17 +11098,23 @@ pub fn post[P: Provider](provider: P, req: http.Request, info: str, authorized: 
 
 ## send
 
+Send a request to an endpoint and return the checked result or a transport or protocol error.
+
 ```sd
 pub fn send(url: str, id: int, method: str, params: str, ca: str, timeout: int) -> Result[str, str]
 ```
 
 ## Completion
 
+Collect the final reply and progress information from a completed request.
+
 ```sd
 pub struct Completion { value: str, progress: int, cursor: str }
 ```
 
 ## send_progress
+
+Request progress events for a token while waiting for the final operation result.
 
 ```sd
 pub fn send_progress(url: str, id: int, method: str, params: str, ca: str, timeout: int, token: str) -> Result[Completion, str]
@@ -9168,11 +11130,15 @@ pub struct Task { id: str, status: str, deadline: int, payload: str }
 
 ## task
 
+Initialise a task at the supplied time with a bounded lifetime.
+
 ```sd
 pub fn task(id: str, now: int, ttl_ms: int) -> Result[Task, str]
 ```
 
 ## advance
+
+Update a task’s state and payload. Handle expiry or invalid transitions.
 
 ```sd
 pub fn advance(inout t: Task, now: int, status: str, payload: str) -> Result[bool, str]
@@ -9187,6 +11153,8 @@ pub struct Stream { id: int, method: str, token: str, progress: int, done: bool 
 ```
 
 ## event
+
+Feed stream data into an event reader. A successful call may still need more input.
 
 ```sd
 pub fn event(inout s: Stream, data: str) -> Result[Option[str], str]
@@ -9205,11 +11173,15 @@ pub struct Decoder {
 
 ## events
 
+Create a decoder bound to the expected request ID, method and progress token.
+
 ```sd
 pub fn events(id: int, method: str, token: str) -> Decoder
 ```
 
 ## decode
+
+Feed a byte fragment into an existing decoder, retaining incomplete frames for the next call.
 
 ```sd
 pub fn decode(inout d: Decoder, part: bytes) -> Result[bool, str]
@@ -9217,9 +11189,30 @@ pub fn decode(inout d: Decoder, part: bytes) -> Result[bool, str]
 
 ## finish
 
+Collect a completed event stream or report an incomplete or invalid response.
+
 ```sd
 pub fn finish(d: Decoder) -> Result[Completion, str]
 ```
+
+## Working example
+
+Format a discovery request with an explicit ID. Keep the ID when checking the response. Building the message does not start a server.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-mcp/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-inventory/)
+
+```sd
+import std.mcp
+
+fn main() {
+    let wire = as_Ok(mcp.request(7, "tools/list", "{}", "{}"))
+    assert(find(wire, "tools/list") >= 0)
+    assert(is_Err(mcp.request(7, "tools/list", "bad", "{}")))
+    println(mcp.version())
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `2026-07-28`.
 
 
 ---
@@ -9238,6 +11231,8 @@ import std.mcpkit
 
 ## dispatch
 
+Route one JSON-RPC message through the generated runner and catalogue for the selected protocol mode.
+
 ```sd
 pub fn dispatch[R: toolkit.Runner](r: R, kit: toolkit.Kit, wire: str, legacy: bool) -> str
 ```
@@ -9252,17 +11247,23 @@ pub struct Watch { id: str, ids: str, last: str }
 
 ## watch
 
+Initialise state for observing changes across requests.
+
 ```sd
 pub fn watch() -> Watch
 ```
 
 ## before
 
+Update watch state before dispatching a request and return any preliminary output.
+
 ```sd
 pub fn before(inout s: Watch, kit: toolkit.Kit, wire: str) -> str
 ```
 
 ## changed
+
+Compare the observed state after dispatch and construct the relevant notification.
 
 ```sd
 pub fn changed(inout s: Watch, kit: toolkit.Kit, wire: str) -> str
@@ -9278,11 +11279,15 @@ pub enum Delivery { NotSent, Unknown, Rejected, Complete, Task, InputRequired }
 
 ## Reply
 
+Inspect the classified server response, including protocol and tool outcomes.
+
 ```sd
 pub struct Reply { delivery: Delivery, data: str }
 ```
 
 ## decode
+
+Classify a wire response against the expected request ID.
 
 ```sd
 pub fn decode(wire: str, id: int) -> Reply
@@ -9290,11 +11295,15 @@ pub fn decode(wire: str, id: int) -> Reply
 
 ## send
 
+Call an MCP endpoint with explicit capabilities and return a classified reply.
+
 ```sd
 pub fn send(url: str, id: int, method: str, params: str, caps: str, ca: str, timeout: int) -> Reply
 ```
 
 ## task_caps
+
+Build the capability declaration for task-aware clients.
 
 ```sd
 pub fn task_caps() -> str
@@ -9302,11 +11311,15 @@ pub fn task_caps() -> str
 
 ## start_task
 
+Submit a named tool call as a task so that work can continue after submission.
+
 ```sd
 pub fn start_task(url: str, id: int, name: str, args: str, ca: str, timeout: int) -> Reply
 ```
 
 ## get_task
+
+Retrieve the current task state using the returned key.
 
 ```sd
 pub fn get_task(url: str, id: int, key: str, ca: str, timeout: int) -> Reply
@@ -9314,17 +11327,23 @@ pub fn get_task(url: str, id: int, key: str, ca: str, timeout: int) -> Reply
 
 ## update_task
 
+Send requested follow-up input for an existing task.
+
 ```sd
 pub fn update_task(url: str, id: int, key: str, responses: str, ca: str, timeout: int) -> Reply
 ```
 
 ## cancel_task
 
+Request cancellation of the task identified by the supplied key.
+
 ```sd
 pub fn cancel_task(url: str, id: int, key: str, ca: str, timeout: int) -> Reply
 ```
 
 ## poll_events
+
+Poll a named event source from a saved cursor.
 
 ```sd
 pub fn poll_events(url: str, id: int, name: str, cursor: str, ca: str, timeout: int) -> Reply
@@ -9347,6 +11366,8 @@ import std.model
 
 ## Machine
 
+Model the system and its reference state. Reset both before replaying another schedule.
+
 ```sd
 pub trait Machine {
     fn reset(inout self)
@@ -9365,6 +11386,8 @@ pub fn check[M: Machine](inout m: M, size: int, seed: int, trials: int, depth: i
 ```
 
 ## schedule
+
+Apply the specified action sequence to the machine and record the run context for replay.
 
 ```sd
 pub fn schedule[M: Machine](inout m: M, name: str, inputs: str, faults: str, size: int, actions: Vec[int])
@@ -9398,11 +11421,15 @@ pub struct Site {
 
 ## sites
 
+Find candidate edits in the selected source spans, optionally filtered by mutation kind.
+
 ```sd
 pub fn sites(src: str, spans: Vec[int], only: str) -> Vec[Site]
 ```
 
 ## apply
+
+Produce a modified source string by applying the selected site to the original text.
 
 ```sd
 pub fn apply(src: str, site: Site) -> str
@@ -9440,6 +11467,8 @@ import std.net
 
 ## listen
 
+Open a blocking TCP listener. Use a loopback address for a local demo and close the returned descriptor.
+
 ```sd
 pub fn listen(host: str, port: int) -> Result[int, str]
 ```
@@ -9454,11 +11483,15 @@ pub fn listen_shared(host: str, port: int) -> Result[int, str]
 
 ## connect
 
+Open a TCP connection to the host and port. The caller owns the resulting descriptor.
+
 ```sd
 pub fn connect(host: str, port: int) -> Result[int, str]
 ```
 
 ## port
+
+Read the bound port, especially after requesting an ephemeral port with zero.
 
 ```sd
 pub fn port(fd: int) -> Result[int, str]
@@ -9466,11 +11499,15 @@ pub fn port(fd: int) -> Result[int, str]
 
 ## accept
 
+Accept a connection on a listening descriptor. Close each accepted socket separately.
+
 ```sd
 pub fn accept(fd: int) -> Result[int, str]
 ```
 
 ## read
+
+Read at most size bytes. Reject a nonpositive size and handle an empty read at end of stream.
 
 ```sd
 pub fn read(fd: int, size: int) -> Result[bytes, str]
@@ -9478,11 +11515,15 @@ pub fn read(fd: int, size: int) -> Result[bytes, str]
 
 ## write
 
+Send bytes to an open socket and check the returned byte count.
+
 ```sd
 pub fn write(fd: int, data: bytes) -> Result[int, str]
 ```
 
 ## close
+
+Release an open socket descriptor and handle a close error.
 
 ```sd
 pub fn close(fd: int) -> Result[bool, str]
@@ -9498,11 +11539,15 @@ pub async fn async_accept(listener: int, timeout_ms: int) -> Result[int, str]
 
 ## async_connect
 
+Await a TCP connection without blocking the current async worker.
+
 ```sd
 pub async fn async_connect(ip: str, port: int, timeout_ms: int) -> Result[int, str]
 ```
 
 ## async_read
+
+Await incoming bytes up to the specified size and time limit.
 
 ```sd
 pub async fn async_read(fd: int, size: int, timeout_ms: int) -> Result[bytes, str]
@@ -9510,13 +11555,15 @@ pub async fn async_read(fd: int, size: int, timeout_ms: int) -> Result[bytes, st
 
 ## async_write
 
+Await transmission and check the result before reusing the socket.
+
 ```sd
 pub async fn async_write(fd: int, data: bytes, timeout_ms: int) -> Result[int, str]
 ```
 
 ## Datagram
 
-@on-demand
+Read a single UDP payload with the sender’s host and port.
 
 ```sd
 pub struct Datagram { host: str, port: int, data: bytes }
@@ -9524,11 +11571,15 @@ pub struct Datagram { host: str, port: int, data: bytes }
 
 ## udp_bind
 
+Bind a datagram socket to a local IP address and port.
+
 ```sd
 pub fn udp_bind(ip: str, port: int) -> Result[int, str]
 ```
 
 ## udp_send_to
+
+Send one datagram to a specific destination without opening a stream.
 
 ```sd
 pub fn udp_send_to(fd: int, ip: str, port: int, data: bytes) -> Result[int, str]
@@ -9536,11 +11587,15 @@ pub fn udp_send_to(fd: int, ip: str, port: int, data: bytes) -> Result[int, str]
 
 ## udp_recv_from
 
+Receive a bounded datagram with its sender information.
+
 ```sd
 pub fn udp_recv_from(fd: int, limit: int) -> Result[Datagram, str]
 ```
 
 ## unix_listen
+
+Open a Unix domain listener at the given local path.
 
 ```sd
 pub fn unix_listen(path: str) -> Result[int, str]
@@ -9548,11 +11603,15 @@ pub fn unix_listen(path: str) -> Result[int, str]
 
 ## unix_connect
 
+Connect to a Unix domain socket by path.
+
 ```sd
 pub fn unix_connect(path: str) -> Result[int, str]
 ```
 
 ## unix_accept
+
+Accept one local connection and return a descriptor separate from the listener.
 
 ```sd
 pub fn unix_accept(fd: int) -> Result[int, str]
@@ -9575,11 +11634,15 @@ import std.ollama
 
 ## Chat
 
+Keep the model configuration used by the local chat adapter.
+
 ```sd
 pub struct Chat { model: str, port: int, options: str, serial: int }
 ```
 
 ## local
+
+Prepare a chat adapter for a named local model. Handle an unsupported configuration before starting a run.
 
 ```sd
 pub fn local(model: str) -> Result[Chat, str]
@@ -9587,17 +11650,23 @@ pub fn local(model: str) -> Result[Chat, str]
 
 ## payload
 
+Convert an agent transcript into the model’s request payload.
+
 ```sd
 pub fn payload(peer: Chat, transcript: str) -> Result[str, str]
 ```
 
 ## action
 
+Translate a model response into an agent action with the supplied identifier.
+
 ```sd
 pub fn action(body: str, id: int) -> Result[str, str]
 ```
 
 ## agent.Model for Chat.next
+
+Ask the configured model for the next step within the remaining deadline.
 
 ```sd
 pub fn next(inout self, transcript: str, remaining_ms: int) -> Result[str, str]
@@ -9618,6 +11687,8 @@ import std.path
 
 [Related guide](https://superdeep-lang.org/docs/system/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/path.sd)
 
+[Run a working example](#working-example)
+
 ## is_absolute
 
 Lexical POSIX paths. Preserve internal separators and dot segments.
@@ -9628,17 +11699,23 @@ pub fn is_absolute(path: str) -> bool
 
 ## join
 
+Combine a base path and a child path using string operations. No filesystem access is required.
+
 ```sd
 pub fn join(base: str, child: str) -> str
 ```
 
 ## dirname
 
+Extract the directory component of a path.
+
 ```sd
 pub fn dirname(path: str) -> str
 ```
 
 ## basename
+
+Extract the final component of a path.
 
 ```sd
 pub fn basename(path: str) -> str
@@ -9651,6 +11728,24 @@ Exclude the dot. A leading dot alone does not introduce an extension.
 ```sd
 pub fn extension(path: str) -> str
 ```
+
+## Working example
+
+Derive a filename without opening the file. Handle empty paths before using the result in a file operation.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-path/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-tasks/)
+
+```sd
+import std.path
+
+fn main() {
+    let file = path.join("reports", "data.json")
+    assert(path.dirname(file) == "reports")
+    println(path.basename(file))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `data.json`.
 
 
 ---
@@ -9667,7 +11762,11 @@ import std.postgres
 
 [Related guide](https://superdeep-lang.org/docs/postgres/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/postgres.sd)
 
+[Run a working example](#working-example)
+
 ## Response
+
+Read the row count, first scalar, transaction status and server failure flag.
 
 ```sd
 pub struct Response { rows: int, scalar: str, status: str, failed: bool }
@@ -9675,11 +11774,15 @@ pub struct Response { rows: int, scalar: str, status: str, failed: bool }
 
 ## connect
 
+Open a local peer-authenticated PostgreSQL session over a Unix socket. Close it with net.close.
+
 ```sd
 pub fn connect(socket: str, user: str, database: str) -> Result[int, str]
 ```
 
 ## query
+
+Execute a fixed SQL statement. For runtime text values use query_params and check Response.failed.
 
 ```sd
 pub fn query(fd: int, sql: str) -> Result[Response, str]
@@ -9701,6 +11804,25 @@ Own a fresh session. Disconnect on any error to abort its transaction. Use one t
 pub fn migrate(socket: str, user: str, database: str, changes: Vec[str], commit: bool) -> Result[bool, str]
 ```
 
+## Working example
+
+Check argument validation without a database. This empty statement must be rejected before I/O. For a successful call use the linked Unix socket exercise with its text parameters.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-postgres/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-ledger/)
+
+```sd
+import std.postgres
+
+fn main() {
+    let values = Vec[str]()
+    let result = postgres.query_params(-1, "", values)
+    assert(is_Err(result))
+    println("rejected")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `rejected`.
+
 
 ---
 
@@ -9718,11 +11840,15 @@ import std.process
 
 ## exit
 
+Terminate the process with the given exit code.
+
 ```sd
 pub fn exit(code: int)
 ```
 
 ## Output
+
+Inspect the exit code, captured output streams and timeout flag. A captured command can still have failed.
 
 ```sd
 pub struct Output { code: int, stdout: str, stderr: str, timed_out: bool }
@@ -9730,11 +11856,15 @@ pub struct Output { code: int, stdout: str, stderr: str, timed_out: bool }
 
 ## run
 
+Run a program with separate argument values and capture its output.
+
 ```sd
 pub fn run(program: str, args: Vec[str]) -> Result[Output, str]
 ```
 
 ## run_timeout
+
+Run a child with a deadline in milliseconds. Check both timed_out and the exit code.
 
 ```sd
 pub fn run_timeout(program: str, args: Vec[str], timeout_ms: int) -> Result[Output, str]
@@ -9781,11 +11911,15 @@ pub struct Rng { state: int }
 
 ## seed
 
+Create a reproducible random stream. Save the seed with a failing test.
+
 ```sd
 pub fn seed(n: int) -> Rng
 ```
 
 ## int_range
+
+Draw a signed integer between the inclusive bounds and advance the generator.
 
 ```sd
 pub fn int_range(inout rng: Rng, low: int, high: int) -> int
@@ -9793,11 +11927,15 @@ pub fn int_range(inout rng: Rng, low: int, high: int) -> int
 
 ## bool
 
+Advance the generator and draw a boolean.
+
 ```sd
 pub fn bool(inout rng: Rng) -> bool
 ```
 
 ## ascii_str
+
+Generate ASCII text using the supplied size and random state.
 
 ```sd
 pub fn ascii_str(inout rng: Rng, size: int) -> str
@@ -9805,20 +11943,26 @@ pub fn ascii_str(inout rng: Rng, size: int) -> str
 
 ## bytes
 
+Generate byte data that can include nonprinting values.
+
 ```sd
 pub fn bytes(inout rng: Rng, size: int) -> str
 ```
 
 ## vec_int
 
+Build a vector of integers sampled within the supplied bounds.
+
 ```sd
 pub fn vec_int(inout rng: Rng, size: int, low: int, high: int) -> Vec[int]
 ```
 
-## holds
+## Property
+
+Define the predicate that every generated input must satisfy.
 
 ```sd
-pub trait Property[T]
+pub trait Property[T] { fn holds(self, input: T) -> bool }
 ```
 
 ## shrink_int
@@ -9839,25 +11983,31 @@ pub fn shrink_str[P: Property[str]](p: P, input: str) -> str
 
 ## shrink_vec
 
+Try to reduce a failing vector while keeping the property failure reproducible.
+
 ```sd
 pub fn shrink_vec[P: Property[Vec[int]]](p: P, input: Vec[int]) -> Vec[int]
 ```
 
 ## check_int
 
+Check a sequence of integer trials with a fixed starting seed and inclusive bounds.
+
 ```sd
 pub fn check_int[P: Property[int]](p: P, initial: int, trials: int, low: int, high: int)
 ```
 
-## violation
+## Rule
 
 Use a stable, nonempty violation name for each distinct failing rule. A candidate that hits a different rule cannot replace the original.
 
 ```sd
-pub trait Rule
+pub trait Rule { fn violation(self, input: int) -> str }
 ```
 
 ## check_rule
+
+Run a rule against generated integers under the given trial budget.
 
 ```sd
 pub fn check_rule[P: Rule](p: P, initial: int, trials: int, low: int, high: int)
@@ -9865,11 +12015,15 @@ pub fn check_rule[P: Rule](p: P, initial: int, trials: int, low: int, high: int)
 
 ## check_str
 
+Test generated strings up to the configured limit.
+
 ```sd
 pub fn check_str[P: Property[str]](p: P, initial: int, trials: int, limit: int)
 ```
 
 ## check_vec
+
+Test generated integer vectors with explicit length and value limits.
 
 ```sd
 pub fn check_vec[P: Property[Vec[int]]](p: P, initial: int, trials: int, limit: int, low: int, high: int)
@@ -9890,6 +12044,8 @@ import std.qa
 
 [Related guide](https://superdeep-lang.org/docs/qa/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/qa.sd)
 
+[Run a working example](#working-example)
+
 ## event
 
 Observable outcomes are explicit. A runner can require an event even when a test's ordinary assertions all pass.
@@ -9900,11 +12056,15 @@ pub fn event(name: str)
 
 ## skip
 
+Mark the current check as skipped with a nonempty reason that the test runner can record.
+
 ```sd
 pub fn skip(reason: str)
 ```
 
 ## equal
+
+Compare signed integers and include the label and both values on failure.
 
 ```sd
 pub fn equal(label: str, actual: int, expected: int)
@@ -9912,11 +12072,15 @@ pub fn equal(label: str, actual: int, expected: int)
 
 ## unchanged
 
+Check a value before and after an operation expected to leave it intact.
+
 ```sd
 pub fn unchanged(label: str, before: int, after: int)
 ```
 
 ## text
+
+Compare text exactly and report a labelled mismatch.
 
 ```sd
 pub fn text(label: str, actual: str, expected: str)
@@ -9932,6 +12096,8 @@ pub fn provider() -> str
 
 ## example
 
+Record a named example so the runner can check that the expected case was reached.
+
 ```sd
 pub fn example(id: str)
 ```
@@ -9943,6 +12109,24 @@ Compare every target to the caller's independent oracle, even when all implement
 ```sd
 pub fn compare_int(target: str, input: int, observed: int, expected: int)
 ```
+
+## Working example
+
+A labelled comparison stops a failing test at the first mismatch. Change the expected value to exercise the failure path.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-qa/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-review/)
+
+```sd
+import std.qa
+
+fn main() {
+    qa.equal("items", 2 + 3, 5)
+    qa.text("state", "ready", "ready")
+    println("passed")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `passed`.
 
 
 ---
@@ -9959,6 +12143,8 @@ import std.regex
 
 [Related guide](https://superdeep-lang.org/docs/regex/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/regex.sd)
 
+[Run a working example](#working-example)
+
 ## Span
 
 Byte-oriented regular expressions. Postorder Thompson fragments let the matcher propagate epsilon transitions without recursion or a backtrack stack.
@@ -9969,17 +12155,23 @@ pub struct Span { start: int, end: int }
 
 ## Op
 
+Identify the operation performed by a compiled matching state.
+
 ```sd
 pub enum Op { Byte, Set, Dot, Begin, End, Empty, Join, Split, Star, Plus, Maybe }
 ```
 
 ## State
 
+Describe one state in the compiled byte-pattern matcher.
+
 ```sd
 pub struct State { op: Op, left: int, right: int }
 ```
 
 ## Regex
+
+Hold the compiled pattern for reuse across input strings.
 
 ```sd
 pub struct Regex { code: Vec[State], forward: Vec[State], start: int, masks: Vec[int], required: str, literal: bool,
@@ -9988,11 +12180,15 @@ pub struct Regex { code: Vec[State], forward: Vec[State], start: int, masks: Vec
 
 ## compile
 
+Compile a byte pattern and handle invalid syntax before searching.
+
 ```sd
 pub fn compile(pattern: str) -> Result[Regex, str]
 ```
 
 ## compile_limited
+
+Compile a pattern subject to an explicit byte limit.
 
 ```sd
 pub fn compile_limited(pattern: str, max_bytes: int) -> Result[Regex, str]
@@ -10032,11 +12228,15 @@ pub fn is_match_limited(self, text: str, max_cells: int) -> Result[bool, str]
 
 ## Regex.is_match
 
+Test whether the compiled expression matches anywhere in the input.
+
 ```sd
 pub fn is_match(self, text: str) -> bool
 ```
 
 ## Regex.find
+
+Return the byte span of a match or None when absent.
 
 ```sd
 pub fn find(self, text: str) -> Option[Span]
@@ -10044,15 +12244,38 @@ pub fn find(self, text: str) -> Option[Span]
 
 ## Regex.find_all
 
+Collect the matching spans so the caller can inspect their byte offsets.
+
 ```sd
 pub fn find_all(self, text: str) -> Vec[Span]
 ```
 
 ## count_lines
 
+Count input lines that match the given compiled pattern.
+
 ```sd
 pub fn count_lines(r: Regex, text: str) -> int
 ```
+
+## Working example
+
+Compile a byte pattern once and reuse it across strings. Handle an invalid pattern before accessing the matcher.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-regex/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/language/)
+
+```sd
+import std.regex
+
+fn main() {
+    let word = as_Ok(regex.compile("cat"))
+    assert(word.is_match("a cat"))
+    assert(not word.is_match("dog"))
+    println("match")
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `match`.
 
 
 ---
@@ -10069,7 +12292,11 @@ import std.reliability
 
 [Related guide](https://superdeep-lang.org/docs/repair/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/reliability.sd)
 
+[Run a working example](#working-example)
+
 ## Estimates
+
+Report trial and pass counts together with the probabilities of at least one success and all successes in a sample of k.
 
 ```sd
 pub struct Estimates { trials: int, passes: int, k: int, pass_at_k: float, pass_power_k: float }
@@ -10077,9 +12304,29 @@ pub struct Estimates { trials: int, passes: int, k: int, pass_at_k: float, pass_
 
 ## estimate
 
+Estimate pass@k and pass^k from c passes in n trials. Invalid counts return an error. Independence depends on the sampling design.
+
 ```sd
 pub fn estimate(n: int, c: int, k: int) -> Result[Estimates, str]
 ```
+
+## Working example
+
+Use three trials with two passes and a sample size of two. A sample larger than the trial count is invalid.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-reliability/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/qa/)
+
+```sd
+import std.reliability
+
+fn main() {
+    let report = as_Ok(reliability.estimate(3, 2, 2))
+    assert(is_Err(reliability.estimate(3, 2, 4)))
+    println(report.trials)
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `3`.
 
 
 ---
@@ -10098,6 +12345,8 @@ import std.replay
 
 ## Input
 
+Hold the decoded inputs and context needed to reproduce a recorded run.
+
 ```sd
 pub struct Input {
     schema: int, kind: str, ordinal: int, seed: int, trials: int, trial: int,
@@ -10106,6 +12355,8 @@ pub struct Input {
 ```
 
 ## decode
+
+Parse a replay record and report malformed or unsupported input before running a scenario.
 
 ```sd
 pub fn decode(text: str) -> Result[Input, str]
@@ -10128,6 +12379,8 @@ import std.service
 
 ## Handler
 
+Implement the request handler used by the application or by a test substitute.
+
 ```sd
 pub trait Handler {
     fn handle(inout self, request: http.Request) -> http.Response
@@ -10136,17 +12389,23 @@ pub trait Handler {
 
 ## exercise
 
+Run a contract example directly against a handler and check the response.
+
 ```sd
 pub fn exercise[H: Handler](inout handler: H, c: contract.Example)
 ```
 
 ## send
 
+Make the example request against an origin within a deadline. Check the returned response against the contract separately.
+
 ```sd
 pub fn send(origin: str, ca: str, timeout_ms: int, c: contract.Example) -> Result[http.Response, str]
 ```
 
 ## live
+
+Send an example to a live origin and assert that its response satisfies the contract.
 
 ```sd
 pub fn live(origin: str, ca: str, timeout_ms: int, c: contract.Example)
@@ -10162,11 +12421,15 @@ pub struct Exchange { request: http.Request, status: int, json: str }
 
 ## Stub
 
+Maintain expected HTTP requests and the responses a test should receive.
+
 ```sd
 pub struct Stub { calls: Vec[Exchange], next: int }
 ```
 
 ## stub
+
+Create a substitute handler with an empty set of expectations.
 
 ```sd
 pub fn stub() -> Stub
@@ -10174,17 +12437,23 @@ pub fn stub() -> Stub
 
 ## Stub.expect
 
+Move an expected request into the stub with the status and body to return.
+
 ```sd
 pub fn expect(inout self, move request: http.Request, status: int, body: str)
 ```
 
 ## Stub.finish
 
+Assert that all expected interactions were consumed.
+
 ```sd
 pub fn finish(self)
 ```
 
 ## Handler for Stub.handle
+
+Check the incoming request against the next expectation and return the configured response.
 
 ```sd
 pub fn handle(inout self, request: http.Request) -> http.Response
@@ -10200,11 +12469,15 @@ pub fn loopback() -> int
 
 ## loopback_tls
 
+Create a local TLS test listener with a certificate and key. Use disposable test credentials.
+
 ```sd
 pub fn loopback_tls(cert: str, key: str) -> tls.Listener
 ```
 
 ## Pending
+
+Hold the accepted connection and request until the caller sends a reply.
 
 ```sd
 pub struct Pending { fd: int, request: http.Request }
@@ -10212,11 +12485,15 @@ pub struct Pending { fd: int, request: http.Request }
 
 ## receive
 
+Await a request on a listener and return the pending exchange or an error.
+
 ```sd
 pub async fn receive(listener: int, timeout_ms: int) -> Result[Pending, str]
 ```
 
 ## respond
+
+Consume a response and write it to the accepted connection within a time limit.
 
 ```sd
 pub async fn respond(fd: int, move response: http.Response, timeout_ms: int) -> Result[int, str]
@@ -10224,11 +12501,15 @@ pub async fn respond(fd: int, move response: http.Response, timeout_ms: int) -> 
 
 ## Span
 
+Record the trace and operation metadata for one observed HTTP call.
+
 ```sd
 pub struct Span { trace: str, operation: str, status: int, duration_ns: int, bytes: int }
 ```
 
 ## observe
+
+Invoke a handler and append a measurement to the caller’s span vector.
 
 ```sd
 pub fn observe[H: Handler](inout h: H, req: http.Request, trace: str, operation: str, inout spans: Vec[Span]) -> http.Response
@@ -10257,7 +12538,11 @@ import std.set
 
 [Related guide](https://superdeep-lang.org/docs/collections-and-callbacks/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/set.sd)
 
+[Run a working example](#working-example)
+
 ## Set
+
+Represent distinct keys without an associated application value.
 
 ```sd
 pub struct Set[K] { entries: Map[K, bool] }
@@ -10265,11 +12550,15 @@ pub struct Set[K] { entries: Map[K, bool] }
 
 ## new
 
+Create an empty set of the chosen key type.
+
 ```sd
 pub fn new[K]() -> Set[K]
 ```
 
 ## insert
+
+Add a key and report whether membership changed.
 
 ```sd
 pub fn insert[K](inout s: Set[K], key: K) -> bool
@@ -10277,11 +12566,15 @@ pub fn insert[K](inout s: Set[K], key: K) -> bool
 
 ## remove
 
+Delete a key and report whether it was present.
+
 ```sd
 pub fn remove[K](inout s: Set[K], key: K) -> bool
 ```
 
 ## contains
+
+Check membership without changing the set.
 
 ```sd
 pub fn contains[K](s: Set[K], key: K) -> bool
@@ -10289,11 +12582,15 @@ pub fn contains[K](s: Set[K], key: K) -> bool
 
 ## len
 
+Return the number of distinct keys.
+
 ```sd
 pub fn len[K](s: Set[K]) -> int
 ```
 
 ## clear
+
+Remove every member while retaining the set variable.
 
 ```sd
 pub fn clear[K](inout s: Set[K])
@@ -10301,9 +12598,31 @@ pub fn clear[K](inout s: Set[K])
 
 ## keys
 
+Return the current members as a vector.
+
 ```sd
 pub fn keys[K](s: Set[K]) -> Vec[K]
 ```
+
+## Working example
+
+Insert the same value twice and check the number of distinct keys. Use contains to test membership without mutation.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-set/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/collections-and-callbacks/)
+
+```sd
+import std.set
+
+fn main() {
+    var seen = set.new[str]()
+    assert(set.insert(inout seen, "one"))
+    assert(not set.insert(inout seen, "one"))
+    assert(set.contains(seen, "one"))
+    println(set.len(seen))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `1`.
 
 
 ---
@@ -10322,6 +12641,8 @@ import std.sim
 
 ## Clock
 
+Provide a simulated time source that a test can advance explicitly.
+
 ```sd
 pub trait Clock {
     fn now_ms(self) -> int
@@ -10331,11 +12652,15 @@ pub trait Clock {
 
 ## Entry
 
+Pair a simulated key with its stored value.
+
 ```sd
 pub struct Entry { key: str, value: str }
 ```
 
 ## World
+
+Group deterministic time, random state, storage and observable events for one test.
 
 ```sd
 pub struct World {
@@ -10345,11 +12670,15 @@ pub struct World {
 
 ## world
 
+Initialise a world at a chosen time with a seed that can be reused for replay.
+
 ```sd
 pub fn world(start: int, seed: int) -> World
 ```
 
 ## Clock for World.now_ms
+
+Read the current simulated time in milliseconds.
 
 ```sd
 pub fn now_ms(self) -> int
@@ -10357,11 +12686,15 @@ pub fn now_ms(self) -> int
 
 ## Clock for World.advance
 
+Move the simulated clock forward without sleeping on the host.
+
 ```sd
 pub fn advance(inout self, ms: int)
 ```
 
 ## World.draw
+
+Draw a value within the given bounds using the world’s reproducible random stream.
 
 ```sd
 pub fn draw(inout self, low: int, high: int) -> int
@@ -10369,11 +12702,15 @@ pub fn draw(inout self, low: int, high: int) -> int
 
 ## World.put
 
+Write a value into simulated key-value storage.
+
 ```sd
 pub fn put(inout self, key: str, value: str)
 ```
 
 ## World.get
+
+Return the value for a simulated key or None when missing.
 
 ```sd
 pub fn get(self, key: str) -> Option[str]
@@ -10381,11 +12718,15 @@ pub fn get(self, key: str) -> Option[str]
 
 ## World.emit
 
+Append a value to the observable event log.
+
 ```sd
 pub fn emit(inout self, value: str)
 ```
 
 ## World.respond
+
+Set up a response to an expected outgoing request.
 
 ```sd
 pub fn respond(inout self, request: str, value: str)
@@ -10393,11 +12734,15 @@ pub fn respond(inout self, request: str, value: str)
 
 ## World.send
 
+Match a simulated request to its prepared response.
+
 ```sd
 pub fn send(inout self, request: str) -> str
 ```
 
 ## World.finish
+
+Check that the simulation consumed the expected interactions.
 
 ```sd
 pub fn finish(self)
@@ -10413,6 +12758,8 @@ pub struct Event { due: int, channel: str, payload: str, live: bool }
 
 ## Scheduler
 
+Control event delivery, partitions and persistence faults in a repeatable test.
+
 ```sd
 pub struct Scheduler {
     now: int, events: Vec[Event], blocked: Vec[Entry], dirty: Vec[Entry], stable: Vec[Entry]
@@ -10421,11 +12768,15 @@ pub struct Scheduler {
 
 ## scheduler
 
+Create an empty scheduler with its own simulation state.
+
 ```sd
 pub fn scheduler() -> Scheduler
 ```
 
 ## Scheduler.tick
+
+Advance the scheduler’s virtual time by the supplied delta.
 
 ```sd
 pub fn tick(inout self, delta: int)
@@ -10441,11 +12792,15 @@ pub fn enqueue(inout self, channel: str, payload: str, delay: int) -> int
 
 ## Scheduler.partition
 
+Interrupt or restore delivery on the named channel.
+
 ```sd
 pub fn partition(inout self, channel: str, down: bool)
 ```
 
 ## Scheduler.ready
+
+Check whether a live event is due and can cross its channel.
 
 ```sd
 pub fn ready(self, id: int) -> bool
@@ -10453,11 +12808,15 @@ pub fn ready(self, id: int) -> bool
 
 ## Scheduler.discard
 
+Drop a scheduled event by ID and report whether it could be discarded.
+
 ```sd
 pub fn discard(inout self, id: int) -> bool
 ```
 
 ## Scheduler.duplicate
+
+Schedule a copy of an event and return the copy’s identifier.
 
 ```sd
 pub fn duplicate(inout self, id: int) -> int
@@ -10465,17 +12824,23 @@ pub fn duplicate(inout self, id: int) -> int
 
 ## Scheduler.deliver
 
+Deliver a ready event once and return its payload, or None if unavailable.
+
 ```sd
 pub fn deliver(inout self, id: int) -> Option[str]
 ```
 
 ## Scheduler.write
 
+Change the volatile contents of a simulated file.
+
 ```sd
 pub fn write(inout self, file: str, data: str)
 ```
 
 ## Scheduler.read
+
+Read the simulated file’s current contents if present.
 
 ```sd
 pub fn read(self, file: str) -> Option[str]
@@ -10491,11 +12856,15 @@ pub fn persist(inout self, file: str, n: int) -> bool
 
 ## Scheduler.sync
 
+Persist the full simulated file so the next crash can recover it.
+
 ```sd
 pub fn sync(inout self, file: str) -> bool
 ```
 
 ## Scheduler.crash
+
+Simulate loss of volatile state and recover the persisted data.
 
 ```sd
 pub fn crash(inout self)
@@ -10539,6 +12908,8 @@ import std.sync
 
 [Related guide](https://superdeep-lang.org/docs/threads-and-streams/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/sync.sd)
 
+[Run a working example](#working-example)
+
 ## Channel
 
 Capacity zero selects an unbounded queue. Close permits draining pending items.
@@ -10549,11 +12920,15 @@ pub struct Channel[T] { raw: MutPtr }
 
 ## Mutex
 
+Share ownership of a value protected by mutual exclusion.
+
 ```sd
 pub struct Mutex[T] { raw: MutPtr }
 ```
 
 ## Guard
+
+Hold the lock while accessing the guarded value. Let the guard leave scope before acquiring the same lock again.
 
 ```sd
 pub struct Guard[T] { raw: MutPtr, value: T }
@@ -10561,11 +12936,15 @@ pub struct Guard[T] { raw: MutPtr, value: T }
 
 ## AtomicInt
 
+Share an integer with explicit atomic operations between threads.
+
 ```sd
 pub struct AtomicInt { raw: MutPtr }
 ```
 
 ## channel
+
+Create a FIFO channel. A positive capacity applies backpressure and zero selects an unbounded queue.
 
 ```sd
 pub fn channel[T](capacity: int) -> Channel[T]
@@ -10573,11 +12952,15 @@ pub fn channel[T](capacity: int) -> Channel[T]
 
 ## send
 
+Transfer the payload into the queue. The call can block on a full queue and reports failure when closed.
+
 ```sd
 pub fn send[T](q: Channel[T], move value: T) -> bool
 ```
 
 ## recv
+
+Wait for a value. A closed and drained queue yields None.
 
 ```sd
 pub fn recv[T](q: Channel[T]) -> Option[T]
@@ -10585,11 +12968,15 @@ pub fn recv[T](q: Channel[T]) -> Option[T]
 
 ## try_recv
 
+Try to receive without waiting. None can mean an empty queue that is still open.
+
 ```sd
 pub fn try_recv[T](q: Channel[T]) -> Option[T]
 ```
 
 ## close
+
+Close the queue to new sends and wake waiters. Receivers can still drain queued values.
 
 ```sd
 pub fn close[T](q: Channel[T])
@@ -10597,11 +12984,15 @@ pub fn close[T](q: Channel[T])
 
 ## mutex
 
+Transfer an initial value into a shared mutex.
+
 ```sd
 pub fn mutex[T](move value: T) -> Mutex[T]
 ```
 
 ## lock
+
+Acquire exclusive access and return a guard scoped to the current owner.
 
 ```sd
 pub fn lock[T](m: Mutex[T]) -> Guard[T]
@@ -10609,11 +13000,15 @@ pub fn lock[T](m: Mutex[T]) -> Guard[T]
 
 ## atomic
 
+Create a shared atomic integer with the specified starting value.
+
 ```sd
 pub fn atomic(value: int) -> AtomicInt
 ```
 
 ## load
+
+Read the current value atomically.
 
 ```sd
 pub fn load(a: AtomicInt) -> int
@@ -10621,11 +13016,15 @@ pub fn load(a: AtomicInt) -> int
 
 ## store
 
+Replace the current value atomically.
+
 ```sd
 pub fn store(a: AtomicInt, value: int)
 ```
 
 ## fetch_add
+
+Add a delta atomically and return the previous value.
 
 ```sd
 pub fn fetch_add(a: AtomicInt, value: int) -> int
@@ -10633,9 +13032,31 @@ pub fn fetch_add(a: AtomicInt, value: int) -> int
 
 ## compare_exchange
 
+Replace the value only if it matches expected and report whether the exchange succeeded.
+
 ```sd
 pub fn compare_exchange(a: AtomicInt, expected: int, desired: int) -> bool
 ```
+
+## Working example
+
+The sender gives up its payload. Closing ends new sends and the receiver can still consume a queued value.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-sync/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/threads-and-streams/)
+
+```sd
+import std.sync
+
+fn main() {
+    let channel = sync.channel[str](1)
+    assert(sync.send(channel, "done"))
+    sync.close(channel)
+    println(as_Some(sync.recv(channel)))
+    assert(is_None(sync.recv(channel)))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `done`.
 
 
 ---
@@ -10652,6 +13073,8 @@ import std.thread
 
 [Related guide](https://superdeep-lang.org/docs/threads-and-streams/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/thread.sd)
 
+[Run a working example](#working-example)
+
 ## JoinHandle
 
 The last owner joins automatically, even on an early return.
@@ -10662,15 +13085,37 @@ pub struct JoinHandle[T] { raw: MutPtr }
 
 ## spawn
 
+Move a closure into a native worker. Keep its handle until the result is needed.
+
 ```sd
 pub fn spawn[T](move job: fn() -> T) -> JoinHandle[T]
 ```
 
 ## join
 
+Consume a join handle, wait for completion and return the worker’s result.
+
 ```sd
 pub fn join[T](move handle: JoinHandle[T]) -> T
 ```
+
+## Working example
+
+Move inputs into a native worker. Joining consumes the handle and waits for its result. Use a native host with threads.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-thread/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-rollup/)
+
+```sd
+import std.thread
+
+fn main() {
+    let input = 21
+    let task = thread.spawn(move || -> int { return input * 2 })
+    println(thread.join(move task))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `42`.
 
 
 ---
@@ -10689,17 +13134,23 @@ import std.time
 
 ## monotonic_ns
 
+Read a monotonic timestamp in nanoseconds for durations and deadlines.
+
 ```sd
 pub fn monotonic_ns() -> int
 ```
 
 ## unix_ms
 
+Read wall-clock milliseconds since the Unix epoch for external timestamps.
+
 ```sd
 pub fn unix_ms() -> int
 ```
 
 ## sleep_ms
+
+Pause the calling thread for the specified number of milliseconds.
 
 ```sd
 pub fn sleep_ms(ms: int)
@@ -10738,11 +13189,15 @@ pub struct Conn { id: int }
 
 ## Listener
 
+Hold an experimental TLS listening socket. Close it separately from accepted connections.
+
 ```sd
 pub struct Listener { id: int }
 ```
 
 ## connect
+
+Open a TLS connection with a server name, CA file and deadline. This implementation is unaudited.
 
 ```sd
 pub fn connect(host: str, port: int, server_name: str, ca_file: str, timeout_ms: int) -> Result[Conn, str]
@@ -10750,11 +13205,15 @@ pub fn connect(host: str, port: int, server_name: str, ca_file: str, timeout_ms:
 
 ## connect_plain
 
+Open a plain connection through the same I/O interface. This option provides no TLS protection.
+
 ```sd
 pub fn connect_plain(host: str, port: int, timeout_ms: int) -> Result[Conn, str]
 ```
 
 ## listen_tls
+
+Start a TLS listener with the configured certificate and key for local experiments.
 
 ```sd
 pub fn listen_tls(host: str, port: int, cert_file: str, key_file: str) -> Result[Listener, str]
@@ -10762,11 +13221,15 @@ pub fn listen_tls(host: str, port: int, cert_file: str, key_file: str) -> Result
 
 ## port
 
+Return the port bound to the listener.
+
 ```sd
 pub fn port(listener: Listener) -> Result[int, str]
 ```
 
 ## accept_tls
+
+Accept a TLS connection and return a separate connection handle.
 
 ```sd
 pub fn accept_tls(listener: Listener, timeout_ms: int) -> Result[Conn, str]
@@ -10774,11 +13237,15 @@ pub fn accept_tls(listener: Listener, timeout_ms: int) -> Result[Conn, str]
 
 ## read
 
+Read a bounded number of bytes within the connection’s time limit.
+
 ```sd
 pub fn read(conn: Conn, limit: int, timeout_ms: int) -> Result[str, str]
 ```
 
 ## write
+
+Write bytes through the connection and check the reported count.
 
 ```sd
 pub fn write(conn: Conn, data: bytes, timeout_ms: int) -> Result[int, str]
@@ -10786,17 +13253,23 @@ pub fn write(conn: Conn, data: bytes, timeout_ms: int) -> Result[int, str]
 
 ## version
 
+Read the negotiated protocol version from an established connection.
+
 ```sd
 pub fn version(conn: Conn) -> Result[str, str]
 ```
 
 ## close
 
+Release an open connection and check the close result.
+
 ```sd
 pub fn close(conn: Conn) -> Result[bool, str]
 ```
 
 ## close_listener
+
+Stop listening and release the listener handle.
 
 ```sd
 pub fn close_listener(listener: Listener) -> Result[bool, str]
@@ -10812,17 +13285,23 @@ pub struct Client { id: int }
 
 ## client
 
+Load a reusable client configuration from the specified CA file.
+
 ```sd
 pub fn client(ca_file: str) -> Result[Client, str]
 ```
 
 ## connect_with
 
+Open a connection with an existing client configuration and explicit server name.
+
 ```sd
 pub fn connect_with(config: Client, host: str, port: int, server_name: str, timeout_ms: int) -> Result[Conn, str]
 ```
 
 ## close_client
+
+Release a client configuration when no more connections need it.
 
 ```sd
 pub fn close_client(config: Client) -> Result[bool, str]
@@ -10846,6 +13325,8 @@ pub struct Server { id: int }
 
 ## server
 
+Create a reusable server configuration from the certificate and key files.
+
 ```sd
 pub fn server(cert_file: str, key_file: str) -> Result[Server, str]
 ```
@@ -10860,17 +13341,23 @@ pub fn server_without_tickets(cert_file: str, key_file: str) -> Result[Server, s
 
 ## close_server
 
+Release the server configuration after its last use.
+
 ```sd
 pub fn close_server(config: Server) -> Result[bool, str]
 ```
 
 ## async_connect_with
 
+Await an outbound connection using a prepared client and a time limit.
+
 ```sd
 pub async fn async_connect_with(config: Client, ip: str, port: int, server_name: str, ms: int) -> Result[Conn, str]
 ```
 
 ## async_connect
+
+Await a connection with a supplied IP address, server name and CA file.
 
 ```sd
 pub async fn async_connect(ip: str, port: int, server_name: str, ca_file: str, ms: int) -> Result[Conn, str]
@@ -10886,17 +13373,23 @@ pub async fn async_server(config: Server, fd: int, ms: int) -> Result[Conn, str]
 
 ## async_accept
 
+Await an incoming connection with a millisecond deadline.
+
 ```sd
 pub async fn async_accept(listener: Listener, ms: int) -> Result[Conn, str]
 ```
 
 ## async_read
 
+Await a bounded read and handle timeout or transport errors.
+
 ```sd
 pub async fn async_read(conn: Conn, limit: int, ms: int) -> Result[bytes, str]
 ```
 
 ## async_write
+
+Await a write and inspect the completed byte count.
 
 ```sd
 pub async fn async_write(conn: Conn, data: bytes, ms: int) -> Result[int, str]
@@ -10917,7 +13410,11 @@ import std.toolkit
 
 [Related guide](https://superdeep-lang.org/docs/application-testing/) · [Module source](https://github.com/superdeep-lang/superdeep/blob/v0.1.0-alpha.1/std/toolkit.sd)
 
+[Run a working example](#working-example)
+
 ## Verdict
+
+Represent the reviewer’s decision and feedback for a proposed change.
 
 ```sd
 pub struct Verdict { ok: bool, feedback: str }
@@ -10925,11 +13422,15 @@ pub struct Verdict { ok: bool, feedback: str }
 
 ## Kit
 
+Describe the tools and schemas made available by this executable.
+
 ```sd
 pub struct Kit { catalog: str, view: str, host: str, revision: str }
 ```
 
 ## Runner
+
+Implement the dispatch boundary between a validated operation and the underlying application.
 
 ```sd
 pub trait Runner {
@@ -10939,11 +13440,15 @@ pub trait Runner {
 
 ## field
 
+Find a root member’s token ID or return -1 when absent.
+
 ```sd
 pub fn field(d: json.Doc, key: str) -> int
 ```
 
 ## raw
+
+Read a root member in its original JSON representation.
 
 ```sd
 pub fn raw(d: json.Doc, key: str) -> str
@@ -10951,11 +13456,15 @@ pub fn raw(d: json.Doc, key: str) -> str
 
 ## text
 
+Read a string field from a parsed object as decoded text.
+
 ```sd
 pub fn text(d: json.Doc, key: str) -> str
 ```
 
 ## obj
+
+Check whether a string represents a JSON object accepted by the toolkit.
 
 ```sd
 pub fn obj(data: str) -> bool
@@ -10963,11 +13472,15 @@ pub fn obj(data: str) -> bool
 
 ## get
 
+Extract the encoded value of a named field directly from JSON text.
+
 ```sd
 pub fn get(data: str, key: str) -> str
 ```
 
 ## string
+
+Decode a named string field directly from JSON text.
 
 ```sd
 pub fn string(data: str, key: str) -> str
@@ -10975,11 +13488,15 @@ pub fn string(data: str, key: str) -> str
 
 ## first
 
+Read the first item of an encoded JSON array.
+
 ```sd
 pub fn first(data: str) -> str
 ```
 
 ## next
+
+Return the next token after the current subtree or -1 for an invalid token index.
 
 ```sd
 pub fn next(d: json.Doc, i: int) -> int
@@ -10987,11 +13504,15 @@ pub fn next(d: json.Doc, i: int) -> int
 
 ## tool
 
+Look up a tool’s declaration in the kit by name.
+
 ```sd
 pub fn tool(kit: Kit, name: str) -> str
 ```
 
 ## call
+
+Validate the request against the kit and invoke the selected runner operation. Check the result for schema and tool errors.
 
 ```sd
 pub fn call[R: Runner](runner: R, kit: Kit, name: str, data: str) -> Result[str, str]
@@ -10999,11 +13520,15 @@ pub fn call[R: Runner](runner: R, kit: Kit, name: str, data: str) -> Result[str,
 
 ## error
 
+Format a failure message for machine-readable command output.
+
 ```sd
 pub fn error(message: str) -> str
 ```
 
 ## usage
+
+Generate usage text from the kit’s operations.
 
 ```sd
 pub fn usage(kit: Kit) -> str
@@ -11011,15 +13536,38 @@ pub fn usage(kit: Kit) -> str
 
 ## completions
 
+Generate completion text for a supported shell.
+
 ```sd
 pub fn completions(kit: Kit, shell: str) -> Result[str, str]
 ```
 
 ## command
 
+Dispatch the current command-line arguments through the kit and runner.
+
 ```sd
 pub fn command[R: Runner](runner: R, kit: Kit) -> Result[str, str]
 ```
+
+## Working example
+
+Read a raw member and reject invalid object input before attempting a tool call. Return strings preserve JSON encoding.
+
+[Download example.sd](https://superdeep-lang.org/docs/std-toolkit/example.sd) · [Related tutorial](https://superdeep-lang.org/docs/app-inventory/)
+
+```sd
+import std.toolkit
+
+fn main() {
+    let data = "{\"qty\":7}"
+    assert(toolkit.obj(data))
+    assert(not toolkit.obj("bad"))
+    println(toolkit.get(data, "qty"))
+}
+```
+
+Run `deep run example.sd --release` in a fresh directory. Expect `7`.
 
 
 ---
@@ -11046,11 +13594,15 @@ pub struct Raw { raw: MutPtr }
 
 ## isatty
 
+Check whether the descriptor is connected to a terminal before enabling interactive controls.
+
 ```sd
 pub fn isatty(fd: int) -> bool
 ```
 
 ## resized
+
+Poll for a terminal resize so a view can recompute its layout.
 
 ```sd
 pub fn resized() -> bool
@@ -11058,11 +13610,15 @@ pub fn resized() -> bool
 
 ## interrupted
 
+Poll for an interrupt while running a terminal input loop.
+
 ```sd
 pub fn interrupted() -> bool
 ```
 
 ## raw_mode
+
+Acquire exclusive raw mode. Keep the returned owner in scope until normal terminal behavior should resume.
 
 ```sd
 pub fn raw_mode() -> Result[Raw, str]
@@ -11070,17 +13626,23 @@ pub fn raw_mode() -> Result[Raw, str]
 
 ## Size
 
+Store the terminal height in rows and width in columns.
+
 ```sd
 pub struct Size { rows: int, cols: int }
 ```
 
 ## size
 
+Read the current terminal dimensions or handle the absence of a suitable terminal.
+
 ```sd
 pub fn size() -> Result[Size, str]
 ```
 
 ## read_timeout
+
+Read at most limit bytes with a millisecond timeout so other events can still be processed.
 
 ```sd
 pub fn read_timeout(ms: int, limit: int) -> Result[bytes, str]
@@ -11103,6 +13665,8 @@ import std.ui
 
 ## Diagnostic
 
+Capture the details needed to explain a failed browser check.
+
 ```sd
 pub struct Diagnostic {
     id: str, step: str, selector: str, role: str, expected: str, actual: str,
@@ -11114,11 +13678,15 @@ pub struct Diagnostic {
 
 ## Page
 
+Hold the browser session, time budget and results for one UI test.
+
 ```sd
 pub struct Page { session: webdriver.Session, failed: bool, directory: str, detail: Diagnostic }
 ```
 
 ## start
+
+Start a browser check for a specific adapter case using the requested binary and deadline.
 
 ```sd
 pub fn start(q: adapter.Request, id: str, binary: str, isolated_ci: bool, deadline: int) -> Page
@@ -11126,11 +13694,15 @@ pub fn start(q: adapter.Request, id: str, binary: str, isolated_ci: bool, deadli
 
 ## set_viewport
 
+Set the target browser’s viewport dimensions before checking layout.
+
 ```sd
 pub fn set_viewport(inout p: Page, width: int, height: int)
 ```
 
 ## open
+
+Navigate the test page to the supplied URL.
 
 ```sd
 pub fn open(inout p: Page, url: str)
@@ -11138,11 +13710,15 @@ pub fn open(inout p: Page, url: str)
 
 ## reload
 
+Reload the current page in the active session.
+
 ```sd
 pub fn reload(inout p: Page)
 ```
 
 ## expect_visible
+
+Check that an element matching the selector is visible.
 
 ```sd
 pub fn expect_visible(inout p: Page, selector: str)
@@ -11150,11 +13726,15 @@ pub fn expect_visible(inout p: Page, selector: str)
 
 ## expect_text
 
+Compare the element’s full visible text with the expected string.
+
 ```sd
 pub fn expect_text(inout p: Page, selector: str, expected: str)
 ```
 
 ## expect_contains
+
+Check that the visible text includes the requested fragment.
 
 ```sd
 pub fn expect_contains(inout p: Page, selector: str, expected: str)
@@ -11162,11 +13742,15 @@ pub fn expect_contains(inout p: Page, selector: str, expected: str)
 
 ## expect_value
 
+Check the current value of a form control.
+
 ```sd
 pub fn expect_value(inout p: Page, selector: str, expected: str)
 ```
 
 ## expect_label
+
+Check the expected label of a selected control.
 
 ```sd
 pub fn expect_label(inout p: Page, selector: str, expected: str)
@@ -11174,11 +13758,15 @@ pub fn expect_label(inout p: Page, selector: str, expected: str)
 
 ## expect_focus
 
+Assert that the selected element has keyboard focus.
+
 ```sd
 pub fn expect_focus(inout p: Page, selector: str)
 ```
 
 ## expect_accessible
+
+Check the exposed role and accessible name for the selected element.
 
 ```sd
 pub fn expect_accessible(inout p: Page, selector: str, role: str, name: str)
@@ -11186,11 +13774,15 @@ pub fn expect_accessible(inout p: Page, selector: str, role: str, name: str)
 
 ## click
 
+Activate the element matching the selector.
+
 ```sd
 pub fn click(inout p: Page, selector: str)
 ```
 
 ## fill
+
+Fill a selected form field with the supplied value.
 
 ```sd
 pub fn fill(inout p: Page, selector: str, value: str)
@@ -11198,11 +13790,15 @@ pub fn fill(inout p: Page, selector: str, value: str)
 
 ## press
 
+Send a key to the current page.
+
 ```sd
 pub fn press(inout p: Page, key: str)
 ```
 
 ## screenshot
+
+Capture the selected element through the browser session and return the encoded screenshot.
 
 ```sd
 pub fn screenshot(s: webdriver.Session, selector: str) -> Result[str, str]
@@ -11210,11 +13806,15 @@ pub fn screenshot(s: webdriver.Session, selector: str) -> Result[str, str]
 
 ## expect_pixels
 
+Compare the captured pixels against a reviewer-supplied baseline.
+
 ```sd
 pub fn expect_pixels(inout p: Page, selector: str, baseline: str)
 ```
 
 ## finish
+
+Complete the page check and return an adapter item summarising its outcome.
 
 ```sd
 pub fn finish(inout p: Page) -> adapter.Item
@@ -11245,11 +13845,15 @@ import std.visual
 
 ## Image
 
+Represent decoded image dimensions and pixel data.
+
 ```sd
 pub struct Image { width: int, height: int, rgba: str }
 ```
 
 ## Diff
+
+Record the measured differences between two images.
 
 ```sd
 pub struct Diff { pixels: int, x: int, y: int, width: int, height: int, mask: str }
@@ -11257,11 +13861,15 @@ pub struct Diff { pixels: int, x: int, y: int, width: int, height: int, mask: st
 
 ## base64
 
+Decode bounded base64 text to bytes. Reject a malformed length or invalid alphabet.
+
 ```sd
 pub fn base64(text: str) -> Result[str, str]
 ```
 
 ## decode
+
+Decode a supported PNG into pixel data or report a format error.
 
 ```sd
 pub fn decode(png: str) -> Result[Image, str]
@@ -11292,17 +13900,23 @@ import std.webdriver
 
 ## Session
 
+Keep the browser endpoint, session identifier and timing information together.
+
 ```sd
 pub struct Session { endpoint: str, version: str, deadline: int }
 ```
 
 ## remaining
 
+Calculate the remaining milliseconds before a monotonic deadline, limited by cap.
+
 ```sd
 pub fn remaining(end: int, cap: int) -> int
 ```
 
 ## string
+
+Decode a JSON string value or return an error for another JSON kind.
 
 ```sd
 pub fn string(data: str) -> Result[str, str]
@@ -11318,11 +13932,15 @@ pub fn start(binary: str, isolated_ci: bool, end: int) -> Result[Session, str]
 
 ## send
 
+Send a WebDriver command relative to the session and check the reply.
+
 ```sd
 pub fn send(s: Session, method: str, suffix: str, data: str) -> Result[str, str]
 ```
 
 ## quit
+
+Ask WebDriver to terminate this session.
 
 ```sd
 pub fn quit(s: Session) -> Result[str, str]
@@ -11330,11 +13948,15 @@ pub fn quit(s: Session) -> Result[str, str]
 
 ## script
 
+Run a script in the controlled test page with explicit arguments.
+
 ```sd
 pub fn script(s: Session, source: str, args: str) -> Result[str, str]
 ```
 
 ## element
+
+Locate a page element by selector and return its WebDriver reference.
 
 ```sd
 pub fn element(s: Session, selector: str) -> Result[str, str]
@@ -11342,11 +13964,15 @@ pub fn element(s: Session, selector: str) -> Result[str, str]
 
 ## press
 
+Send a key through the current browser session.
+
 ```sd
 pub fn press(s: Session, key: str) -> Result[str, str]
 ```
 
 ## viewport
+
+Request a viewport of the specified width and height.
 
 ```sd
 pub fn viewport(s: Session, w: int, h: int) -> Result[str, str]
@@ -11377,11 +14003,15 @@ import std.ws
 
 ## Frame
 
+Describe one received WebSocket frame, including its operation type and payload.
+
 ```sd
 pub struct Frame { opcode: int, data: bytes }
 ```
 
 ## Stream
+
+Track transport, role, limits and buffered state over successive frames.
 
 ```sd
 pub struct Stream {
@@ -11392,11 +14022,15 @@ pub struct Stream {
 
 ## tcp
 
+Wrap a connected TCP descriptor with a frame limit and a client or server role.
+
 ```sd
 pub fn tcp(fd: int, client: bool, limit: int) -> Stream
 ```
 
 ## secure
+
+Wrap an existing TLS connection for framed reads and writes with a deadline.
 
 ```sd
 pub fn secure(conn: tls.Conn, client: bool, limit: int, timeout_ms: int) -> Stream
@@ -11404,17 +14038,23 @@ pub fn secure(conn: tls.Conn, client: bool, limit: int, timeout_ms: int) -> Stre
 
 ## encode
 
+Encode an opcode and payload according to the selected client or server role.
+
 ```sd
 pub fn encode(opcode: int, data: bytes, client: bool) -> Result[bytes, str]
 ```
 
 ## send
 
+Write a frame through the stream and return its byte count or an error.
+
 ```sd
 pub fn send(inout s: Stream, opcode: int, data: bytes) -> Result[int, str]
 ```
 
 ## recv
+
+Receive the next frame subject to the stream’s configured size limit.
 
 ```sd
 pub fn recv(inout s: Stream) -> Result[Frame, str]

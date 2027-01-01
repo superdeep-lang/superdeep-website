@@ -26,6 +26,12 @@ MCP server, A2A agent, agent-native CLI, verification harness or browser game,
 or start from scratch. Every choice has an editable prompt. The game also
 accepts eight-digit levels without an installation.
 
+Choose a supported Apple Silicon Mac, a prepared experimental Linux workspace
+or a browser-only plan. The [workspace guide](docs/docs/workspaces/index.md)
+explains the setup for each coding agent. Explore the
+[project library](docs/apps/index.html) for complete examples, downloadable
+source, test steps and prompts.
+
 The generator builds four source ZIPs and includes the matching offline skill.
 The [coding harness](examples/coding-harness/README.md) tests a single-file
 edit with an independent Python verifier. The [verification harness](examples/verification-harness/README.md)
@@ -111,6 +117,17 @@ in the Pages publishing directory.
 ## Rebuild the pages
 
 Edit the [page templates](content/), [assets](assets/) or [examples](examples/), then rebuild to update [docs/](docs/).
+
+[manual.sd](manual.sd) generates the documentation, project guides and search
+index. Add projects to [apps.txt](handbook/apps.txt) and task searches to
+[search.txt](handbook/search.txt). Keep API explanations in
+[api-notes.txt](handbook/api-notes.txt) and runnable examples with their
+expected output in [api-examples.txt](handbook/api-examples.txt).
+
+Run `make check` to rebuild and test the site. To repeat the tutorial checks
+against an existing build, run `make check-lessons`. [lessons.sd](lessons.sd)
+extracts code from the published Markdown and checks its results against
+the example outputs.
 
 **Experimental alpha.** Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.
 

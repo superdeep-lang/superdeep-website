@@ -10,11 +10,15 @@ import std.process
 
 ## exit
 
+Terminate the process with the given exit code.
+
 ```sd
 pub fn exit(code: int)
 ```
 
 ## Output
+
+Inspect the exit code, captured output streams and timeout flag. A captured command can still have failed.
 
 ```sd
 pub struct Output { code: int, stdout: str, stderr: str, timed_out: bool }
@@ -22,11 +26,15 @@ pub struct Output { code: int, stdout: str, stderr: str, timed_out: bool }
 
 ## run
 
+Run a program with separate argument values and capture its output.
+
 ```sd
 pub fn run(program: str, args: Vec[str]) -> Result[Output, str]
 ```
 
 ## run_timeout
+
+Run a child with a deadline in milliseconds. Check both timed_out and the exit code.
 
 ```sd
 pub fn run_timeout(program: str, args: Vec[str], timeout_ms: int) -> Result[Output, str]

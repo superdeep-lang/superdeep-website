@@ -2,6 +2,8 @@
 
 Use a coding agent that can read project files and run terminal commands. The compiler and your project must be available in the agent’s workspace. A remote coding session can run on a different operating system from your laptop.
 
+Choose [your coding agent and workspace](https://superdeep-lang.org/docs/workspaces/) or [a complete application guide](https://superdeep-lang.org/apps/).
+
 ## Copy a project brief
 
 Paste the following prompt into your coding assistant. Change the project goal to describe what you want to build.

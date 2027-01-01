@@ -1,0 +1,9 @@
+import std.sync
+
+fn main() {
+    let channel = sync.channel[str](1)
+    assert(sync.send(channel, "done"))
+    sync.close(channel)
+    println(as_Some(sync.recv(channel)))
+    assert(is_None(sync.recv(channel)))
+}

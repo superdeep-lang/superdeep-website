@@ -1,5 +1,6 @@
 // From this directory, put deep on PATH and run deep run site.sd --release.
 import "manual.sd"
+import "briefs.sd"
 import std.bytes
 import std.crypto
 import std.fs
@@ -410,11 +411,11 @@ fn test_projects() {
 }
 
 fn navigation(route: str) -> str {
-    let nav = nav_link(route, "start", "Install") + nav_link(route, "docs", "Docs") + nav_link(route, "tools", "Agent tools") + nav_link(route, "verification", "Verification") + nav_link(if route == "reproduce" or route == "linux" { "benchmarks" } else { route }, "benchmarks", "Benchmarks") + "<a href='@root@index.html#studio'>Creative coding</a>"
+    let nav = nav_link(route, "start", "Install") + nav_link(route, "docs", "Docs") + nav_link(route, "apps", "Projects") + nav_link(route, "tools", "Agent tools") + nav_link(route, "verification", "Verification") + nav_link(if route == "reproduce" or route == "linux" { "benchmarks" } else { route }, "benchmarks", "Benchmarks") + "<a href='@root@index.html#studio'>Creative coding</a>"
     return nav
 }
 
-fn test_book() { manual.smoke() }
+fn test_book() { manual.smoke() briefs.smoke() }
 
 fn page(route: str, title: str, desc: str, pin: str) {
     let home = route == "home"
@@ -436,7 +437,7 @@ fn page(route: str, title: str, desc: str, pin: str) {
     let base = replace_all(permitted, "@extra@", if home { schema + extra } else { extra })
     let frame = replace_all(replace_all(replace_all(base, "@title@", escape(title)), "@description@", escape(desc)), "@nav@", nav)
     let template = read_file("content/" + route + ".html")
-    let page_source = if home or route == "build" { replace_all(template, "@projects@", projects(home)) } else { template }
+    let page_source = if route == "apps" { replace_all(template, "@application_cards@", manual.gallery()) } else if home or route == "build" { replace_all(template, "@projects@", projects(home)) } else { template }
     let with_proposal = replace_all(page_source, "@proposal@", read_file("content/proposal.html"))
     let raw = replace_all(with_proposal, "@gallery@", read_file("content/gallery.html"))
     let staged = if home or route == "benchmarks" {
@@ -545,7 +546,7 @@ fn build_starters() {
         save("build/" + file, read_file("build/" + file))
     }
     let adapter = replace_all(replace_all(read_file("build/orbit.mjs"), "export async function", "async function"), "export default instantiate;", "")
-    let script = replace_all(read_file("assets/build.js"), "@orbit_bind@", adapter)
+    let script = replace_all(replace_all(read_file("assets/build.js"), "@brief_data@", briefs.data()), "@orbit_bind@", adapter)
     let coding = replace_all(script, "@coding_hash@", crypto.sha256_hex(read_file("build/coding-harness.zip")))
     let refs = replace_all(coding, "@verify_hash@", crypto.sha256_hex(read_file("build/verification-harness.zip")))
     let play = replace_all(refs, "@orbit_wasm@", module_bytes("orbit"))
@@ -575,6 +576,7 @@ fn main() {
     let script = read_file("assets/demos.js")
     let quota = replace_all(script, "@quota_wasm@", module_bytes("quota"))
     let ui = replace_all(quota, "@stock_wasm@", module_bytes("stock"))
+    save("briefs.sd", read_file("briefs.sd"))
     let downloads = ["first.sd", "quota.sd", "stock.sd", "field.sd", "cap.sd", "eclipse.sd", "site.sd"]
     var entries = bytes.new(8192)
     entries.push_str(json.quote("install.sh") + ":" + json.quote(installer) + ",")
@@ -593,6 +595,7 @@ fn main() {
         save(file, read_file("assets/" + file))
     }
     page("home", "Superdeep · Compiling Fast and Deep", "A furiously fast programming language for building agent-native software. Verification, testing and evals built in.", pin)
+    page("apps", "Build an app · Superdeep", "Build a real application with Superdeep. Explore source code, project prompts and tests for local tools, agent workflows, games and more.", pin)
     page("build", "Build with your agent · Superdeep", "Build a coding agent harness, MCP server, A2A agent, CLI, verification harness or browser game. Start from scratch with your own idea.", pin)
     page("start", "Get started · Superdeep", "Install the Superdeep alpha, run a first program and read its proof report.", pin)
     page("language", "The language · Superdeep", "Learn Superdeep with runnable examples of types, loops, tests and contracts.", pin)
@@ -605,7 +608,7 @@ fn main() {
     save(".nojekyll", "")
     save("robots.txt", "User-agent: *\nAllow: /\nSitemap: https://superdeep-lang.org/sitemap.xml\n")
     save("404.html", read_file("content/404.html"))
-    let routes = ["", "build/", "start/", "language/", "tools/", "verification/", "benchmarks/", "benchmarks/linux/", "reproduce/"]
+    let routes = ["", "apps/", "build/", "start/", "language/", "tools/", "verification/", "benchmarks/", "benchmarks/linux/", "reproduce/"]
     var links = bytes.new(512)
     links.push_str("<?xml version='1.0' encoding='UTF-8'?>\n<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'>\n")
     for path in routes {
@@ -615,5 +618,5 @@ fn main() {
     links.push_str(manual.generate(docframe))
     links.push_str("</urlset>\n")
     save("sitemap.xml", links.as_str())
-    println("Built documentation, 9 site pages, a 404 page, WebAssembly demos and seven project choices in docs/")
+    println("Built documentation, 10 site pages, a 404 page, WebAssembly demos and seven project choices in docs/")
 }

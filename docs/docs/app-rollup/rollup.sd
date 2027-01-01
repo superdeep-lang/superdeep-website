@@ -1,0 +1,27 @@
+import std.thread
+import std.json
+
+fn total(text: str) -> Result[int, str] {
+    let doc = json.parse(text)?
+    let count = as_Some(json.size(doc, 0))
+    var sum = 0
+    for i in 0..count {
+        let row = as_Some(json.at(doc, 0, i))
+        let units = json.integer(doc, row)
+        if is_None(units) { return Result.Err("Expected integers") }
+        sum += as_Some(units)
+    }
+    return Result.Ok(sum)
+}
+
+fn test_batches() {
+    assert(as_Ok(total("[]")) == 0)
+    assert(is_Err(total("[true]")))
+}
+
+fn main() {
+    let first = "[8,13,21]"
+    let task = thread.spawn(move || -> int { return as_Ok(total(first)) })
+    let second = as_Ok(total("[2,3,5]"))
+    println(join(move task) + second)
+}

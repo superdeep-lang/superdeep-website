@@ -1,0 +1,39 @@
+import std.http
+import std.json
+import std.net
+
+fn route(method: str, path: str) -> str {
+    if method == "GET" and path == "/status" {
+        return as_Ok(http.serialize(as_Ok(http.json_response(200, "{\"ready\":true}"))))
+    }
+    return as_Ok(http.serialize(as_Ok(http.json_response(404, "{\"error\":\"unknown route\"}"))))
+}
+
+fn test_routes() {
+    let ok = as_Ok(http.parse_response(route("GET", "/status")))
+    let doc = as_Ok(json.parse(ok.body))
+    assert(as_Some(json.boolean(doc, as_Some(json.get(doc, 0, "ready")))))
+    assert(as_Ok(http.parse_response(route("GET", "/missing"))).status == 404)
+}
+
+fn serve(fd: int) -> Result[int, str] {
+    var stream = http.stream_tcp(fd)
+    let req = http.read_head(inout stream, false, false)?
+    return net.write(fd, route(req.method, req.path))
+}
+
+fn main() {
+    if arg_count() == 0 {
+        println(as_Ok(http.parse_response(route("GET", "/status"))).body)
+        return
+    }
+    assert(arg(0) == "serve")
+    let server = as_Ok(net.listen("127.0.0.1", 0))
+    println("http://127.0.0.1:" + to_str(as_Ok(net.port(server))) + "/status")
+    flush()
+    let client = as_Ok(net.accept(server))
+    let closed = net.close(server)
+    let response = serve(client)
+    let done = net.close(client)
+    assert(is_Ok(response))
+}

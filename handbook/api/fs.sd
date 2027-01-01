@@ -1,0 +1,11 @@
+import std.fs
+
+fn main() {
+    let path = "note.tmp"
+    if fs.exists(path) { fail("Use an empty directory") }
+    let bytes = as_Ok(fs.create_sync(path, "hello"))
+    assert(is_Err(fs.create_sync(path, "other")))
+    assert(read_file(path) == "hello")
+    assert(is_Ok(fs.remove(path)))
+    println(bytes)
+}

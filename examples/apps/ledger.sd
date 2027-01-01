@@ -1,0 +1,30 @@
+import std.postgres
+import std.net
+
+fn lookup(fd: int, item: str) -> Result[str, str] {
+    var values = Vec[str]()
+    push(inout values, item)
+    let sql = "SELECT qty::text FROM (VALUES ('pen',7),('book',3)) AS stock(item,qty) WHERE item = $1::text"
+    let reply = postgres.query_params(fd, sql, values)?
+    if reply.failed { return Result.Err("Query failed") }
+    if reply.rows != 1 { return Result.Err("Item not found") }
+    return Result.Ok(reply.scalar)
+}
+
+fn test_sql() {
+    assert(is_Err(lookup(-1, "pen")))
+}
+
+fn main() {
+    if arg_count() != 4 {
+        println("Usage: ledger SOCKET USER DATABASE ITEM")
+        return
+    }
+    let fd = as_Ok(postgres.connect(arg(0), arg(1), arg(2)))
+    let result = lookup(fd, arg(3))
+    let closed = net.close(fd)
+    match result {
+        Ok(value) => { println(value) }
+        Err(msg) => { println(msg) }
+    }
+}

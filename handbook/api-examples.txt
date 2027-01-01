@@ -1,0 +1,18 @@
+cli|3|app-tasks|Build a schema before parsing. The parser borrows both vectors. An absent value or an invalid integer produces an error. Read a number only for a declared integer option.
+fs|5|app-tasks|Create a file exclusively in a new directory. A second create must fail rather than replace existing data. Release the temporary entry after the check.
+json|7|app-rollup|The root token is zero. Field lookup returns a token ID, then integer checks its kind. Missing fields yield None. Validate both steps before unwrapping external input.
+http|7|app-status|Route a request without opening a port. Mutate the table only during registration. Check parsing before dispatching untrusted input.
+mcp|2026-07-28|app-inventory|Format a discovery request with an explicit ID. Keep the ID when checking the response. Building the message does not start a server.
+agent|32|app-editor|A name policy limits the available tools. The caller must still validate arguments. The turn budget is separate from model token limits.
+a2a|ready|app-routing|Construct a message locally using JSON arguments. The caller assigns a fresh message ID and handles validation before transport.
+bytes|hello|app-meter|Append a half-open slice. Keep the builder if you need another append. Calling finish transfers ownership.
+map|9|collections-and-callbacks|Move values into the map and check for an absent key before unwrapping. Replacing a value preserves the key count.
+set|1|collections-and-callbacks|Insert the same value twice and check the number of distinct keys. Use contains to test membership without mutation.
+sync|done|threads-and-streams|The sender gives up its payload. Closing ends new sends and the receiver can still consume a queued value.
+thread|42|app-rollup|Move inputs into a native worker. Joining consumes the handle and waits for its result. Use a native host with threads.
+qa|passed|app-review|A labelled comparison stops a failing test at the first mismatch. Change the expected value to exercise the failure path.
+path|data.json|app-tasks|Derive a filename without opening the file. Handle empty paths before using the result in a file operation.
+regex|match|language|Compile a byte pattern once and reuse it across strings. Handle an invalid pattern before accessing the matcher.
+reliability|3|qa|Use three trials with two passes and a sample size of two. A sample larger than the trial count is invalid.
+postgres|rejected|app-ledger|Check argument validation without a database. This empty statement must be rejected before I/O. For a successful call use the linked Unix socket exercise with its text parameters.
+toolkit|7|app-inventory|Read a raw member and reject invalid object input before attempting a tool call. Return strings preserve JSON encoding.

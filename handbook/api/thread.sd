@@ -1,0 +1,7 @@
+import std.thread
+
+fn main() {
+    let input = 21
+    let task = thread.spawn(move || -> int { return input * 2 })
+    println(thread.join(move task))
+}

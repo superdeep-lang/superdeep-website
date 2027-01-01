@@ -39,7 +39,7 @@
   <header><div class="wrap">
     <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
     <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
-    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../docs/index.html'>Docs</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
+    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../docs/index.html'>Docs</a><a href='../apps/index.html'>Projects</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
       <a class="git" href="https://github.com/superdeep-lang/superdeep">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </div></header>
@@ -48,6 +48,7 @@
     <div class="eyeline">Superdeep <span>/</span> 0.1.0-alpha.1</div>
     <h1>Build with <em>your agent.</em></h1>
     <p>Choose a project. Describe your idea. Take the prompt to the coding agent you already use.</p>
+    <a class="all-apps" href="../apps/index.html">Explore 14 working examples →</a>
   </div>
   <noscript>Turn on JavaScript for the interactive preview or <a href="../start/0.1.0-alpha.1/agent.txt">read the agent guide</a>.</noscript>
   <div id="tool" class="build-tabs" role="group" aria-label="Choose a project"><svg class="project-defs" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -136,11 +137,20 @@
           <option value="antigravity">Antigravity</option><option value="grok">Grok Build</option><option value="opencode">OpenCode</option>
         </select>
       </div>
+      <div class="compose-row target" id="hostPicker"><label for="host">Workspace</label>
+        <select id="host">
+          <option value="mac">Apple Silicon Mac</option>
+          <option value="linux">Linux · Experimental</option>
+          <option value="browser">Browser · Plan only</option>
+        </select>
+      </div>
+      <p id="hostNote" class="explainer" aria-live="polite"></p>
+      <a id="workspaceGuide" class="all-apps" href="../docs/workspaces/index.html">Workspace guide ↗</a>
       <div id="getkit" class="hint">
         <div class="source-pack" id="sourcePack"><a id="starter" download></a><span id="sourceNote"></span></div>
         <div id="kitlinks"></div><span id="kithelp"></span>
         <p class="explainer">Mac kit · Ad hoc signed, no Apple notarization. <a href="../start/index.html#install">Build from source instead</a>.</p>
-        <p class="explainer">Using a Linux cloud agent? <a href="#level">Design a level without installing →</a></p>
+        <p class="explainer"><a href="#level">Design a level without installing →</a></p>
       </div>
       <div class="delivery"><button id="copyIdea">Copy prompt</button><a id="handoff" hidden>Open draft ↗</a></div>
       <output aria-live="polite" id="feedback"></output>
@@ -170,7 +180,7 @@
 </main>
   <footer class="wrap">
     <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
-    <div><b>Learn</b><a href="../docs/index.html">Documentation</a><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Learn</b><a href="../apps/index.html">Build an app</a><a href="../docs/index.html">Documentation</a><a href="../build/index.html">Build with your agent</a><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
     <div><b>Explore</b><a href="../docs/index.html#agent-files">Agent reference</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
     <div><b>Project</b><a href="https://x.com/superdeep_lang">X ↗</a><a href="https://www.youtube.com/@superdeep_lang">YouTube ↗</a><a href="https://github.com/superdeep-lang/superdeep">GitHub ↗</a><a href="../docs/contributing/index.html">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
     <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
