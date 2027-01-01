@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="canonical" href="https://superdeep-lang.org/reproduce/">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#09090e">
+  <title>Reproduce the Mac benchmarks · Superdeep</title>
+  <meta name="description" content="Recalculate 41 benchmark results in your browser. Download the source, sample times and steps for fresh measurements on Apple Silicon.">
+  <meta property="og:title" content="Reproduce the Mac benchmarks · Superdeep">
+  <meta property="og:description" content="Recalculate 41 benchmark results in your browser. Download the source, sample times and steps for fresh measurements on Apple Silicon.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Superdeep">
+  <meta property="og:url" content="https://superdeep-lang.org/reproduce/">
+  <meta property="og:image" content="https://superdeep-lang.org/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image:alt" content="Superdeep. Compiling Fast and Deep.">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="../favicon.svg">
+  <link rel="apple-touch-icon" href="../touch-icon.png">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../superdeep.css">
+  <script src="../demos.js" defer></script>
+  <script src="../experience.js" defer></script>
+<link rel='stylesheet' href='../benchmarks/assets/benchmarks.css'><script src='../benchmarks/assets/timings.js' defer></script><script src='../benchmarks/assets/recalculate.js' defer></script>
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <div class="alertband"><div class="wrap"><strong>Experimental alpha</strong><span>Do not use in production. Treat Superdeep’s TLS and cryptographic code as unaudited.</span><a href="../start/index.html#safety">Safety notes ↗</a></div></div>
+  <header><div class="wrap">
+    <a href="../index.html" aria-label="Superdeep home"><img class="wordmark" src="../superdeep-on-dark.svg" alt="Superdeep"></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav">Menu <span>+</span></button>
+    <nav id="nav" aria-label="Main"><a href='../start/index.html'>Install</a><a href='../language/index.html'>Language</a><a href='../tools/index.html'>Agent tools</a><a href='../verification/index.html'>Verification</a><a href='../benchmarks/index.html' aria-current='page'>Benchmarks</a><a href='../index.html#studio'>Creative coding</a>
+      <a class="git" href="https://github.com/superdeep-lang/superdeep-website">Site code <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div></header>
+  <main id="main"><article class="wrap study mac-study">
+ <div class="kicker"><a href="../benchmarks/index.html">← Benchmarks</a><span>/</span> Reproduction</div>
+ <h1>Check the <em>numbers.</em></h1>
+ <p class="lead">Start with the 3,142 recorded pairs. Superdeep can recalculate all 41 verdicts on your device. For new measurements, follow the <a href="#fresh">Apple Silicon instructions</a>.</p>
+ <section class="workbench" aria-labelledby="replay-title">
+   <div class="check-head"><span>Apple M4 Max · 41 workloads</span><code>replay.sd</code></div>
+   <div class="check-body">
+    <div><h2 id="replay-title">Replay both runs</h2><p>WebAssembly runs the same Superdeep calculation as the terminal. It checks the math without timing either compiler again.</p></div>
+    <button class="primary" id="run-replay" disabled>Run replay <span>→</span></button>
+   </div>
+   <div id="tiles" aria-hidden="true"></div>
+   <div class="progress"><span id="replay-message" aria-live="polite">Ready to compare with the recorded results</span><span id="progress-count">0 / 41</span></div>
+   <noscript>For a replay without JavaScript, use the terminal steps.</noscript>
+ </section>
+ <section class="study-grid" id="offline">
+  <div><div class="kicker">01 / Offline replay</div><h2>Use your<br><em>terminal.</em></h2></div>
+  <div class="guide">
+   <h3>1. Save the three replay files</h3>
+   <p>Download <a href="../benchmarks/files/replay.sd" download>replay.sd</a>, <a href="../benchmarks/files/samples.csv" download>samples.csv</a> and <a href="../benchmarks/files/expected.csv" download>expected.csv</a> into one folder. The time columns are nanoseconds. A zero repeat means that pair had no repeat control.</p>
+   <h3>2. Build and check</h3>
+   <p>Use Superdeep 0.1.0-alpha.1 with <code>deep</code> on your path. Run these commands in the folder containing your downloads.</p>
+   <pre><code>deep --version
+deep test replay.sd --release
+deep build replay.sd --release -o replay
+./replay samples.csv &gt; recomputed.csv
+cmp recomputed.csv expected.csv</code></pre>
+   <h3>3. Read the output</h3>
+   <p>On success <code>cmp</code> prints nothing. Expect 82 data rows, two per workload. Divide the ratio and interval columns ending in <code>_ppb</code> by one billion. Compare the <a href="../benchmarks/index.html#method">decision rule</a> with the full <a href="../benchmarks/files/results.json" download>JSON report</a>, which includes the repeat-control intervals.</p>
+  </div>
+ </section>
+ <section class="study-grid" id="fresh">
+  <div><div class="kicker">02 / New measurements</div><h2>Run on<br><em>your Mac.</em></h2></div>
+  <div class="guide">
+   <h3>1. Check source access</h3>
+   <p>Fresh timing requires the exact Superdeep candidate below, including its parent commit. The compiler is still private. Anyone can replay the recorded timings above. The benchmark kit contains the harness, inputs and generators. It excludes the compiler and its history.</p>
+   <pre><code>export SUPERDEEP_SRC="/absolute/path/to/superdeep"
+git -C "$SUPERDEEP_SRC" cat-file -e \
+  5c3885c252290e1486ee57bdf52df207e15fab76^{commit}
+git -C "$SUPERDEEP_SRC" cat-file -e \
+  0d1d74d583d079d98ce4b2817c918edb941e57d5^{commit}</code></pre>
+   <p>Stop if either check fails. A matching version string alone cannot identify the measured source.</p>
+   <h3>2. Match the machine and tools</h3>
+   <p>The reference Mac had a 16-core Apple M4 Max, 128 GiB RAM and macOS 27.0 (26A428). Use an arm64 terminal, AC power, a local disk and a quiet system. The checks use Metal, <code>leaks</code>, a terminal and local loopback connections.</p>
+   <p>Match Rust 1.89.0 with rustfmt and wasm-ld, Apple Clang 21 with the SDK, Git, Python 3.12.8 with OpenSSL 3.0.15, Homebrew OpenSSL 3.6.3, Node 22.15.0 and Bun 1.3.8. Keep TLS defaults and disable tracing. See <code>observed.json</code> in the kit for the measured tool hashes.</p>
+   <h3>3. Verify the download</h3>
+   <p>Save the <a href="../benchmarks/files/mac-study.zip" download>Mac benchmark kit</a> and its <a href="../benchmarks/files/mac-study.zip.sha256" download>SHA-256 checksum</a> together. Inspect the scripts before running them. Use a fresh folder and a regular user account.</p>
+   <pre><code>shasum -a 256 -c mac-study.zip.sha256
+unzip mac-study.zip
+cd mac-study
+shasum -a 256 -c SHA256SUMS</code></pre>
+   <h3>4. Prepare the inputs</h3>
+   <p>The fetch script downloads the <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.29">Blood 0.0.29 arm64 release</a>, its <a href="https://github.com/anomalyco/blood/tree/e81cbcb1b714fe58b5f7105029795fb684385674">matching source</a> and Go 1.27.5 for the HTTPS control. It checks all three archive hashes. Stop on a mismatch. All subsequent builds use local inputs and offline Cargo.</p>
+   <pre><code>export PATH="/opt/homebrew/opt/openssl@3/bin:$PATH"
+bash fetch.sh
+mkdir -p build</code></pre>
+   <h3>5. Validate and measure</h3>
+   <p>The runner makes an isolated checkout, executes the Apple checks, builds both sets of programs and requires all 73 untimed events to pass. It then records two randomized runs. To stop after validation, use a different output folder and append <code>--validate</code>.</p>
+   <pre><code>bash run.sh "$PWD/build/run" "$SUPERDEEP_SRC"</code></pre>
+   <p>Expect 31 or 61 pairs per run, depending on the workload. The schedule, warm-ups, inputs and timing boundaries are in <code>driver/schedule.jsonl</code>, <code>driver/workloads.csv</code> and <code>METHOD.md</code>. Keep failed attempts separate. Start over in a new directory after a failure or power change.</p>
+   <h3>6. Audit your measurements</h3>
+   <pre><code>python3 -B verify.py "$PWD/build/run" timed
+python3 -B driver/analyze.py \
+  build/run/timed/pairs.jsonl build/run/recalculated
+cmp build/run/timed/results.json \
+  build/run/recalculated/results.json</code></pre>
+   <p>The independent checker verifies 41 verdicts, 82 complete timing windows and 3,142 pairs. Compare the two calculations of <em>your</em> data. A different Mac may yield different times and verdicts. Review logs for local paths before sharing them.</p>
+  </div>
+ </section>
+ <section class="study-grid" id="downloads">
+   <div><div class="kicker">03 / Data</div><h2>Inspect the<br><em>evidence.</em></h2></div>
+   <div class="guide files">
+    <a href="../benchmarks/files/mac-study.zip" download>Benchmark kit <span>ZIP ↓</span></a>
+    <a href="../benchmarks/files/mac-study.zip.sha256" download>Archive checksum <span>SHA-256 ↓</span></a>
+    <a href="../benchmarks/files/samples.csv" download>3,142 paired observations <span>CSV ↓</span></a>
+    <a href="../benchmarks/files/order.csv" download>Execution order and controls <span>CSV ↓</span></a>
+    <a href="../benchmarks/files/expected.csv" download>82 expected rows <span>CSV ↓</span></a>
+    <a href="../benchmarks/files/results.csv" download>All 41 verdicts <span>CSV ↓</span></a>
+    <a href="../benchmarks/files/results.json" download>Full precision and repeat intervals <span>JSON ↓</span></a>
+    <a href="../benchmarks/files/replay.sd" download>Superdeep replay program <span>SD ↓</span></a>
+    <p><a href="../benchmarks/index.html">← Back to the results</a></p>
+   </div>
+ </section>
+</article>
+</main>
+  <footer class="wrap">
+    <div class="colophon"><a href="../index.html"><img src="../superdeep-on-dark.svg" width="168" alt="Superdeep"></a><p>Created by <a href="https://super-agentic.ai/">Superagentic AI</a></p></div>
+    <div><b>Learn</b><a href="../start/index.html">Install</a><a href="../language/index.html">Language</a><a href="../tools/index.html">Agent tools</a></div>
+    <div><b>Explore</b><a href="../benchmarks/index.html">Benchmarks</a><a href="../reproduce/index.html">Reproduce results</a><a href="../verification/index.html">Verification</a><a href="../index.html#studio">Creative coding</a><a href="../start/index.html#safety">Safety notes</a><a href="../field.sd" download>Light field source ↓</a></div>
+    <div><b>Project</b><a href="https://github.com/superdeep-lang/superdeep-website">Site code ↗</a><a aria-disabled="true" title="Available when the compiler repository opens" data-source="https://github.com/superdeep-lang/superdeep/blob/main/CONTRIBUTING.md">Contribute ↗</a><a href="../site.sd" download>Site generator ↓</a></div>
+    <div class="endline"><span>Built with Superdeep</span><span>Experimental alpha · 0.1.0-alpha.1</span></div>
+  </footer>
+</body>
+</html>

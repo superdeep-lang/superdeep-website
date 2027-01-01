@@ -1,0 +1,236 @@
+// Recalculate the Apple M4 Max comparison from paired observations.
+// deep build replay.sd --release -o replay
+// ./replay samples.csv > recomputed.csv
+// cmp recomputed.csv expected.csv
+import std.crypto
+
+// Reproduce Random(seed).choices with a positive, one-word seed.
+// MT19937 and the two-word 53-bit sampler are for statistics only.
+fn seed_stream(seed: int) -> Vec[int] {
+    var s = Vec[int]()
+    resize(inout s, 624)
+    s[0] = 19650218
+    for i in 1..624 {
+        let x = s[i - 1]
+        s[i] = (1812433253 * (x ^ (x >> 30)) + i) & 4294967295
+    }
+    var k = 1
+    for t in 0..1247 {
+        if k <= 0 or k >= len(s) { fail("invalid seed index") }
+        let x = s[k - 1]
+        let m = if t < 624 { 1664525 } else { 1566083941 }
+        let add = if t < 624 { seed } else { -k }
+        s[k] = ((s[k] ^ ((x ^ (x >> 30)) * m)) + add) & 4294967295
+        k += 1
+        if k == 624 {
+            s[0] = s[623]
+            k = 1
+        }
+    }
+    s[0] = 2147483648
+    return move(s)
+}
+
+fn draw(inout s: Vec[int], inout cursor: int) -> int {
+    if len(s) != 624 { fail("invalid stream size") }
+    if cursor == 624 {
+        for i in 0..624 {
+            let y = (s[i] & 2147483648) | (s[(i + 1) % 624] & 2147483647)
+            let magic = if (y & 1) == 0 { 0 } else { 2567483615 }
+            s[i] = s[(i + 397) % 624] ^ (y >> 1) ^ magic
+        }
+        cursor = 0
+    }
+    if cursor < 0 or cursor >= len(s) { fail("invalid stream cursor") }
+    var x = s[cursor]
+    cursor += 1
+    x = x ^ (x >> 11)
+    x = x ^ ((x << 7) & 2636928640)
+    x = x ^ ((x << 15) & 4022730752)
+    return x ^ (x >> 18)
+}
+
+fn sort_times(inout a: Vec[int]) {
+    for i in 1..len(a) {
+        let x = a[i]
+        var k = i
+        while k > 0 and x < a[k - 1] {
+            a[k] = a[k - 1]
+            k -= 1
+        }
+        a[k] = x
+    }
+}
+
+// Only the 10th smallest and 10th largest ratios are needed.
+fn keep_min(inout a: Vec[float], value: float) {
+    if len(a) == 10 and value >= a[9] { return }
+    if len(a) < 10 { push(inout a, value) }
+    var k = len(a) - 1
+    while k > 0 and a[k - 1] > value {
+        a[k] = a[k - 1]
+        k -= 1
+    }
+    a[k] = value
+}
+
+struct Interval { a: int, b: int, tail_a: int, tail_b: int, ratio: float, low: float, high: float }
+
+fn ratio(a: int, b: int) -> float {
+    return float(b) / float(a)
+}
+
+fn estimate(a: Vec[int], b: Vec[int], seed: int) -> Interval {
+    let n = len(a)
+    assert((n == 31 or n == 61) and n == len(b))
+    if n < 1 or n > 61 or n != len(b) { fail("invalid sample count") }
+    let mid = n / 2
+    let tail = (95 * n + 99) / 100 - 1
+    var low = Vec[float]()
+    var high = Vec[float]()
+    var x = Vec[int]()
+    var y = Vec[int]()
+    resize(inout x, n)
+    resize(inout y, n)
+    var stream = seed_stream(seed)
+    var cursor = 624
+    for boot in 0..16000 {
+        if len(x) != n or len(y) != n { fail("invalid sample length") }
+        for i in 0..n {
+            let p = draw(inout stream, inout cursor) >> 5
+            let q = draw(inout stream, inout cursor) >> 6
+            let u = float(p * 67108864 + q) / 9007199254740992.0
+            let k = int(u * float(n))
+            if k < 0 or k >= len(a) or k >= len(b) { fail("invalid resample index") }
+            x[i] = a[k]
+            y[i] = b[k]
+        }
+        sort_times(inout x)
+        sort_times(inout y)
+        if mid < 0 or mid >= len(x) or mid >= len(y) { fail("invalid sample median") }
+        let r = ratio(x[mid], y[mid])
+        keep_min(inout low, r)
+        keep_min(inout high, -r)
+    }
+    if len(x) != n or len(y) != n { fail("invalid sample count") }
+    for i in 0..n {
+        x[i] = a[i]
+        y[i] = b[i]
+    }
+    sort_times(inout x)
+    sort_times(inout y)
+    if len(low) < 10 or len(high) < 10 { fail("missing interval") }
+    if mid < 0 or mid >= len(x) or mid >= len(y) { fail("invalid median index") }
+    if tail < 0 or tail >= len(x) or tail >= len(y) { fail("invalid percentile index") }
+    return Interval(x[mid], y[mid], x[tail], y[tail], ratio(x[mid], y[mid]), low[9], -high[9])
+}
+
+// Index in the frozen workload order. Each window has its own stream.
+fn seed_for(i: int, run: int) -> int {
+    if i < 22 { return 370037 + 22 * (run - 1) + i }
+    if i < 30 { return 370037 + 1000 + 10 * run + i - 22 }
+    if i < 32 { return 370037 + 2000 + 10 * run + i - 30 }
+    return 370037 + 440044 + 100 * run + i - 32
+}
+
+fn field(raw: str, inout pos: int, sep: str) -> str {
+    let start = pos
+    let end = find_from(raw, sep, start)
+    assert(end > start and end < len(raw))
+    pos = end + 1
+    if start < 0 or end <= start or end > len(raw) { fail("invalid sample field") }
+    return raw[start..end]
+}
+
+struct Window { name: str, times: Interval, noisy: bool }
+
+fn window(raw: str, inout pos: int, i: int, run: int) -> Window {
+    let n = if i >= 22 and i < 32 { 61 } else { 31 }
+    var name = ""
+    var a = Vec[int]()
+    var b = Vec[int]()
+    var c = Vec[int]()
+    for k in 0..n {
+        let key = field(raw, inout pos, ",")
+        if k == 0 { name = key }
+        assert(key == name)
+        assert(parse_int(field(raw, inout pos, ",")) == run)
+        assert(parse_int(field(raw, inout pos, ",")) == k + 1)
+        let x = parse_int(field(raw, inout pos, ","))
+        let y = parse_int(field(raw, inout pos, ","))
+        let z = parse_int(field(raw, inout pos, "\n"))
+        assert(x > 0 and y > 0 and z >= 0)
+        push(inout a, x)
+        push(inout b, y)
+        if z > 0 { push(inout c, z) }
+    }
+    let repeated = (i >= 6 and i < 14) or i >= 22
+    assert(len(c) == if repeated { n } else { 0 })
+    let seed = seed_for(i, run)
+    let times = estimate(a, b, seed)
+    var noisy = false
+    if len(c) > 0 {
+        let repeat = estimate(a, c, seed)
+        noisy = repeat.low > 1.0 or repeat.high < 1.0 or repeat.ratio < 1.0 / 1.05 or repeat.ratio > 1.05
+    }
+    return Window(name, times, noisy)
+}
+
+fn verdict(a: Window, b: Window) -> str {
+    if a.noisy or b.noisy { return "noisy" }
+    if a.times.low > 1.05 and b.times.low > 1.05 { return "Superdeep" }
+    if a.times.high < 1.0 / 1.05 and b.times.high < 1.0 / 1.05 { return "Blood" }
+    return "inconclusive"
+}
+
+fn scaled(x: float) -> int { return int(x * 1000000000.0 + 0.5) }
+
+fn emit(w: Window, run: int, label: str) -> str {
+    let t = w.times
+    let noise = if w.noisy { 1 } else { 0 }
+    let tail = if t.tail_a * 100 > t.tail_b * 105 { 1 } else { 0 }
+    return f"{w.name},{run},{t.a},{t.b},{t.tail_a},{t.tail_b},{scaled(t.ratio)},{scaled(t.low)},{scaled(t.high)},{noise},{tail},{label}"
+}
+
+fn test_order() {
+    var values = Vec[int]()
+    push(inout values, 52)
+    push(inout values, 2)
+    push(inout values, 3)
+    sort_times(inout values)
+    assert(len(values) == 3)
+    assert(values[1] == 3)
+    var rng = seed_stream(42)
+    var cursor = 624
+    assert(draw(inout rng, inout cursor) == 2746317213)
+}
+
+fn pair(raw: str, inout pos: int, i: int) -> str {
+    let a = window(raw, inout pos, i, 1)
+    let b = window(raw, inout pos, i, 2)
+    assert(a.name == b.name)
+    let label = verdict(a, b)
+    return emit(a, 1, label) + "\n" + emit(b, 2, label)
+}
+
+// Browser entry point. One workload per call so the UI stays responsive.
+pub fn recalculate(rows: str, index: int) -> str {
+    assert(index >= 0 and index < 41)
+    var pos = 0
+    let text = pair(rows, inout pos, index)
+    assert(pos == len(rows))
+    return text
+}
+
+// Native entry point
+fn main() {
+    assert(arg_count() == 1)
+    let raw = read_file(arg(0))
+    assert(crypto.sha256_hex(raw) == "baf39cf7d017eb68fc762a3c8eb3d076704629c054fb1663d0c048b08c3aaa35")
+    var pos = find(raw, "\n") + 1
+    println("workload,run,sd50_ns,blood50_ns,sd95_ns,blood95_ns,ratio_ppb,low_ppb,high_ppb,noise,tail,verdict")
+    for i in 0..41 {
+        println(pair(raw, inout pos, i))
+    }
+    assert(pos == len(raw))
+}
