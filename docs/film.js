@@ -21,6 +21,7 @@
     }
     play();
   });
+  dialog.querySelector(".film-youtube")?.addEventListener("click", () => video.pause());
   dialog.querySelector(".film-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => {
     if (event.target !== dialog) return;

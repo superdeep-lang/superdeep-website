@@ -12,7 +12,7 @@
 .mac-report .summary-head{grid-template-columns:minmax(0,1fr) 27%;gap:5%}
 .mac-report .report-head p{max-width:65ch;text-wrap:pretty}
 .mac-report .report-head h1{letter-spacing:-.066em;margin:16px 0 21px}
-.mac-report .lens{max-width:315px;background:radial-gradient(closest-side,#361c335e,transparent)}
+.mac-report .lens{max-width:315px}
 .mac-report .lens strong{font-variant-numeric:tabular-nums}
 .mac-report .lens .faster{color:#ff895c}
 .mac-report .lens .slower{color:#f7f3ff}
@@ -38,8 +38,9 @@
 .mac-report select,.mac-report summary,.tail-check,.tail-check input{cursor:pointer}
 .mac-report :is(select,summary,input):focus-visible{outline:2px solid var(--warm);outline-offset:4px}
 .mac-report .timing{scroll-margin-top:20px}
-.mac-report .timeval svg{display:block;margin-top:8px;background:#292730;height:5px;width:100%;border-radius:3px;overflow:hidden}
-.mac-report .timeval rect{transition:width .22s}
+.mac-report .timeval svg{display:block;margin-top:8px;background:var(--active);height:5px;width:100%;border-radius:3px;overflow:hidden}
+.mac-report .timeval rect{fill:var(--warm);transition:width .22s}
+.mac-report .rival rect{fill:#c3c3c3}
 .mac-report .timing .timeval{min-width:0}
 .mac-report .timing .verdict,.mac-report .job{line-height:1.42}
 .mac-report .job small{font-size:11px}
@@ -49,7 +50,7 @@
 .mac-report .notes .inline{margin-top:12px;text-decoration:none}
 .mac-study .lead a{color:var(--warm);text-decoration:underline;text-underline-offset:.2em}
 .mac-study .guide{max-width:100%;min-width:0;display:block}
-.mac-study .guide pre{background:#13131b;color:#eeeef7;margin:12px 0 24px;border:1px solid #32313c;padding:18px 21px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.mac-study .guide pre{background:var(--surface);color:#eeeef7;margin:12px 0 24px;border:1px solid #32313c;padding:18px 21px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .mac-study .guide pre code{display:block;font:13.5px/1.7 var(--mono);padding:0;border:0}
 .mac-study .guide code{overflow-wrap:anywhere}
 .mac-study .guide p{color:#c9c7d1}
@@ -111,8 +112,8 @@
 
 @media(max-width:520px){
   .mac-report .chartnav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;border:0}
-  .mac-report .chartnav button{background:#16151d;border-radius:6px;border:1px solid transparent;font-size:13px}
-  .mac-report .chartnav button[aria-pressed=true]{border-color:#ff966c;color:#ffbe99;background:#251b1a}
+  .mac-report .chartnav button{background:var(--raised);border-radius:6px;border:1px solid transparent;font-size:13px}
+  .mac-report .chartnav button[aria-pressed=true]{border-color:#ff966c;color:#ffbe99;background:var(--active)}
   .mac-overview .chartnav{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;border-bottom:0}
   .mac-overview .chartnav button{text-align:left;padding:10px 0;font-size:14px}
   .mac-overview .chartnav button[aria-pressed=false]{border-color:var(--rule)}
@@ -123,8 +124,8 @@
 }
 
 .tradeoffs{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:26px 0 22px}
-.tradeoffs a{display:flex;flex-direction:column;gap:7px;border-radius:13px;background:#15141e;padding:20px 23px;border:1px solid #333040;text-decoration:none}
-.tradeoffs a:hover,.tradeoffs a:focus-visible{border-color:#ffab83;background:#1c1924}
+.tradeoffs a{display:flex;flex-direction:column;gap:7px;border-radius:13px;background:var(--surface);padding:20px 23px;border:1px solid var(--edge);text-decoration:none}
+.tradeoffs a:hover,.tradeoffs a:focus-visible{border-color:#ffab83;background:var(--raised)}
 .tradeoffs strong{font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em;color:#faf8ff}
 .tradeoffs a:first-child strong,.trade-note a,.mac-overview .scope a{color:#ffb188}
 .tradeoffs span,.trade-note{color:#c9c5d7;font-size:16px;line-height:1.5}

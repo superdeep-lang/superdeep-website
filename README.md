@@ -74,6 +74,8 @@ the shell installer and its pinned version in sync with both setup examples.
 ## Film and benchmark links
 
 The homepage plays the [launch film](assets/film/superdeep.mp4) on request.
+The player pauses when a viewer follows the YouTube link in its header.
+Local playback, captions and scene controls work offline.
 Keep its [English captions](assets/film/superdeep.en.vtt) with the video.
 The film links to [the Mac results](docs/benchmarks/index.html).
 The [reproduction page](docs/reproduce/index.html) offers an offline replay

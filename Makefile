@@ -76,5 +76,6 @@ check-pages:
 	done
 	cmp examples/replay.sd docs/benchmarks/files/replay.sd
 	cd docs/benchmarks/files && shasum -a 256 -c mac-study.zip.sha256
+	grep -q 'class="film-youtube" href="https://www.youtube.com/watch?v=' docs/index.html
 	cmp assets/film/superdeep.mp4 docs/film/superdeep.mp4
 	cmp assets/film/superdeep.en.vtt docs/film/superdeep.en.vtt

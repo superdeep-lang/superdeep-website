@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#101018;--text:#f8f8fa;--muted:#c1c0ce;--rule:#30303c}
+:root{color-scheme:dark;--bg:#000;--surface:#0b0b0b;--raised:#161616;--active:#222;--text:#f8f8fa;--muted:#c1c0ce;--rule:#2b2b2b}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 .wrap{width:min(87%,1280px);margin:auto}
 a{color:inherit;text-decoration:none}
@@ -21,7 +21,7 @@ h1{font-size:clamp(42px,5.27vw,78px);font-weight:650;line-height:1.04;letter-spa
 .actions a{display:flex;align-items:center;gap:18px;padding:0 21px;min-height:51px;border-radius:8px}
 .actions a:hover{text-decoration:none;background:#dddbe9;color:var(--bg)}
 .go{color:var(--bg);background:var(--text)}
-.secondary{border:1px solid #555462;background:#101018de}
+.secondary{border:1px solid #555462;background:var(--bg)}
 .actions span,.inline span{font-size:1.25em;line-height:1}
 .flight{position:absolute;width:65%;aspect-ratio:1000/820;right:-12%;top:50%;transform:translateY(-49%);background:url(field.svg) center/100% 100% no-repeat}
 .flight img{position:absolute;width:44%;left:30.5%;top:20.5%}
@@ -29,8 +29,8 @@ h1{font-size:clamp(42px,5.27vw,78px);font-weight:650;line-height:1.04;letter-spa
 h2{font-size:clamp(32px,3.1vw,46px);letter-spacing:-.014em;line-height:1.1;font-weight:600;text-wrap:balance}
 .pair p,.guide p{margin:22px 0;color:var(--muted);max-width:44ch}
 .inline,.guide a,.bar a,footer a{text-decoration:underline;text-underline-offset:.25em;color:var(--text)}
-.sample,.guide pre{border:1px solid #353442;background:#181822;border-radius:12px;overflow:hidden}
-.bar{border-bottom:1px solid #353442;padding:12px 24px;color:var(--muted);font-size:14px}
+.sample,.guide pre{border:1px solid var(--edge);background:var(--surface);border-radius:12px;overflow:hidden}
+.bar{border-bottom:1px solid var(--edge);padding:12px 24px;color:var(--muted);font-size:14px}
 pre{margin:0;padding:24px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 pre,code{font: .94rem/1.7 "SFMono-Regular",Menlo,Consolas,monospace}
 code{color:#f0eef8}
@@ -72,7 +72,7 @@ pre{padding:16px}
 aside span{display:inline-block}
 
 /* Guides and demos keep the homepage typography and two-column rhythm. */
-:root{--faint:#aeacbd;--edge:#393845;--warm:#ffb478;--cool:#d3acff}
+:root{--faint:#aeacbd;--edge:#383838;--warm:#ffb478;--cool:#d3acff}
 button,input,summary{font:inherit;cursor:pointer;color:inherit}
 button{border:0;background:none;padding:0}
 button:disabled,input:disabled{cursor:default}
@@ -109,8 +109,8 @@ input[type=range]{width:100%;accent-color:var(--warm);margin:18px 0 0;height:24p
 .race button{font-size:15px;width:100%;min-height:43px;text-align:left;border-radius:5px;padding:6px 10px;line-height:1.3}
 .race button:before{content:counter(row);font:13px Menlo,monospace;color:var(--cool)}
 .race button span{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
-.race button[aria-current=step]{background:#2b283b}
-.race button:hover{background:#353346}
+.race button[aria-current=step]{background:var(--active)}
+.race button:hover{background:#333}
 .race .pending,.race .pending span{color:#a7a5b4}
 .race .pending span{visibility:hidden}
 .racefoot{border-top:1px solid var(--edge);padding-top:17px;font-size:15px}
@@ -127,7 +127,7 @@ input[type=range]{width:100%;accent-color:var(--warm);margin:18px 0 0;height:24p
 .guide .lead{font-size:clamp(18px,1.75vw,22px);line-height:1.48;max-width:56ch;margin-bottom:36px}
 .guide .sample{margin:25px 0}
 .guide .sample pre{margin:0;border:0;border-radius:0}
-.guide p code,.steps code{background:#23232f;padding:2px 5px;border-radius:4px;font-size:.88em}
+.guide p code,.steps code{background:var(--raised);padding:2px 5px;border-radius:4px;font-size:.88em}
 .guide .result code{color:#dcc4f9}
 .guide pre{overflow:visible}
 .guide pre,.guide p,.steps li{line-height:1.7}
@@ -143,7 +143,7 @@ input[type=range]{width:100%;accent-color:var(--warm);margin:18px 0 0;height:24p
 .steps li::marker{color:var(--warm)}
 .next{margin-top:56px;padding-top:22px;font-weight:550;gap:18px}
 .copy{font-size:13px;color:#dedee7;margin:10px 12px 6px 16px;float:right;padding:4px 9px;border:1px solid #555463;border-radius:6px}
-.copy:hover{color:white;background:#343342}
+.copy:hover{color:white;background:#333}
 .guide .copy+pre{padding-top:18px;min-height:62px}
 .guide .copy+pre code{display:block;padding-right:51px}
 @media(max-width:850px){
